@@ -1,12 +1,21 @@
 <script setup lang="ts">
-// Cadre denté (frames/gear.svg) autour d'un médaillon rond : portrait, compétence ou objet.
-// Le médaillon occupe les 68 % du centre. Ces engrenages sont fixes : seuls ceux du décor tournent.
+// Brique GearFrame : cadre denté (frames/gear.svg) autour d'un médaillon rond : portrait,
+// compétence, objet ou succès (layers), cadenas si verrouillé, ou contenu libre (slot).
+// Le médaillon occupe les 68 % du centre. Ces engrenages sont fixes.
+// La taille est celle que l'écran donne au composant (classe ou style).
 import { computed } from 'vue';
-import { UI, portraitOf, type GearLook } from './menuData';
+import Gear from './Gear.vue';
+import Medallion from './Medallion.vue';
+import { portraitOf, type GearLook } from './menuData';
 
 const props = defineProps<{
   /** unité dont on affiche le portrait HD (0 ou absent : médaillon libre, contenu dans le slot) */
   unit?: number;
+  /** image du médaillon en couches (compétence, objet, succès), étirées sur tout le médaillon */
+  layers?: (string | null | undefined)[];
+  /** cadenas au centre (unité, compétence ou succès verrouillé) */
+  locked?: boolean;
+  /** aspect de l'anneau : normal, choisi (doré), éteint, assombri */
   look?: GearLook;
   /** fond du médaillon */
   ground?: string;
@@ -32,10 +41,13 @@ const portrait = computed(() => (props.unit ? portraitOf(props.unit) : null));
 <template>
   <span class="gear">
     <span class="medal" :style="{ background: ground ?? '#0b0908', opacity: fade ?? 1 }">
-      <template v-if="portrait">
-        <img :src="portrait.bg" alt="" draggable="false" />
-        <img :src="portrait.fg" alt="" draggable="false" />
-      </template>
+      <Medallion v-if="portrait" cover :layers="[portrait.bg, portrait.fg]" />
+      <Medallion v-if="layers" :layers="layers" />
+      <svg v-if="locked" width="34" height="34" viewBox="0 0 24 24" fill="#5b5148" stroke="#0b0908"
+        stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#7a6f63" stroke-width="2.5" />
+        <rect x="5" y="11" width="14" height="10" rx="1" />
+      </svg>
       <slot />
     </span>
     <svg v-if="ring" class="band" :class="look ?? 'normal'" viewBox="0 0 100 100" aria-hidden="true">
@@ -68,8 +80,7 @@ const portrait = computed(() => (props.unit ? portraitOf(props.unit) : null));
         <circle cx="87.6" cy="65.2" r="1.7" class="rivet" /><circle cx="65.8" cy="87.3" r="1.7" class="rivet" /><circle cx="34.8" cy="87.6" r="1.7" class="rivet" /><circle cx="12.7" cy="65.8" r="1.7" class="rivet" /><circle cx="12.4" cy="34.8" r="1.7" class="rivet" /><circle cx="34.2" cy="12.7" r="1.7" class="rivet" /><circle cx="65.2" cy="12.4" r="1.7" class="rivet" /><circle cx="87.3" cy="34.2" r="1.7" class="rivet" />
       </template>
     </svg>
-    <img v-else class="ring" :src="`${UI}/frames/gear.svg`" alt="" draggable="false"
-      :style="{ filter: FILTER[look ?? 'normal'] }" />
+    <Gear v-else class="ring" :style="{ filter: FILTER[look ?? 'normal'] }" />
     <slot name="over" />
   </span>
 </template>
@@ -80,7 +91,6 @@ const portrait = computed(() => (props.unit ? portraitOf(props.unit) : null));
   position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; overflow: hidden;
   display: flex; align-items: center; justify-content: center; text-align: center;
 }
-.medal > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 .ring { position: absolute; left: 0; top: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
 /* anneaux ornés de la Formation : acier cerclé de noir, or quand l'unité est choisie */
 .band { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); --steel: #8f959a; --gold: #d9a93a; }

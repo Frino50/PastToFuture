@@ -7,25 +7,18 @@
 // affiche MAX.
 import { computed, ref } from 'vue';
 import type { MenuContext } from '../store';
+import Board from '../common/Board.vue';
 import GearFrame from '../common/GearFrame.vue';
-import MenuIcon from '../common/MenuIcon.vue';
-import MenuPanel from '../common/MenuPanel.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
-import StatBoard from '../common/StatBoard.vue';
+import MenuButton from '../common/MenuButton.vue';
+import MenuScreen from '../common/MenuScreen.vue';
+import Panel from '../common/Panel.vue';
+import StatBoard from './StatBoard.vue';
 import { skillCost, skillImage, unitSheet } from '../common/menuData';
 import { showToast } from '../common/menuState';
 
 const props = defineProps<{ ctx: MenuContext; unitId: number }>();
 const emit = defineEmits<{ close: [] }>();
 const { data, save } = props.ctx;
-
-const DECOR: DecorGear[] = [
-  { turn: 'cw', left: -150, bottom: -160, size: 420, light: 0.6 },
-  { turn: 'ccw', left: 232, bottom: -118, size: 210, light: 0.5 },
-  { turn: 'cw', right: 250, top: -100, size: 250, light: 0.7 },
-  { turn: 'ccw', right: -70, top: 330, size: 170, light: 0.55 },
-  { turn: 'cw', left: 520, top: -60, size: 130, light: 0.5 },
-];
 
 const row = data.units.find((u) => u.id === props.unitId);
 // CharTotalStat.unlockAbility : les 9 compétences possibles de l'unité
@@ -73,43 +66,40 @@ function learn() {
 </script>
 
 <template>
-  <MenuScreen title="Skills" :decor="DECOR" :bar-width="1340">
-    <MenuPanel class="card">
+  <MenuScreen title="Skills" :bar-width="1340">
+    <Panel class="card">
       <div class="head">
         <GearFrame class="portrait" :unit="unitId" />
         <div class="exp">{{ exp }} exp</div>
       </div>
       <StatBoard class="board" large :name="sheet.name" :stats="sheet.stats" />
-    </MenuPanel>
+    </Panel>
 
-    <MenuPanel class="tree">
+    <Panel class="tree">
       <div v-for="(chain, r) in chains" :key="r" class="chain">
         <template v-for="c in chain" :key="c.n">
           <span v-if="c.link" class="link" :style="{ opacity: c.open ? 1 : 0.4 }" />
           <button type="button" class="skill" :disabled="!c.open" :aria-label="c.open ? c.ab?.name_str : 'Locked skill'"
             @click="slotNum = c.n">
+            <!-- image d'origine de la compétence (disque de couleur puis icône), dans le médaillon -->
             <GearFrame class="skill-gear" :fade="c.open && !c.has ? 0.5 : 1"
               :look="c.selected ? 'selected' : c.open ? 'normal' : 'off'"
-              :ground="c.open ? '#0b0908' : 'radial-gradient(circle at 50% 30%, #1c1f22 0%, #1c1f22 34%, #0b0908 35%, #0b0908 100%)'">
-              <template v-if="c.open && c.image">
-                <img class="pic" :src="c.image.bg" alt="" draggable="false" />
-                <img class="pic" :src="c.image.fg" alt="" draggable="false" />
-              </template>
-              <MenuIcon v-else-if="!c.open" :size="34" />
+              :ground="c.open ? '#0b0908' : 'radial-gradient(circle at 50% 30%, #1c1f22 0%, #1c1f22 34%, #0b0908 35%, #0b0908 100%)'"
+              :layers="c.open && c.image ? [c.image.bg, c.image.fg] : undefined" :locked="!c.open">
               <template #over>
-                <span v-if="c.tag" class="ew-tag tag" :class="{ cost: !c.has }">{{ c.tag }}</span>
+                <Board v-if="c.tag" tag class="tag" :class="{ cost: !c.has }">{{ c.tag }}</Board>
               </template>
             </GearFrame>
           </button>
         </template>
       </div>
-    </MenuPanel>
+    </Panel>
 
     <template #bar>
       <div class="info ew-ink">{{ info }}</div>
       <div class="buttons">
-        <button type="button" class="ew-btn ew-b1 wide" :disabled="!current || current.has" @click="learn">Learn</button>
-        <button type="button" class="ew-btn ew-b4 wide" @click="emit('close')">Close</button>
+        <MenuButton :variant="1" :width="280" :disabled="!current || current.has" @click="learn">Learn</MenuButton>
+        <MenuButton :variant="4" :width="280" @click="emit('close')">Close</MenuButton>
       </div>
     </template>
   </MenuScreen>
@@ -135,12 +125,9 @@ function learn() {
 }
 .skill { position: relative; flex: none; width: 190px; display: flex; flex-direction: column; align-items: center; }
 .skill-gear { width: 124px; height: 124px; }
-/* image d'origine de la compétence (disque de couleur puis icône), dans le médaillon */
-.pic { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .tag { bottom: -8px; width: 74px; font-size: 17px; }
 .tag.cost { color: #e6dcc4; }
 
 .info { font-size: 21px; font-weight: 700; color: #e6dcc4; min-width: 0; }
 .buttons { flex: none; display: flex; gap: 40px; }
-.wide { width: 280px; }
 </style>

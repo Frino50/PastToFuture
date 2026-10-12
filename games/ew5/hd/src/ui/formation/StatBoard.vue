@@ -1,19 +1,20 @@
 <script setup lang="ts">
-// Fiche de statistiques sur plaque noire ; large : grande taille (Skills, Accessory).
-import type { StatLine } from './menuData';
+// Fiche de statistiques d'une unité sur plaque noire (Board) ; large : grande taille.
+import Board from '../common/Board.vue';
+import type { StatLine } from '../common/menuData';
 
 defineProps<{ stats: StatLine[]; name?: string; large?: boolean }>();
 </script>
 
 <template>
-  <div class="ew-board board" :class="{ large }">
+  <Board class="board" :class="{ large }">
     <div v-if="name !== undefined" class="name">{{ name }}</div>
     <div v-for="s in stats" :key="s.k" class="line">
       <div class="k">{{ s.k }}</div>
       <div class="v">{{ s.v }}<span v-if="s.delta" class="delta" :class="{ neg: s.delta.startsWith('-') }"> {{ s.delta }}</span></div>
       <div class="k">{{ s.x }}</div>
     </div>
-  </div>
+  </Board>
 </template>
 
 <style scoped>

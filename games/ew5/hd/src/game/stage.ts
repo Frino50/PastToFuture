@@ -12,6 +12,7 @@ import { HEALTH_BAR_SYMBOLS } from './render/drawWorld';
 import { WEATHER_SYMBOLS } from './render/weather';
 import { FLASH_FPS, unitTypeFrom, type GameData, type PlayerBonus, type StageData, type UnitType } from './gameData';
 import { DT, LANE_DEPTH, Role, State, World } from './world';
+import { fingerprint, newSeed, random } from './random';
 
 /** Bâtiments invocables par les sorts b_* (SpellMgr) → nom d'unité. */
 const BUILDINGS = ['towerarrow', 'towerfire', 'towerice', 'towerthunder', 'wall', 'altar'];
@@ -96,6 +97,15 @@ export interface PlayerSlot {
 
 export type BattleResult = 'win' | 'lose' | null;
 
+/**
+ * Ordre du joueur, appliqué avant le pas de simulation n° step : drapeau du héros (slot -1) ou
+ * d'un groupe (0..5), ou sort lancé au point x (payé cost mana s'il part). Avec la graine, la
+ * liste des ordres suffit à rejouer la bataille à l'identique.
+ */
+export type BattleCommand =
+  | { step: number; kind: 'flag'; slot: number; x: number }
+  | { step: number; kind: 'spell'; name: string; x: number; cost: number };
+
 export class StageBattle {
   readonly world: World;
   readonly stage: StageData;
@@ -112,6 +122,10 @@ export class StageBattle {
   private waves: { pool: string; level: number; delay: number; timer: number }[] = [];
   private portals = new Map<number, { spawn: string; level: number; group: number }>();
   private boss = new Set<number>();
+  /** pas de simulation déjà faits depuis le début (reset) */
+  steps = 0;
+  /** ordres du joueur depuis le début, dans l'ordre (replay) */
+  readonly commands: BattleCommand[] = [];
 
   constructor(
     readonly data: GameData,
@@ -122,6 +136,8 @@ export class StageBattle {
     formation: string[],
     /** compétences apprises et objet porté de chaque unité du joueur (sauvegarde) */
     bonus: (name: string) => PlayerBonus | undefined = () => undefined,
+    /** graine du hasard de la bataille (random.ts) : même graine et mêmes ordres → même bataille */
+    readonly seed = newSeed(),
   ) {
     const stage = data.stages.find((s) => s.id === stageId);
     if (!stage) throw new Error(`Niveau inconnu : ${stageId}`);
@@ -167,7 +183,10 @@ export class StageBattle {
 
   reset() {
     const w = this.world;
+    random.seed(this.seed);
     w.clear();
+    this.steps = 0;
+    this.commands.length = 0;
     this.time = 0;
     this.result = null;
     this.mana = 0;
@@ -184,7 +203,7 @@ export class StageBattle {
     }
     for (const p of this.stage.portals) {
       // les bâtiments sont un peu en retrait (getFloorY - 20 - random × 5)
-      const i = this.spawnKnown(p.kind, 1, p.x, { group: p.group, hp: p.hp, y: -LANE_DEPTH - Math.random() * 5 });
+      const i = this.spawnKnown(p.kind, 1, p.x, { group: p.group, hp: p.hp, y: -LANE_DEPTH - random.next() * 5 });
       if (i >= 0) this.portals.set(i, { spawn: p.spawn, level: p.level, group: p.group });
     }
     // EnemyWave.init : premier renfort après 1,5 × le délai
@@ -194,14 +213,14 @@ export class StageBattle {
   private spawnKnown(name: string, team: number, x: number, opts: { group?: number; post?: number; hp?: number; attack?: number; scale?: number; role?: Role; y?: number } = {}) {
     const kind = this.world.kindIndex.get(name);
     if (kind === undefined) return -1;
-    return this.world.spawn(kind, team, x, opts.y ?? -Math.random() * LANE_DEPTH, opts);
+    return this.world.spawn(kind, team, x, opts.y ?? -random.next() * LANE_DEPTH, opts);
   }
 
   /** Unité d'une réserve de vagues (ex. « peon » niveau 1 → hobbit, goblin2…), avec ses variantes. */
   private spawnFromPool(pool: string, level: number, x: number, group: number, post: number) {
     const list = this.data.wavePools[pool]?.[level];
     if (!list?.length) return;
-    const pick = list[Math.floor(Math.random() * list.length)];
+    const pick = list[Math.floor(random.next() * list.length)];
     const v = this.data.enemyVariants[pick];
     this.spawnKnown(v?.unit ?? pick, 1, x, { group, post, hp: v?.hp, attack: v?.attack, scale: v?.scale });
   }
@@ -213,7 +232,7 @@ export class StageBattle {
     const w = this.world;
     const count = w.groupCount[p.group] - 1; // sans le portail lui-même
     if (count < PORTAL_MAX) {
-      const x = w.x[i] - 50 + Math.random() * 100;
+      const x = w.x[i] - 50 + random.next() * 100;
       this.spawnFromPool(p.spawn, p.level, x, p.group, x);
     }
     if (count >= PORTAL_MAX * 0.5) w.commandGroup(1, p.group, 100);
@@ -221,6 +240,7 @@ export class StageBattle {
 
   /** Drapeau du héros (groupe -1) ou d'un emplacement d'unités (0..5). */
   setFlag(slot: number, x: number) {
+    this.commands.push({ step: this.steps, kind: 'flag', slot, x });
     x = Math.max(0, Math.min(this.length, x));
     if (slot < 0) {
       this.heroFlag = x;
@@ -231,10 +251,54 @@ export class StageBattle {
     }
   }
 
-  /** Lance un sort du joueur (SpellMgr.summonSpell) ; renvoie false s'il n'a pas pu être lancé. */
-  castSpell(name: string, x: number): boolean {
-    if (this.result || !SPELLS[name]) return false;
-    return this.world.fx.cast(name, Math.max(0, Math.min(this.length, x)));
+  /**
+   * Lance un sort du joueur (SpellMgr.summonSpell) s'il reste assez de mana, et le paie ;
+   * renvoie false s'il n'a pas pu être lancé.
+   */
+  castSpell(name: string, x: number, cost: number): boolean {
+    this.commands.push({ step: this.steps, kind: 'spell', name, x, cost });
+    if (this.result || !SPELLS[name] || this.mana < cost) return false;
+    if (!this.world.fx.cast(name, Math.max(0, Math.min(this.length, x)))) return false;
+    this.mana -= cost;
+    return true;
+  }
+
+  /** Applique un ordre enregistré (replay). */
+  apply(c: BattleCommand) {
+    if (c.kind === 'flag') this.setFlag(c.slot, c.x);
+    else this.castSpell(c.name, c.x, c.cost);
+  }
+
+  /**
+   * Rejoue depuis le début jusqu'au pas n° steps, avec cette liste d'ordres (ceux d'une autre
+   * bataille du même niveau, de la même graine). Le hasard global est rendu tel qu'il était.
+   */
+  replay(commands: readonly BattleCommand[], steps: number) {
+    const saved = random.state;
+    this.reset();
+    let c = 0;
+    while (this.steps < steps) {
+      while (c < commands.length && commands[c].step <= this.steps) this.apply(commands[c++]);
+      this.step();
+    }
+    while (c < commands.length && commands[c].step <= this.steps) this.apply(commands[c++]);
+    random.state = saved;
+  }
+
+  /**
+   * Empreinte de l'état de la simulation (unités, effets, mana, temps, hasard) : deux batailles
+   * identiques ont la même, pas après pas.
+   */
+  checksum(): number {
+    const w = this.world, fx = w.fx;
+    const views = (o: object, n: number) => Object.keys(o).sort()
+      .map((k) => (o as Record<string, unknown>)[k])
+      .filter((v): v is Uint8Array => ArrayBuffer.isView(v) && !(v instanceof DataView))
+      .map((v) => v.subarray(0, Math.min(n, v.length)));
+    return fingerprint([
+      new Float64Array([this.steps, this.time, this.mana, this.manaTimer, random.state, w.high, fx.count]),
+      ...views(w, w.high), ...views(fx, fx.count),
+    ]);
   }
 
   /** Sort de construction : un bâtiment allié à la position x (4 au maximum). */
@@ -244,7 +308,7 @@ export class StageBattle {
     let n = 0;
     for (let i = 0; i < w.high; i++) if (w.alive[i] && w.team[i] === 0 && w.group[i] === BUILD_GROUP && w.state[i] !== State.Dead) n++;
     if (n >= MAX_BUILDINGS) return false;
-    return this.spawnKnown(name, 0, x, { group: BUILD_GROUP, y: -LANE_DEPTH - Math.random() * 5 }) >= 0;
+    return this.spawnKnown(name, 0, x, { group: BUILD_GROUP, y: -LANE_DEPTH - random.next() * 5 }) >= 0;
   }
 
   heroHp() {
@@ -259,6 +323,7 @@ export class StageBattle {
 
   step() {
     const w = this.world;
+    this.steps++;
     if (!this.result) {
       this.time += DT;
       // Mana : +1 toutes les 24 images Flash, jusqu'à 100
@@ -273,15 +338,15 @@ export class StageBattle {
         s.timer -= DT;
         if (s.timer > 0) continue;
         s.timer = s.type.spawnDelay * 24 / FLASH_FPS;
-        w.spawn(s.kind, 0, -100, -Math.random() * LANE_DEPTH, { group: s.group, post: s.flag - 50 + Math.random() * 100 });
+        w.spawn(s.kind, 0, -100, -random.next() * LANE_DEPTH, { group: s.group, post: s.flag - 50 + random.next() * 100 });
       }
       // Vagues : renforts depuis la droite, qui marchent vers le joueur (x = 0)
       for (const wv of this.waves) {
         if (w.groupCount[WAVE_GROUP] >= WAVE_MAX) continue;
         wv.timer -= DT;
         if (wv.timer > 0) continue;
-        wv.timer = wv.delay + Math.random() * 50 / FLASH_FPS;
-        this.spawnFromPool(wv.pool, wv.level, this.length + 100 + Math.random() * 100, WAVE_GROUP, Math.random() * 100 - 50);
+        wv.timer = wv.delay + random.next() * 50 / FLASH_FPS;
+        this.spawnFromPool(wv.pool, wv.level, this.length + 100 + random.next() * 100, WAVE_GROUP, random.next() * 100 - 50);
       }
     }
     w.step();

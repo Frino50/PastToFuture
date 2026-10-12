@@ -5,19 +5,13 @@
 // Comme l'original : le volume change tout de suite (applyVolumes), et Back enregistre.
 import { computed, ref } from 'vue';
 import type { Save } from '../../game/save';
-import MenuPanel from '../common/MenuPanel.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuButton from '../common/MenuButton.vue';
+import MenuScreen from '../common/MenuScreen.vue';
+import Panel from '../common/Panel.vue';
 
 const props = defineProps<{ save: Save; applyVolumes: () => void }>();
 const emit = defineEmits<{ close: [] }>();
 
-const DECOR: DecorGear[] = [
-  { turn: 'cw', right: -130, bottom: -120, size: 420, light: 0.6 },
-  { turn: 'ccw', right: 270, bottom: -90, size: 190, light: 0.5 },
-  { turn: 'ccw', left: 70, top: -110, size: 290, light: 0.7 },
-  { turn: 'cw', left: -60, top: 380, size: 190, light: 0.55 },
-  { turn: 'cw', left: 330, top: 150, size: 130, light: 0.5 },
-];
 const VOLUME = ['Off', 'Low', 'Medium', 'High'], SWITCH = ['Off', 'On'];
 const ON = 'drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 7px #ffb000)', OFF = 'brightness(0.55)';
 
@@ -35,26 +29,28 @@ const rows = computed(() => {
     { label: 'Health Bar', choices: SWITCH, value: save.showHealthBar ? 1 : 0, set: (v: number) => { save.showHealthBar = v > 0; } },
   ];
 });
+/** teintes des boutons en diagonale : 1, 2, 3, 4, 1… */
+const variant = (n: number) => ((n % 4) + 1) as 1 | 2 | 3 | 4;
 function pick(row: { set: (v: number) => void }, v: number) { row.set(v); rev.value++; }
 function back() { save.write(); emit('close'); }
 </script>
 
 <template>
-  <MenuScreen title="Options" :title-width="520" :decor="DECOR" :bar-width="520">
+  <MenuScreen title="Options" :title-width="520" :bar-width="520">
     <div class="center">
-      <MenuPanel class="settings">
+      <Panel class="settings">
         <div v-for="(r, i) in rows" :key="r.label" class="line" role="group" :aria-label="r.label">
           <div class="label ew-ink">{{ r.label }}</div>
           <div class="choices">
-            <button v-for="(name, j) in r.choices" :key="name" type="button" class="ew-btn choice" :class="`ew-b${(i + j) % 4 + 1}`"
-              :aria-pressed="r.value === j" :style="{ filter: r.value === j ? ON : OFF }" @click="pick(r, j)">{{ name }}</button>
+            <MenuButton v-for="(name, j) in r.choices" :key="name" :variant="variant(i + j)" :width="190" :height="58" :font-size="23"
+              :aria-pressed="r.value === j" :style="{ filter: r.value === j ? ON : OFF }" @click="pick(r, j)">{{ name }}</MenuButton>
           </div>
         </div>
-      </MenuPanel>
+      </Panel>
     </div>
 
     <template #bar>
-      <button type="button" class="ew-btn ew-b4 back" @click="back">Back</button>
+      <MenuButton class="back" :variant="4" :width="280" @click="back">Back</MenuButton>
     </template>
   </MenuScreen>
 </template>
@@ -65,6 +61,5 @@ function back() { save.write(); emit('close'); }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .label { font-size: 34px; font-weight: 700; color: #fff; }
 .choices { display: flex; gap: 20px; width: 820px; }
-.ew-screen button.choice { width: 190px; height: 58px; font-size: 23px; }
-.back { width: 280px; margin: 0 auto; }
+.back { margin: 0 auto; }
 </style>

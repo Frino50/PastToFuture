@@ -5,8 +5,9 @@
 // repris des écrans d'origine (prologue_hero1..3_mc, ending_hero1..3_mc).
 // Scène d'origine de 700 × 476 unités, à l'échelle de la fenêtre et centrée ; le bois couvre
 // tout l'écran (ui/backgrounds/wood.avif).
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { UI } from '../common/menuData';
+import { useKeydown, useWindowSize } from '../common/useScene';
 import { STAGE_H, STAGE_W, stageScale } from '../map/mapLayout';
 
 /**
@@ -32,26 +33,15 @@ function next() {
   if (index.value >= pages.value.length - 1) props.close();
   else index.value++;
 }
-function key(e: KeyboardEvent) {
+useKeydown((e) => {
   if (e.key === 'Escape') props.close();
   else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
-}
+});
 
-const size = ref({ w: window.innerWidth, h: window.innerHeight });
-function resize() { size.value = { w: window.innerWidth, h: window.innerHeight }; }
-let observer: ResizeObserver | undefined;
+const size = useWindowSize();
 onMounted(async () => {
-  window.addEventListener('resize', resize);
-  window.addEventListener('keydown', key);
-  observer = new ResizeObserver(resize);
-  observer.observe(document.documentElement);
   pages.value = (await loadPages())[props.name] ?? [];
   if (!pages.value.length) props.close();
-});
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', resize);
-  window.removeEventListener('keydown', key);
-  observer?.disconnect();
 });
 
 const stage = computed(() => {
