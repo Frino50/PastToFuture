@@ -12,8 +12,9 @@ import { STAGE_H, STAGE_W, stageScale } from '../map/mapLayout';
 
 /**
  * Une page : haut du texte (unités de la scène), bande où il apparaît [haut, hauteur], et ses
- * lignes : ligne de base (depuis le haut du texte), texte, et place de chaque lettre (la police
- * du jeu, extraite du SWF, n'a pas d'espacement utilisable : les lettres sont posées une à une).
+ * lignes : ligne de base (depuis le haut du texte), texte, et place de chaque lettre dans
+ * l'original (`x`, inutilisée : en Libre Caslon, les lignes sont simplement centrées, comme
+ * dans l'original).
  */
 interface Page { y: number; band: [number, number]; lines: { y: number; text: string; x: number[] }[] }
 
@@ -62,7 +63,7 @@ const btn = (name: string) => `${UI}/buttons/${hover.value === name ? `${name}-h
           :style="{ top: `${page.y - page.band[0]}px`, '--rise': `${START_Y - page.y}px`, animationDuration: `${RISE_S}s` }"
         >
           <svg width="700" :height="page.band[1] + 200" overflow="visible">
-            <text v-for="(line, i) in page.lines" :key="i" :x="line.x.join(' ')" :y="line.y">{{ line.text }}</text>
+            <text v-for="(line, i) in page.lines" :key="i" :x="STAGE_W / 2" :y="line.y" text-anchor="middle">{{ line.text }}</text>
           </svg>
         </div>
       </div>
@@ -89,7 +90,7 @@ const btn = (name: string) => `${UI}/buttons/${hover.value === name ? `${name}-h
 .band { position: absolute; left: 0; width: 700px; overflow: hidden; }
 .text { position: absolute; left: 0; width: 700px; animation: rise linear both; }
 .text svg { display: block; overflow: visible; }
-.text text { font: 20px 'EW Caslon', 'Libre Caslon Text', serif; fill: #ffcc00; white-space: pre; }
+.text text { font: 17px 'Libre Caslon Text', serif; fill: #ffcc00; white-space: pre; }
 @keyframes rise { from { transform: translateY(var(--rise)); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .text { animation: none; } }
 button { position: absolute; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; }

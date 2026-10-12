@@ -157,7 +157,7 @@ Le même code Rust, compilé en WebAssembly pour la version web et en `.exe` pou
 | 4 | **Sons uniquement en OGG**, lus par `kira` | Un seul format, lu par Rust sur PC comme dans le navigateur |
 | 5 | **Interface en Rust** : les briques d'interface dessinées par `wgpu` (ou `egui`), puis les écrans par-dessus | Dernière étape : plus de Vue ni de DOM, le même jeu en WebAssembly et en `.exe` |
 
-Déjà fait dans ce sens : textures en un seul format (BC7 `.ktx2`, plus d'AVIF pour les planches et décors), plus d'interprète Flash (tous les écrans en Vue, données reprises de l'original en JSON).
+Déjà fait dans ce sens : trois polices pour tout le jeu (Cinzel pour les titres, Libre Caslon Text pour le texte, en `.ttf` officiels que Rust lit directement ; `xscale` du jeu d'origine pour les chiffres de dégâts), textures en un seul format (BC7 `.ktx2`, plus d'AVIF pour les planches et décors), plus d'interprète Flash (tous les écrans en Vue, données reprises de l'original en JSON).
 
 ### Version PC (`.exe`)
 

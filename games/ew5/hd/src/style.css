@@ -1,16 +1,9 @@
-/* Polices des écrans refaits, fournies avec le jeu (aucun accès réseau) : Cinzel pour les titres,
-   Libre Caslon Text pour le texte. Licence SIL Open Font. */
-@font-face { font-family: Cinzel; font-weight: 800; font-display: swap; src: url(/assets/ui/fonts/cinzel-800.woff2) format('woff2'); }
-@font-face { font-family: 'Libre Caslon Text'; font-weight: 400; font-display: swap; src: url(/assets/ui/fonts/libre-caslon-text-400.woff2) format('woff2'); }
-@font-face { font-family: 'Libre Caslon Text'; font-weight: 700; font-display: swap; src: url(/assets/ui/fonts/libre-caslon-text-700.woff2) format('woff2'); }
-/* Polices du jeu d'origine (extraites du SWF) : chiffres de dégâts (xscale), « Victory!!! » et
-   « Defeat!!! » (Perry Gothic et Onyx), textes des prologues et fins (Adobe Caslon Pro),
-   « CLEAR ! » des niveaux de la carte (Adobe Garamond Pro Bold). */
+/* Trois polices pour tout le jeu, fournies avec lui (aucun accès réseau) : Cinzel pour les titres
+   et bannières, Libre Caslon Text pour le texte (polices variables officielles, licence SIL Open
+   Font, voir ui/fonts/*-OFL.txt), xscale du jeu d'origine pour les chiffres de dégâts. */
+@font-face { font-family: Cinzel; font-weight: 400 900; font-display: swap; src: url(/assets/ui/fonts/cinzel.ttf) format('truetype'); }
+@font-face { font-family: 'Libre Caslon Text'; font-weight: 400 700; font-display: swap; src: url(/assets/ui/fonts/libre-caslon-text.ttf) format('truetype'); }
 @font-face { font-family: 'EW XScale'; src: url(/assets/ui/fonts/xscale.woff) format('woff'); }
-@font-face { font-family: 'EW Perry Gothic'; src: url(/assets/ui/fonts/perry-gothic.woff) format('woff'); }
-@font-face { font-family: 'EW Onyx'; src: url(/assets/ui/fonts/onyx.woff) format('woff'); }
-@font-face { font-family: 'EW Caslon'; font-display: swap; src: url(/assets/ui/fonts/adobe-caslon-pro.woff) format('woff'); }
-@font-face { font-family: 'EW Garamond'; font-display: swap; src: url(/assets/ui/fonts/adobe-garamond-pro-bold.woff) format('woff'); }
 :root {
   --gold: #f2cf7a;
   --gold-dark: #8a6a2e;

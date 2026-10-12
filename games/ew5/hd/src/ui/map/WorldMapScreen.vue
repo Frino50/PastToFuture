@@ -71,8 +71,6 @@ const portal = computed(() => {
   const [x, y] = at(PORTAL.x + PORTAL.w / 2, PORTAL.y + PORTAL.h / 2);
   return { left: px(x - (PORTAL.w / 2) * s), top: px(y - (PORTAL.h / 2) * s), width: px(PORTAL.w * s), height: px(PORTAL.h * s) };
 });
-/** Place de chaque lettre de « CLEAR ! » (la police du jeu se pose lettre par lettre). */
-const CLEAR_X = [0, 13.8, 25.5, 37.35, 49.85, 63.15, 67.95];
 const box = ([x, y, w, h]: [number, number, number, number]) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
 </script>
 
@@ -107,7 +105,7 @@ const box = ([x, y, w, h]: [number, number, number, number]) => ({ left: `${x}px
           :src="img(name)" :style="box(n.art.boxes[i])" alt="" draggable="false"
         />
         <svg v-if="n.node.cleared" class="clear" width="1" height="1" overflow="visible">
-          <text :x="CLEAR_X.map((x) => x + n.art.clear[0]).join(' ')" :y="n.art.clear[1]">CLEAR !</text>
+          <text :x="n.art.clear[0]" :y="n.art.clear[1]">CLEAR !</text>
         </svg>
       </button>
     </template>
@@ -127,5 +125,5 @@ button:hover { background: none; }
 .node { width: 0; height: 0; transform-origin: 0 0; }
 .node img { position: absolute; max-width: none; user-select: none; }
 .clear { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.clear text { font: 20px 'EW Garamond', Garamond, serif; fill: #fff; white-space: pre; }
+.clear text { font: 800 18px Cinzel, 'Libre Caslon Text', serif; fill: #fff; white-space: pre; }
 </style>

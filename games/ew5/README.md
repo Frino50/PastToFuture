@@ -112,7 +112,7 @@ Tout est nommé en anglais et rangé par usage.
 | `backgrounds/` | Décors de bataille : un `<décor>.json` (`forest`, `ice`, `lava`, `ruin`, `sand`, `village`, `twilight-forest`) et ses images `<décor>-ground.ktx2` (sol) et `<décor>-backdrop.ktx2` (arrière-plan), ou ses calques ; originaux dans `art/textures/backgrounds/` |
 | `ui/map/` | Carte du monde : drapeau (`flag`, `flag-hover`), images animées des niveaux (`level-1` à `3`, `level-extra-*`, `level-trial-*`), portail |
 | `ui/battle/` | Curseurs d'ordre (`cursor-flag`, `cursor-spear`, `cursor-forbidden`) ; `victory/` et `defeat/` : animation de fin de bataille (`animation.json` et ses éclats `effect-NN.svg`) |
-| `ui/fonts/` | Polices du jeu d'origine (`xscale` : chiffres de dégâts ; `perry-gothic`, `onyx` : Victory et Defeat ; `adobe-caslon-pro` : prologues et fins ; `adobe-garamond-pro-bold` : « CLEAR ! ») et polices des menus (Cinzel, Libre Caslon Text) |
+| `ui/fonts/` | Les trois polices du jeu : Cinzel (titres, bannières, « CLEAR ! ») et Libre Caslon Text (textes, prologues et fins), polices variables officielles sous licence SIL Open Font (`*-OFL.txt`), et `xscale` du jeu d'origine (chiffres de dégâts) |
 | `ui/frames/` | Habillage des menus en SVG : `steel-border`, `steel-plate`, `gear`, `corner-bracket`, `button-1` à `button-4` |
 | `ui/backgrounds/` | Fonds plein écran : `title-screen` (et sa version repeinte `title-screen-painted`), `wood`, `world-map` |
 | `ui/buttons/` | Bouton Play de l'accueil (`play`, `play-hover`), boutons des prologues et fins (`next`, `close` et leur survol) |
