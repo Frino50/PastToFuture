@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Toutes les briques d'interface, à des places fixes de la scène 1920 × 824 (voir main.ts).
 // La même disposition est dessinée par la version Rust (app/tests/bricks.rs).
+import BattleEndBanner from '../../src/ui/battle/BattleEndBanner.vue';
 import Board from '../../src/ui/common/Board.vue';
 import Gear from '../../src/ui/common/Gear.vue';
 import GearFrame from '../../src/ui/common/GearFrame.vue';
@@ -12,6 +13,8 @@ import Panel from '../../src/ui/common/Panel.vue';
 import ProgressBar from '../../src/ui/common/ProgressBar.vue';
 import { portraitOf, skillImage } from '../../src/ui/common/menuData';
 
+/** ?banner=victory ou ?banner=defeat : l'animation de fin de bataille par-dessus */
+const banner = new URLSearchParams(location.search).get('banner') as 'victory' | 'defeat' | null;
 const hero = portraitOf(1)!;
 const skill = skillImage(58)!;
 // place (et taille, si donnée) d'une brique ; sans taille, la brique garde la sienne
@@ -56,4 +59,5 @@ const at = (x: number, y: number, w?: number, h?: number) => ({
       <MenuButton :variant="4" :width="220" disabled>Erase</MenuButton>
     </template>
   </MenuScreen>
+  <BattleEndBanner v-if="banner" :kind="banner" style="z-index: 10" />
 </template>

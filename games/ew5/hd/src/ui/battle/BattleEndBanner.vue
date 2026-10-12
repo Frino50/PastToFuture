@@ -4,8 +4,8 @@
 // par-dessus la bataille, sans bloquer les clics.
 // Chaque animation est un dossier ui/battle/<victory|defeat>/ : animation.json et les images
 // des éclats (effect-NN.svg). animation.json, repris de l'animation d'origine :
-//   parts : morceaux (une image : fichier et boîte ; ou une lettre : texte, police, taille,
-//           couleur, position de sa ligne de base) ;
+//   parts : morceaux (une image : fichier et boîte ; ou une lettre : texte, police, graisse,
+//           taille, couleur, position de sa ligne de base ; Cinzel 800, police des bannières) ;
 //   frames : pour chaque image, les morceaux affichés [morceau, a, b, c, d, tx, ty] (matrice),
 //            ou null si l'image est la même que la précédente.
 // Scène d'origine de 700 × 476 unités, à l'échelle de la fenêtre et centrée.
@@ -14,7 +14,7 @@ import { UI } from '../common/menuData';
 
 type Part =
   | { img: string; x: number; y: number; w: number; h: number }
-  | { text: string; font: string; size: number; color: string; x: number; y: number };
+  | { text: string; font: string; weight?: number; size: number; color: string; x: number; y: number };
 interface Flipbook { fps: number; width: number; height: number; parts: Part[]; frames: (number[][] | null)[] }
 
 const props = defineProps<{ kind: 'victory' | 'defeat' }>();
@@ -31,7 +31,7 @@ onMounted(async () => {
   const b = await cache.get(url)!;
   book.value = b;
   // images des éclats et polices des lettres chargées avant de commencer
-  await Promise.all(b.parts.map((p) => ('img' in p ? loadImage(`${base.value}/${p.img}`) : document.fonts.load(`${p.size}px '${p.font}'`).catch(() => {}))));
+  await Promise.all(b.parts.map((p) => ('img' in p ? loadImage(`${base.value}/${p.img}`) : document.fonts.load(`${p.weight ?? 400} ${p.size}px '${p.font}'`).catch(() => {}))));
   const t0 = performance.now();
   let at = -1;
   const step = (now: number) => {
@@ -56,7 +56,7 @@ const matrix = (m: number[]) => `matrix(${m.slice(1).join(' ')})`;
     <g v-for="(m, i) in shown" :key="i" :transform="matrix(m)">
       <template v-for="p in [book.parts[m[0]]]" :key="m[0]">
         <image v-if="'img' in p" :href="`${base}/${p.img}`" :x="p.x" :y="p.y" :width="p.w" :height="p.h" />
-        <text v-else :x="p.x" :y="p.y" :fill="p.color" :style="{ fontFamily: `'${p.font}'`, fontSize: `${p.size}px` }">{{ p.text }}</text>
+        <text v-else :x="p.x" :y="p.y" :fill="p.color" :style="{ fontFamily: `'${p.font}'`, fontWeight: p.weight ?? 400, fontSize: `${p.size}px` }">{{ p.text }}</text>
       </template>
     </g>
   </svg>
