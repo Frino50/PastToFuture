@@ -5,6 +5,7 @@
 
 pub mod cover;
 pub mod cutscene;
+pub mod formation;
 pub mod hero;
 pub mod map;
 pub mod menus;
@@ -60,5 +61,14 @@ pub fn split_title(title: &str) -> (String, String) {
     match title.split_once(" - ") {
         Some((kind, name)) => (kind.to_string(), name.to_string()),
         None => (String::new(), title.to_string()),
+    }
+}
+
+/// Nombre écrit comme en JavaScript (`String(v)` : entier sans décimales).
+pub fn js_number(v: f64) -> String {
+    if v.fract() == 0.0 && v.abs() < 1e15 {
+        format!("{}", v as i64)
+    } else {
+        format!("{v}")
     }
 }

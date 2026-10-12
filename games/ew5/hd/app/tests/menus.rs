@@ -1,5 +1,6 @@
 //! Début d'une partie : écran titre (Play au clavier), choix du héros (Start à la souris), prologue
 //! (fermé par Échap), carte du monde ; la nouvelle partie est écrite avec son armée de départ.
+//! Puis la formation, ouverte depuis la barre de la carte et refermée.
 //! Sans carte graphique lisant le BC7 (ou sans les assets), rien.
 
 use ew5::assets::Assets;
@@ -40,6 +41,18 @@ fn cover_hero_prologue_map() {
     assert_eq!(game.nav, Nav::Cutscene("prologue-1".into(), Box::new(Nav::Map(0))));
     let save = std::fs::read_to_string(dir.join("ew5-remake-save-1.json")).expect("nouvelle partie écrite");
     assert!(save.contains("\"heroId\":1"), "{save}");
+    game.key_down("Escape", false);
+    frame(&mut game, 0.1);
+    frame(&mut game, 0.1);
+    assert_eq!(game.nav, Nav::Map(0));
+    // Formation (premier bouton de la barre de la carte), puis Échap : retour à la carte
+    game.pointer_move(163.5, 380.0);
+    game.pointer_down();
+    frame(&mut game, 0.1);
+    game.pointer_up();
+    frame(&mut game, 0.1);
+    frame(&mut game, 0.1);
+    assert_eq!(game.nav, Nav::Formation);
     game.key_down("Escape", false);
     frame(&mut game, 0.1);
     frame(&mut game, 0.1);

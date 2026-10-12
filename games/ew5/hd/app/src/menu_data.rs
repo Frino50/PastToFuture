@@ -49,6 +49,25 @@ const UNIT_FILES: [(i64, &str); 35] = [
     (62, "dark-angel"),
 ];
 
+/// Unités débloquables, dans l'ordre des 3 pages d'origine (WorldMapFormation.updateView) :
+/// 12, 8 et 12 unités.
+pub const ROSTER: [i64; 32] = [
+    10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 61, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 62,
+];
+pub const ROSTER_PAGES: [&[i64]; 3] = [ROSTER.split_at(12).0, ROSTER.split_at(12).1.split_at(8).0, ROSTER.split_at(20).1];
+
+/// Rangement des objets (identifiants 1..30) : une colonne par famille (épées, boucliers,
+/// armures, anneaux : du cuivre au platine), les 5 runes sur deux colonnes, puis les spéciaux
+/// en 3 × 3.
+pub const ITEM_FAMILIES: [&[&[i64]]; 5] = [
+    &[&[1, 2, 3, 4]],
+    &[&[5, 6, 7, 8]],
+    &[&[9, 10, 11, 12]],
+    &[&[13, 14, 15], &[16, 17]],
+    &[&[18, 19, 20, 21]],
+];
+pub const ITEM_SPECIALS: [i64; 9] = [22, 23, 24, 25, 26, 27, 28, 29, 30];
+
 /// Médaillon d'une unité : le fond de sa famille, puis son portrait (deux couches).
 pub fn portrait_of(unit_id: i64) -> Option<[String; 2]> {
     let name = UNIT_FILES.iter().find(|(id, _)| *id == unit_id)?.1;

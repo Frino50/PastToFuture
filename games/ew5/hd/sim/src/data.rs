@@ -73,7 +73,8 @@ pub struct AbilityRow {
 
 impl AbilityRow {
     /// `Number(a[k]) || 0`
-    fn num(&self, k: &str) -> f64 {
+    /// Champ numérique (`Number(a[k]) || 0`).
+    pub fn num(&self, k: &str) -> f64 {
         match self.fields.get(k) {
             Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0),
             Some(Value::Bool(true)) => 1.0,

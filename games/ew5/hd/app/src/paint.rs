@@ -322,3 +322,34 @@ pub fn ease_in(t: f64) -> f64 {
 pub fn ease_out(t: f64) -> f64 {
     cubic_bezier(0.0, 0.0, 0.58, 1.0, t)
 }
+
+/// Ombre intérieure floue (box-shadow: inset 0 0 <2σ> couleur) : une bande dégradée sur chaque
+/// bord ; aux coins, les deux bandes se superposent.
+pub fn inset_shadow(g: &mut Gradients, out: &mut Vec<Instance>, [x, y, w, h]: Rect, sigma: f64, color: Color) {
+    let depth = (3.0 * sigma).min(w / 2.0).min(h / 2.0);
+    // part de l'extérieur (l'ombre) qui bave à la distance d du bord
+    let stops: Vec<Stop> = (0..=6)
+        .map(|i| {
+            let t = f64::from(i) / 6.0;
+            let a = 0.5 * erfc(t * depth / (sigma * std::f64::consts::SQRT_2));
+            (t, [color[0], color[1], color[2], color[3] * a])
+        })
+        .collect();
+    let rev: Vec<Stop> = stops.iter().rev().map(|&(t, c)| (1.0 - t, c)).collect();
+    g.linear(out, [x, y, w, depth], &stops, true, 1.0);
+    g.linear(out, [x, y + h - depth, w, depth], &rev, true, 1.0);
+    g.linear(out, [x, y, depth, h], &stops, false, 1.0);
+    g.linear(out, [x + w - depth, y, depth, h], &rev, false, 1.0);
+}
+
+/// Fonction d'erreur complémentaire (Abramowitz et Stegun 7.1.26, à 1,5e-7 près).
+fn erfc(x: f64) -> f64 {
+    let t = 1.0 / (1.0 + 0.327_591_1 * x.abs());
+    let p = t * (0.254_829_592 + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
+    let e = p * (-x * x).exp();
+    if x >= 0.0 {
+        e
+    } else {
+        2.0 - e
+    }
+}

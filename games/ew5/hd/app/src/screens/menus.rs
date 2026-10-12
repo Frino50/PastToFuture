@@ -2,7 +2,7 @@
 //! OptionsScreen.vue, CreditsScreen.vue). Chacun s'ouvre depuis la barre de la carte et y revient
 //! (carte du monde ou zone d'où il a été ouvert).
 
-use super::{GameCtx, Nav, Screen};
+use super::{js_number, GameCtx, Nav, Screen};
 use crate::bricks::{ink, GearLook, GearStyle, Ground, Layers, Ui};
 use crate::fonts::{rgb, Face, TextStyle};
 use crate::paint::{Rect, Stop};
@@ -20,15 +20,6 @@ fn center_panel(ui: &mut Ui, mid: Rect, w: f64) -> Rect {
     let r = [mid[0] + (mid[2] - w) / 2.0, mid[1], w, mid[3]];
     ui.panel(r);
     r
-}
-
-/// Nombre écrit comme en JavaScript (entier sans décimales).
-fn js_number(v: f64) -> String {
-    if v.fract() == 0.0 && v.abs() < 1e15 {
-        format!("{}", v as i64)
-    } else {
-        format!("{v}")
-    }
 }
 
 // --- Succès --------------------------------------------------------------------------------

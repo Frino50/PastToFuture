@@ -409,6 +409,10 @@ pub struct Ui {
     /// temps écoulé (s), pour les animations, et durée de l'image en cours
     pub time: f64,
     pub dt: f64,
+    /// message qui s'efface en haut des écrans de menu, et son début
+    toast: Option<(String, f64)>,
+    /// intérieur des panneaux dessinés pendant l'image (fond d'un médaillon transparent)
+    panels: Vec<Rect>,
 }
 
 impl Ui {
@@ -429,6 +433,8 @@ impl Ui {
             press: None,
             time: 0.0,
             dt: 0.0,
+            toast: None,
+            panels: Vec::new(),
         }
     }
 
@@ -481,6 +487,7 @@ impl Ui {
         self.time += dt;
         self.dt = dt;
         self.out.clear();
+        self.panels.clear();
     }
 
     /// Fin de l'image : lettres et dégradés nouveaux envoyés, pièces passées au rendu.
@@ -508,6 +515,38 @@ impl Ui {
             let a = f64::from(p.mul >> 24) * f;
             p.mul = (p.mul & 0x00ff_ffff) | ((a.round().clamp(0.0, 255.0) as u32) << 24);
         }
+    }
+
+    /// Message qui s'efface en haut de l'écran de menu (UtilityManager.messagePop).
+    pub fn clear_toast(&mut self) {
+        self.toast = None;
+    }
+
+    pub fn toast(&mut self, text: &str) {
+        self.toast = Some((text.to_string(), self.time));
+    }
+
+    /// Le message, s'il y en a un : 100 images à 22 par seconde, puis fondu de 0,9 s ; en px
+    /// de la fenêtre, à 13 % de sa hauteur.
+    pub fn draw_toast(&mut self) {
+        let Some((text, since)) = self.toast.clone() else { return };
+        let t = self.time - since - 100.0 / 22.0;
+        if t >= 0.9 {
+            self.toast = None;
+            return;
+        }
+        let px = self.begin_px();
+        let size = (self.w * 0.022).clamp(16.0, 34.0);
+        let st = ink(TextStyle::new(Face::TextBold, size, rgb(0xffe08a)));
+        let (_, base) = self.text.line_box(Face::TextBold, size, None);
+        let start = self.out.len();
+        let w = self.measure(&st, &text);
+        let x = (self.w - w) / 2.0;
+        self.label(&st, &text, x, self.h * 0.13 + base);
+        if t > 0.0 {
+            self.fade_since(start, 1.0 - t / 0.9);
+        }
+        self.end_px(px);
     }
 
     /// Unités de la scène par px CSS : les tailles données en px de la fenêtre.
@@ -591,6 +630,22 @@ impl Ui {
                 })
                 .collect::<Vec<_>>(),
         );
+    }
+
+    /// Ombre intérieure d'un cadre de portrait, par-dessus l'image : inset 0 0 0 3px #07080a,
+    /// inset 0 0 26px rgba(0, 0, 0, 0.75).
+    pub fn frame_shade(&mut self, inner: Rect) {
+        crate::paint::inset_shadow(&mut self.grad, &mut self.out, inner, 13.0, [0.0, 0.0, 0.0, 0.75]);
+        let ink = rgb(0x07080a);
+        let [x, y, w, h] = inner;
+        for side in [
+            [x, y, w, 3.0],
+            [x, y + h - 3.0, w, 3.0],
+            [x, y + 3.0, 3.0, h - 6.0],
+            [x + w - 3.0, y + 3.0, 3.0, h - 6.0],
+        ] {
+            self.fill(side, ink);
+        }
     }
 
     /// Survol d'un médaillon (filter: brightness(1.15)) : voile clair sur le disque.
@@ -691,6 +746,7 @@ impl Ui {
         // filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.75)) : écart type 10, bord étalé sur ± 20
         soft_rect(&mut self.out, k, [x, y + 8.0, w, h], 20.0, [0.0, 0.0, 0.0, 0.75]);
         let inner = [x + 22.0, y + 22.0, w - 44.0, h - 44.0];
+        self.panels.push(inner);
         fill(&mut self.out, k, inner, rgb(0x1c1f22));
         // fond : steel-plate.svg, center / cover
         if let Some(plate) = self.images.get("plate") {
@@ -711,6 +767,30 @@ impl Ui {
                 let p = crate::atlas::pack_region(t.uv, t.layer, [1.0; 4], [0.0; 3]);
                 push_rotated(&mut self.out, p, [cx, cy, 44.0, 44.0], f64::from(n) * 90.0);
             }
+        }
+    }
+
+    /// Le fond du dernier panneau sous le disque inscrit dans `r`, opacité `a` : ce qui est
+    /// dessiné dessous paraît à 1 − `a` (opacité d'un groupe opaque posé sur un panneau).
+    fn backdrop(&mut self, r: Rect, a: f64) {
+        let (cx, cy) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
+        let Some(inner) = self
+            .panels
+            .iter()
+            .rev()
+            .copied()
+            .find(|p| cx >= p[0] && cx < p[0] + p[2] && cy >= p[1] && cy < p[1] + p[3])
+        else {
+            return;
+        };
+        disc(&mut self.out, cx, cy, r[2] / 2.0, alpha(rgb(0x1c1f22), a));
+        if let Some(plate) = self.images.get("plate") {
+            // même cadrage que le fond du panneau (center / cover)
+            let (pw, ph) = (plate.width, plate.height);
+            let s = (inner[2] / pw).max(inner[3] / ph);
+            let (ox, oy) = ((pw - inner[2] / s) / 2.0, (ph - inner[3] / s) / 2.0);
+            let src = [ox + (r[0] - inner[0]) / s, oy + (r[1] - inner[1]) / s, r[2] / s, r[3] / s];
+            draw_image_part(&mut self.out, plate, src, r, [1.0, 1.0, 1.0, a], ELLIPSE);
         }
     }
 
@@ -832,13 +912,14 @@ impl Ui {
 
     /// Petite étiquette noire (Board tag), centrée en `cx`, haut en `top`, largeur `w`.
     pub fn tag(&mut self, cx: f64, top: f64, w: f64, text: &str, size: f64) {
-        self.tag_colored(cx, top, w, text, size, rgb(0xffffff));
+        self.tag_colored(cx, top, w, text, size, rgb(0xffffff), 2.0);
     }
 
-    /// Étiquette au texte d'une autre couleur.
-    pub fn tag_colored(&mut self, cx: f64, top: f64, w: f64, text: &str, size: f64, color: Color) {
+    /// Étiquette au texte d'une autre couleur, marge `pad` au-dessus et au-dessous du texte.
+    #[allow(clippy::too_many_arguments)]
+    pub fn tag_colored(&mut self, cx: f64, top: f64, w: f64, text: &str, size: f64, color: Color, pad: f64) {
         let (lh, _) = self.text.line_box(Face::TextBold, size, None);
-        let r = [cx - w / 2.0, top, w, lh + 4.0];
+        let r = [cx - w / 2.0, top, w, lh + 2.0 * pad];
         self.rings(r, &[(2.0, rgb(STEEL)), (5.0, INK)]);
         self.fill(r, rgb(0x08090a));
         self.label_centered(&TextStyle::new(Face::TextBold, size, color), text, r);
@@ -984,23 +1065,24 @@ impl Ui {
         } = *style;
         let medal = [r[0] + r[2] * 0.16, r[1] + r[3] * 0.16, r[2] * 0.68, r[3] * 0.68];
         let (cx, cy) = (medal[0] + medal[2] / 2.0, medal[1] + medal[3] / 2.0);
+        // le médaillon (fond, images, cadenas) est opaque : son opacité de groupe se fait en
+        // le dessinant entier, puis le panneau dessous par-dessus, à 1 − opacité
         match ground {
             Some(Ground::Radial(stops, (fx, fy))) => {
                 let d = medal[2];
                 let c = (medal[0] + fx * d, medal[1] + fy * d);
                 let radius = (fx.max(1.0 - fx).powi(2) + fy.max(1.0 - fy).powi(2)).sqrt() * d;
                 self.grad.radial_in(&mut self.out, medal, c, radius, stops, ELLIPSE);
-                if fade < 1.0 {
-                    let n = self.out.len();
-                    self.fade_since(n - 1, fade);
-                }
             }
-            Some(Ground::Color(c)) => disc(&mut self.out, cx, cy, medal[2] / 2.0, alpha(c, fade)),
-            None => disc(&mut self.out, cx, cy, medal[2] / 2.0, alpha(rgb(0x0b0908), fade)),
+            Some(Ground::Color(c)) => disc(&mut self.out, cx, cy, medal[2] / 2.0, c),
+            None => disc(&mut self.out, cx, cy, medal[2] / 2.0, rgb(0x0b0908)),
         }
-        self.layers(medal, layers, true, fade);
+        self.layers(medal, layers, true, 1.0);
         if locked {
-            self.draw_named("lock", [cx - 17.0, cy - 17.0, 34.0, 34.0], [1.0, 1.0, 1.0, fade], 0);
+            self.draw_named("lock", [cx - 17.0, cy - 17.0, 34.0, 34.0], [1.0; 4], 0);
+        }
+        if fade < 1.0 {
+            self.backdrop(medal, 1.0 - fade);
         }
         match band {
             Some(band) => {

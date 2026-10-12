@@ -17,6 +17,7 @@ use crate::save::Save;
 use crate::scene::{scene_scale, BattleScene, GameSetup, TEXTURE_PAGE};
 use crate::screens::cover::CoverScreen;
 use crate::screens::cutscene::{parse_cutscenes, CutsceneScreen, Page};
+use crate::screens::formation::FormationScreen;
 use crate::screens::hero::HeroScreen;
 use crate::screens::map::MapScreen;
 use crate::screens::menus::{AchievementScreen, CreditsScreen, OptionsScreen};
@@ -104,6 +105,7 @@ impl Game {
     fn go(&mut self, nav: Nav) -> Result<(), String> {
         self.battle = None;
         self.screen = None;
+        self.ui.clear_toast();
         if let Nav::Battle(stage) = nav {
             self.finale = stage == 12 && self.ctx.save.stage_value(12) == 0;
             let setup = self.setup_of(stage);
@@ -118,13 +120,14 @@ impl Game {
             Nav::Map(area) => {
                 // GameFramework.achievementCheck : au plus un succès par arrivée sur la carte du
                 // monde (pas au retour d'un menu de la barre, ouvert par-dessus dans l'original)
-                let from_menu = matches!(self.nav, Nav::Achievements | Nav::Options | Nav::Credits);
+                let from_menu = matches!(self.nav, Nav::Achievements | Nav::Options | Nav::Credits | Nav::Formation);
                 if *area == 0 && !from_menu && self.ctx.save.achievement_update(&self.ctx.data) > 0 {
                     self.ctx.save.write();
                 }
                 self.map_area = *area;
                 Box::new(MapScreen::new(&self.ctx, *area))
             }
+            Nav::Formation => Box::new(FormationScreen::new(&self.ctx, self.map_area)),
             Nav::Achievements => Box::new(AchievementScreen::new(self.map_area)),
             Nav::Options => Box::new(OptionsScreen::new(self.map_area)),
             Nav::Credits => Box::new(CreditsScreen::new(self.map_area)),
@@ -220,6 +223,7 @@ impl Game {
             Some(screen) => screen.frame(&mut self.ui, &mut self.ctx),
             None => None,
         };
+        self.ui.draw_toast();
         if let Some(t0) = self.curtain {
             // le rideau part de la première image du nouvel écran : 0,6 s, ease-out
             let t0 = if t0.is_nan() { self.ui.time } else { t0 };
