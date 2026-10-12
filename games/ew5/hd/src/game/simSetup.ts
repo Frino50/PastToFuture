@@ -34,8 +34,9 @@ export function simSetup(b: StageBattle) {
         reduceDamage: t.reduceDamage, regen: t.regen, attackBuilding: t.attackBuilding, blood: t.blood, size: t.size,
         bodyParts: bodyPartSymbols(t.nameId),
         anims: k.anims, body: k.data.body, reach: k.data.reach, attacks: k.attacks, ranged: k.ranged,
-        events: k.events.map((e) => (e.type === 'hit' ? { time: e.time, type: e.type, hit: e.hit, box: e.box, fx: e.fx ?? null }
+        events: k.events.map((e) => (e.type === 'hit' ? { time: e.time, type: e.type, hit: e.hit, box: e.box, fx: e.fx ?? null, sounds: e.sounds ?? null }
           : e.type === 'shot' ? { time: e.time, type: e.type, ammo: e.ammo, dy: e.dy, speed: e.speed, speedRand: e.speedRand, aimed: e.aimed }
+          : e.type === 'sound' ? { time: e.time, type: e.type, name: e.name, volume: e.volume }
           : { time: e.time, type: e.type })),
       };
     }),

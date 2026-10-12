@@ -3,7 +3,8 @@
 //! `pnpm --filter ew5-hd check:sim` dans tools/dist/reference.json (test ignoré sans elle), et
 //! `__simReference()` en jeu télécharge celle d'une vraie bataille (à copier dans tools/dist/).
 
-use ew5_sim::{Battle, Command, Setup};
+use ew5_sim::battle::Event;
+use ew5_sim::{fingerprint, Battle, Command, Setup};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -13,6 +14,27 @@ struct Reference {
     steps: u64,
     commands: Vec<Command>,
     checksums: Vec<u32>,
+    /// empreinte des sons et textes émis, tous les 100 pas (absente des références téléchargées en jeu)
+    #[serde(default)]
+    events: Vec<u32>,
+}
+
+/// Même empreinte que `EventLog` de tools/sim-check.ts.
+fn events_fingerprint(events: &[Event]) -> u32 {
+    let mut bytes = Vec::new();
+    for e in events {
+        let (kind, text, nums) = match e {
+            Event::Sound(name, v, x) => (0u8, name, vec![*v, *x]),
+            Event::Text(t, style, x, y) => (1u8, t, vec![*style, *x, *y]),
+        };
+        bytes.push(kind);
+        bytes.extend_from_slice(text.as_bytes());
+        bytes.push(0);
+        for n in nums {
+            bytes.extend_from_slice(&n.to_le_bytes());
+        }
+    }
+    fingerprint([bytes.as_slice()])
 }
 
 #[test]
@@ -38,6 +60,8 @@ fn same_battles_as_typescript() {
         let mut b = Battle::new(r.setup, r.seed);
         let mut c = 0;
         let mut sums = Vec::new();
+        let mut event_sums = Vec::new();
+        let mut event_count = 0;
         while b.steps < r.steps {
             while c < r.commands.len() && r.commands[c].step() <= b.steps {
                 b.apply(&r.commands[c]);
@@ -46,6 +70,9 @@ fn same_battles_as_typescript() {
             b.step();
             if b.steps.is_multiple_of(100) {
                 sums.push(b.checksum());
+                let events = b.take_events();
+                event_count += events.len();
+                event_sums.push(events_fingerprint(&events));
             }
         }
         if let Some(k) = sums.iter().zip(&r.checksums).position(|(a, b)| a != b) {
@@ -59,12 +86,16 @@ fn same_battles_as_typescript() {
             );
         }
         assert_eq!(sums.len(), r.checksums.len());
+        if let Some(k) = event_sums.iter().zip(&r.events).position(|(a, b)| a != b) {
+            panic!("{} : sons ou textes différents entre les pas {} et {}", n, k * 100, (k + 1) * 100);
+        }
         println!(
-            "{} : {} empreintes identiques sur {} pas, {} ordres, {} unités vivantes",
+            "{} : {} empreintes identiques sur {} pas, {} ordres, {} sons et textes, {} unités vivantes",
             n,
             sums.len(),
             r.steps,
             c,
+            event_count,
             b.alive()
         );
     }

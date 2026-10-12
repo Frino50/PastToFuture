@@ -8,6 +8,9 @@ use serde::Deserialize;
 /// Boîte [x0, y0, x1, y1] dans le repère de l'animation (regard vers la gauche).
 pub type Box4 = [f64; 4];
 
+/// Sons (nom, volume) joués ensemble.
+pub type Sounds = Vec<(String, f64)>;
+
 #[derive(Deserialize, Clone, Copy, Debug)]
 pub struct AnimRange {
     pub start: f64,
@@ -46,6 +49,8 @@ pub enum AttackEvent {
         #[serde(rename = "box")]
         area: Box4,
         fx: Option<HitFx>,
+        /// sons joués si le coup touche
+        sounds: Option<Sounds>,
     },
     #[serde(rename = "shot", rename_all = "camelCase")]
     Shot {
@@ -59,13 +64,13 @@ pub enum AttackEvent {
     #[serde(rename = "magic")]
     Magic { time: f64 },
     #[serde(rename = "sound")]
-    Sound { time: f64 },
+    Sound { time: f64, name: String, volume: f64 },
 }
 
 impl AttackEvent {
     pub fn time(&self) -> f64 {
         match self {
-            Self::Hit { time, .. } | Self::Shot { time, .. } | Self::Magic { time } | Self::Sound { time } => *time,
+            Self::Hit { time, .. } | Self::Shot { time, .. } | Self::Magic { time } | Self::Sound { time, .. } => *time,
         }
     }
 }
@@ -89,6 +94,8 @@ pub struct Kind {
     pub regen: f64,
     pub attack_building: f64,
     pub blood: String,
+    /// small, medium ou big (son d'atterrissage)
+    pub size: String,
     pub body_parts: Vec<String>,
     /// standby, move, attack, hit, dead, fly, recover, hit_stun
     pub anims: Vec<AnimRange>,
@@ -120,6 +127,8 @@ pub struct AmmoDef {
     pub elemental: String,
     pub hit: HitParams,
     pub hit_frame: Option<f64>,
+    /// sons à l'impact
+    pub sound: Option<Sounds>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -134,6 +143,9 @@ pub struct MagicDef {
     pub symbol: String,
     pub at_caster: bool,
     pub hits: Vec<MagicHits>,
+    /// sons au lancement, et quand la magie touche
+    pub cast: Option<Sounds>,
+    pub sound: Option<Sounds>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -153,6 +165,9 @@ pub struct SpellDef {
     pub hit: HitParams,
     pub parts: Vec<SpellPart>,
     pub building: Option<String>,
+    /// sons au lancement, et quand le sort touche
+    pub cast: Option<Sounds>,
+    pub sound: Option<Sounds>,
 }
 
 #[derive(Deserialize, Clone, Debug)]

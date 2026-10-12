@@ -220,6 +220,29 @@ struct Portal {
     group: u8,
 }
 
+/// Événement émis pendant un pas, pour le jeu (onSound et onText de world.ts) : son à jouer,
+/// ou texte au-dessus d'une unité (dégâts, soins, états). Sans effet sur la simulation.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    /// nom du son, volume, position x
+    Sound(String, f64, f64),
+    /// texte, style (0 dégâts, 1 brûlure, 2 soin, 3 poison, 4 gel, 5 foudre), position x, y
+    Text(String, f64, f64, f64),
+}
+
+/// Nombre écrit comme en JavaScript (`${n}`) pour les nombres entiers des textes.
+fn js_num(v: f64) -> String {
+    if v.is_nan() {
+        "NaN".to_string()
+    } else if v == 0.0 {
+        "0".to_string()
+    } else if v.fract() == 0.0 && v.abs() < 1e21 {
+        format!("{}", v as i64)
+    } else {
+        format!("{v}")
+    }
+}
+
 /// Résultat de la bataille.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Outcome {
@@ -246,6 +269,8 @@ pub struct Battle {
     boss: Vec<usize>,
     /// ordres reçus depuis le début (replay)
     pub commands: Vec<Command>,
+    /// sons et textes émis depuis le dernier `take_events`
+    pub events: Vec<Event>,
 
     // --- world.ts
     kind_index: HashMap<String, usize>,
@@ -303,6 +328,7 @@ impl Battle {
             portals: HashMap::new(),
             boss: Vec::new(),
             commands: Vec::new(),
+            events: Vec::new(),
             kind_index,
             max_body,
             capacity: 0,
@@ -631,6 +657,22 @@ impl Battle {
         if self.hero >= 0 && self.u.state[self.hero as usize] == DEAD && self.result.is_none() {
             self.result = Some(Outcome::Lose);
         }
+    }
+
+    /// Sons et textes émis depuis le dernier appel.
+    pub fn take_events(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events)
+    }
+
+    fn sound(&mut self, name: &str, volume: f64, x: f64) {
+        self.events.push(Event::Sound(name.to_string(), volume, x));
+    }
+
+    /// setHitDamageText : texte au-dessus de l'unité e.
+    fn say(&mut self, e: usize, text: String, style: f64) {
+        let b = self.kind_of(e).body;
+        let y = self.u.y[e] as f64 + self.u.lift[e] as f64 - (b[3] - b[1]) * self.u.scale[e] as f64;
+        self.events.push(Event::Text(text, style, self.u.x[e] as f64, y));
     }
 
     /// Unités vivantes.
@@ -1057,6 +1099,7 @@ impl Battle {
             return;
         }
         self.apply_damage(e, dmg, team as usize);
+        self.say(e, format!("-{}", js_num(dmg)), 0.0);
         self.bleed(e);
         if self.u.state[e] == DEAD {
             self.fatality(e, h.fatality);
@@ -1078,6 +1121,7 @@ impl Battle {
         dmg = dmg.floor();
         let by = 1 - self.u.team[e] as usize;
         self.apply_damage(e, dmg, by);
+        self.say(e, format!("-{}", js_num(dmg)), 0.0);
         self.bleed(e);
         if self.u.state[e] == DEAD {
             self.fatality(e, fatality);
@@ -1114,6 +1158,10 @@ impl Battle {
             self.u.lift[e] = 0.0;
             self.u.lift_v[e] = 0.0;
             self.set_anim(e, DEAD, A_DEAD);
+            if self.u.role[e] == R_HERO || self.u.role[e] == R_BOSS {
+                let name = if self.u.team[e] == 0 { "hit_slayhero" } else { "hit_slayhero2" };
+                self.sound(name, 0.8, self.u.x[e] as f64);
+            }
             self.on_death(e);
         }
     }
@@ -1156,6 +1204,17 @@ impl Battle {
             self.hit_state(e, "stun", push);
         }
         if !elemental.is_empty() && self.random.next() > guard_el {
+            let u = &self.u;
+            let said = match elemental {
+                "fire" if u.t_burn[e] <= 0.0 => Some(("BURN", 1.0)),
+                "poison" if u.t_poison[e] <= 0.0 => Some(("POISON", 3.0)),
+                "ice" if u.t_freeze[e] <= 0.0 => Some(("FREEZE", 4.0)),
+                "thunder" if u.t_shock[e] <= 0.0 => Some(("STUN", 5.0)),
+                _ => None,
+            };
+            if let Some((text, style)) = said {
+                self.say(e, text.to_string(), style);
+            }
             let u = &mut self.u;
             match elemental {
                 "fire" => {
@@ -1207,11 +1266,21 @@ impl Battle {
         }
         let e = e as usize;
         self.u.hp[e] = (self.u.max_hp[e] as f64).min(self.u.hp[e] as f64 + amount) as f32;
+        self.say(e, format!("+{}", js_num(amount.floor())), 2.0);
     }
 
     fn set_buff(&mut self, e: usize, kind: &str) {
         if !self.is_alive_unit(e as i32) || self.u.role[e] == R_STRUCTURE {
             return;
+        }
+        let said = match kind {
+            "rage" if self.u.t_rage[e] <= 0.0 => Some(("RAGE", 1.0)),
+            "shield" if self.u.t_shield[e] <= 0.0 => Some(("SHIELD", 5.0)),
+            "regen" if self.u.t_regen[e] <= 0.0 => Some(("REGEN", 2.0)),
+            _ => None,
+        };
+        if let Some((text, style)) = said {
+            self.say(e, text.to_string(), style);
         }
         self.u.t_rage[e] = if kind == "rage" { BUFF_TIME as f32 } else { 0.0 };
         self.u.t_shield[e] = if kind == "shield" { BUFF_TIME as f32 } else { 0.0 };
@@ -1230,10 +1299,12 @@ impl Battle {
         if Self::tick_timer(&mut self.u.t_burn, i) && self.u.state[i] != DEAD {
             let d = (self.u.burn_dmg[i] as f64 * (1.0 + self.random.next() * 0.2)).floor();
             self.apply_damage(i, d, by);
+            self.say(i, format!("-{}", js_num(d)), 1.0);
         }
         if Self::tick_timer(&mut self.u.t_poison, i) && self.u.state[i] != DEAD {
             let d = (self.u.poison_dmg[i] as f64 * (1.0 + self.random.next() * 0.2)).floor();
             self.apply_damage(i, d, by);
+            self.say(i, format!("-{}", js_num(d)), 3.0);
         }
         if Self::tick_timer(&mut self.u.t_regen, i) {
             let amount = self.u.max_hp[i] as f64 * 0.05;
@@ -1333,6 +1404,13 @@ impl Battle {
                 u.lift_v[i] = 0.0;
                 u.vx[i] = 0.0;
                 self.set_anim(i, HIT, A_RECOVER);
+                // son d'atterrissage selon la taille de l'unité
+                let x = self.u.x[i] as f64;
+                match self.setup.kinds[kind].size.as_str() {
+                    "small" => self.sound("hit_landing", 1.0, x),
+                    "medium" => self.sound("hit_landing2", 0.6, x),
+                    _ => self.sound("hit_landing2", 1.0, x),
+                }
             }
             return;
         }
@@ -1415,7 +1493,7 @@ impl Battle {
             }
             self.u.next_event[i] = self.u.next_event[i].wrapping_add(1);
             match ev {
-                AttackEvent::Hit { hit, area, fx, .. } => {
+                AttackEvent::Hit { hit, area, fx, sounds, .. } => {
                     let dir = self.u.dir[i] as f64;
                     let n = self.enemies_in_box(i, area, dir, hit.max_targets);
                     let targets: Vec<usize> = self.hit_buf[..n].to_vec();
@@ -1433,9 +1511,12 @@ impl Battle {
                             let (x, y, dir, s) = (self.u.x[i] as f64, self.u.y[i] as f64, self.u.dir[i] as f64, self.u.scale[i] as f64);
                             self.fx_visual(&f.name, x - dir * f.dx * s, y + f.dy * s, dir, f.scale);
                         }
+                        for (name, vol) in sounds.iter().flatten() {
+                            self.sound(name, *vol, self.u.x[i] as f64);
+                        }
                     }
                 }
-                AttackEvent::Sound { .. } => {}
+                AttackEvent::Sound { name, volume, .. } => self.sound(&name, volume, self.u.x[i] as f64),
                 AttackEvent::Shot {
                     ammo,
                     dy,
@@ -1617,6 +1698,9 @@ impl Battle {
         if i >= 0 {
             self.fx.flip[i as usize] = -self.u.dir[u];
         }
+        for (n, v) in m.cast.iter().flatten() {
+            self.sound(n, *v, x);
+        }
     }
 
     fn fx_visual(&mut self, name: &str, x: f64, y: f64, dir: f64, scale: f64) {
@@ -1694,6 +1778,9 @@ impl Battle {
             }
             let hx = self.u.x[h as usize] as f64;
             return self.fx_add(&s.symbol, M_ANIM, hx, 0.0, &src, def()) >= 0;
+        }
+        for (n, v) in s.cast.iter().flatten() {
+            self.sound(n, *v, x);
         }
         if s.kind == "build" {
             return self.build(s.building.as_deref().unwrap_or(""), x);
@@ -1820,6 +1907,9 @@ impl Battle {
                 for u in targets {
                     self.fx_apply_hit(i, u, &ammo.hit);
                 }
+                for (sn, v) in ammo.sound.iter().flatten() {
+                    self.sound(sn, *v, self.fx.x[i] as f64);
+                }
                 let name = if ammo.symbol == "stone_mc" {
                     "strikeEffect"
                 } else {
@@ -1854,6 +1944,9 @@ impl Battle {
             f.frame[i] = add(f.frame[i], FF);
             let hf = ammo.hit_frame.unwrap_or(12.0) - 1.0;
             if before < hf && f.frame[i] as f64 >= hf {
+                for (sn, v) in ammo.sound.iter().flatten() {
+                    self.sound(sn, *v, self.fx.x[i] as f64);
+                }
                 let n = self.fx_hit_test(i, ammo.hit.max_targets, false);
                 let targets = self.fx_buf[..n].to_vec();
                 for u in targets {
@@ -1935,6 +2028,11 @@ impl Battle {
                             for u in targets {
                                 self.fx_apply_hit(i, u, &h.hit);
                             }
+                            if n > 0 {
+                                for (sn, v) in m.sound.iter().flatten() {
+                                    self.sound(sn, *v, self.fx.x[i] as f64);
+                                }
+                            }
                         }
                     }
                 }
@@ -1966,6 +2064,11 @@ impl Battle {
         }
         let ally = matches!(s.kind.as_str(), "heal" | "rage" | "shield" | "regen");
         let n = self.fx_hit_test(i, 11, ally);
+        if n > 0 && !ally {
+            for (sn, v) in s.sound.iter().flatten() {
+                self.sound(sn, *v, self.fx.x[i] as f64);
+            }
+        }
         let targets = self.fx_buf[..n].to_vec();
         for u in targets {
             match s.kind.as_str() {

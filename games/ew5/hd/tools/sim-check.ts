@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import type { GameData } from '../src/game/gameData';
 import { simSetup } from '../src/game/simSetup';
-import { Random } from '../src/game/random';
+import { fingerprint, Random } from '../src/game/random';
 import { StageBattle } from '../src/game/stage';
 
 // game.json de la version HD (assets locaux) ; à défaut celui de la version fidèle
@@ -80,10 +80,28 @@ const SCENARIOS: [number, string, string[]][] = [
   [33, 'heroknight', ['troll', 'gorila', 'beastrider', 'taurus', 'lamia', 'golem']],
   [55, 'heroqueen', ['lich', 'phoenix', 'angel', 'dragon', 'devil', 'gaia']],
 ];
+/**
+ * Empreinte des sons et textes émis (onSound, onText) : type, texte, puis les nombres en
+ * flottants 64 bits, comme sim/tests/reference.rs.
+ */
+class EventLog {
+  private bytes: number[] = [];
+  sound(name: string, volume: number, x: number) { this.push(0, name, [volume, x]); }
+  text(text: string, style: number, x: number, y: number) { this.push(1, text, [style, x, y]); }
+  private push(type: number, s: string, nums: number[]) {
+    this.bytes.push(type, ...new TextEncoder().encode(s), 0, ...new Uint8Array(new Float64Array(nums).buffer));
+  }
+  /** empreinte de ce qui a été émis depuis le dernier appel */
+  take() { const h = fingerprint([new Uint8Array(this.bytes)]); this.bytes = []; return h; }
+}
+
 const references = SCENARIOS.map(([stage, hero, formation], n) => {
   const b = new StageBattle(data, atlas, stage, hero, formation, () => undefined, 1000 + n);
+  const log = new EventLog();
+  b.world.onSound = (name, volume, x) => log.sound(name, volume, x);
+  b.world.onText = (text, style, x, y) => log.text(text, style, x, y);
   const orders = new Random(77 + n);
-  const steps = 6000, sums: number[] = [];
+  const steps = 6000, sums: number[] = [], eventSums: number[] = [];
   while (b.steps < steps) {
     if (b.steps % 45 === 0) {
       const x = orders.next() * b.length;
@@ -91,10 +109,10 @@ const references = SCENARIOS.map(([stage, hero, formation], n) => {
       else b.castSpell(SPELL_NAMES[Math.floor(orders.next() * SPELL_NAMES.length)], x, 0);
     }
     b.step();
-    if (b.steps % 100 === 0) sums.push(b.checksum());
+    if (b.steps % 100 === 0) { sums.push(b.checksum()); eventSums.push(log.take()); }
   }
   console.log(`référence ${n + 1} : niveau ${stage}, ${hero}, ${b.world.kills[0]} + ${b.world.kills[1]} morts, ${b.world.fx.count} effets, résultat ${b.result}`);
-  return { setup: simSetup(b), seed: b.seed, steps, commands: b.commands, checksums: sums };
+  return { setup: simSetup(b), seed: b.seed, steps, commands: b.commands, checksums: sums, events: eventSums };
 });
 fs.writeFileSync('tools/dist/reference.json', JSON.stringify(references));
 console.log('références pour Rust : tools/dist/reference.json');
