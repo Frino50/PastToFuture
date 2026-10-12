@@ -7,7 +7,7 @@ use ew5_sim::data::{prepare_battle, required_assets, BattleParty, GameData, Play
 use ew5_sim::{Battle, Outcome};
 
 use crate::assets::Assets;
-use crate::atlas::{load_unit_atlas, UnitAtlas};
+use crate::atlas::{load_unit_atlas, Sheet, UnitAtlas};
 use crate::draw::{Background, WorldArt};
 use crate::fx::{fog_image, Fog, Weather};
 use crate::gpu::{Renderer, View};
@@ -79,7 +79,14 @@ impl BattleScene {
         let (symbols, bg) = required_assets(data, setup.stage, &setup.hero, &setup.formation, &setup.spells)?;
         let font = load_font(&assets.read(DAMAGE_FONT).await?)?;
         let (sheet, glyphs) = glyph_sheet(&font);
-        let atlas = load_unit_atlas(assets, &symbols, Some(&bg), vec![sheet, fog_image()], TEXTURE_PAGE).await?;
+        let atlas = load_unit_atlas(
+            assets,
+            &symbols,
+            Some(&bg),
+            vec![Sheet::Rgba(sheet), Sheet::Rgba(fog_image())],
+            TEXTURE_PAGE,
+        )
+        .await?;
         let bonus = |n: &str| setup.bonus.iter().find(|(k, _)| k == n).map(|(_, b)| b.clone());
         let party = BattleParty {
             hero: &setup.hero,

@@ -318,13 +318,14 @@ fn pack_instances(inst: &[f32], regions: &[([f64; 4], u32)]) -> Vec<u32> {
     out
 }
 
-/// Charge les symboles demandés et le décor du niveau (loadUnitAtlas). Les symboles absents
-/// sont ignorés avec un avertissement.
+/// Charge les symboles demandés et le décor du niveau (loadUnitAtlas), plus des images en plus
+/// (`extra` : interface, images générées), rangées après dans l'ordre donné (`UnitAtlas::extras`).
+/// Les symboles absents sont ignorés avec un avertissement.
 pub async fn load_unit_atlas(
     assets: &Assets,
     symbols: &[String],
     background: Option<&str>,
-    extra: Vec<RgbaImage>,
+    extra: Vec<Sheet>,
     page: u32,
 ) -> Result<UnitAtlas, String> {
     let index: HashMap<String, String> = assets.json("sprites/index.json").await.unwrap_or_default();
@@ -407,9 +408,7 @@ pub async fn load_unit_atlas(
         textures.push(Sheet::Bc7(t));
     }
     let first_extra = textures.len();
-    for im in extra {
-        textures.push(Sheet::Rgba(im));
-    }
+    textures.extend(extra);
 
     // Rangement : BC7 dans leurs pages, images décodées dans des pages RGBA à part, après
     let bc7: Vec<usize> = (0..textures.len()).filter(|&i| matches!(textures[i], Sheet::Bc7(_))).collect();
