@@ -404,7 +404,7 @@ impl Battle {
                 1,
                 u.x,
                 SpawnOpts {
-                    group: Some(u.group),
+                    group: u.group,
                     hp: u.hp,
                     attack: u.attack,
                     scale: u.scale,
@@ -423,7 +423,7 @@ impl Battle {
                 1,
                 p.x,
                 SpawnOpts {
-                    group: Some(p.group),
+                    group: p.group,
                     hp: p.hp,
                     y: Some(y),
                     ..Default::default()
@@ -435,7 +435,7 @@ impl Battle {
                     Portal {
                         spawn: p.spawn,
                         level: p.level,
-                        group: p.group as u8,
+                        group: p.group.unwrap_or(0.0) as u8,
                     },
                 );
             }

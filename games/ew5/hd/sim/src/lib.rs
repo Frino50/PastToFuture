@@ -9,6 +9,7 @@
 //! (interface pour le jeu web).
 
 pub mod battle;
+pub mod data;
 pub mod random;
 pub mod setup;
 pub mod simmath;

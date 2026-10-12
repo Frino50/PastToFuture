@@ -9,7 +9,8 @@ import type { GameData } from '../src/game/gameData';
 import { RustBattle } from '../src/game/rustSim';
 import { simSetup } from '../src/game/simSetup';
 import { fingerprint, Random } from '../src/game/random';
-import { StageBattle } from '../src/game/stage';
+import { requiredAssets, StageBattle } from '../src/game/stage';
+import { assetDirs, loadUnitAtlas } from 'flash-toolkit/runtime/unitData';
 
 // game.json de la version HD (assets locaux) ; à défaut celui de la version fidèle
 const file = ['public/assets/data/game.json', '../faithful/public/assets/data/game.json'].find((f) => fs.existsSync(f));
@@ -146,6 +147,55 @@ console.log('références pour Rust : tools/dist/reference.json');
   const ok = same(ts, rs);
   checks.push(['la version WebAssembly donne la même bataille, pas après pas', ok]);
   console.log(`${ok ? 'ok  ' : 'ÉCHEC'} la version WebAssembly donne la même bataille, pas après pas (TypeScript ${(t1 - t0).toFixed(0)} ms, WebAssembly ${(t2 - t1).toFixed(0)} ms pour 3000 pas)`);
+}
+
+// Avec les vraies planches (public/assets) : données de batailles préparées par le TypeScript,
+// que la version Rust doit retrouver champ par champ (app/tests/setup.rs), et batailles de
+// référence aux vraies animations (sim/tests/reference.rs).
+if (fs.existsSync('public/assets/sprites/index.json')) {
+  globalThis.fetch = (async (url: string) => {
+    const path = `public${url}`;
+    return fs.existsSync(path) ? new Response(fs.readFileSync(path)) : new Response(null, { status: 404 });
+  }) as typeof fetch;
+  assetDirs.units = 'sprites';
+  assetDirs.backgrounds = 'backgrounds';
+  assetDirs.spriteIndex = true;
+  const id = (name: string) => data.abilities.find((a) => a.name_id === name)?.id ?? 0;
+  const REAL: { stage: number; hero: string; formation: string[]; spells: string[]; bonus: Record<string, { abilities: number[]; item: number }> }[] = [
+    { stage: 1, hero: 'heroknight', formation: ['hobbit', 'dwarf'], spells: ['s_firstaid', 's_shield', 'b_wall'],
+      bonus: { heroknight: { abilities: [id('p_hp250'), id('p_atk20'), id('p_pierce')], item: 3 } } },
+    { stage: 7, hero: 'heroqueen', formation: ['elf', 'wizard', 'witch', 'dwarfenginer'], spells: ['s_regen', 's_heal', 'b_altar', 's_fire2'],
+      bonus: { elf: { abilities: [id('p_hp500')], item: 6 } } },
+    { stage: 12, hero: 'herodemon', formation: ['valkyrie', 'cavalry', 'vampire', 'anubis', 'succubus', 'tank'], spells: ['s_rage', 's_meteor', 's_tornado'], bonus: {} },
+    { stage: 33, hero: 'heroknight', formation: ['troll', 'gorila', 'bomber', 'taurus'], spells: ['s_thunder', 's_ice2', 's_arrow', 'b_towerarrow'], bonus: {} },
+    { stage: 90, hero: 'heroqueen', formation: ['centaurion', 'goblin', 'beastrider'], spells: ['s_poison', 's_fire3'], bonus: {} },
+  ];
+  const setups = [], realRefs = [];
+  for (const [n, r] of REAL.entries()) {
+    const need = requiredAssets(data, r.stage, r.hero, r.formation, r.spells);
+    const realAtlas = await loadUnitAtlas('/assets', need.symbols, need.background, [], 4096);
+    const make = () => new StageBattle(data, realAtlas, r.stage, r.hero, r.formation, (u) => r.bonus[u], 7000 + n);
+    setups.push({ ...r, symbols: need.symbols, background: need.background, setup: simSetup(make()) });
+    const b = make();
+    const log = new EventLog();
+    b.world.onSound = (name, volume, x) => log.sound(name, volume, x);
+    b.world.onText = (text, style, x, y) => log.text(text, style, x, y);
+    const orders = new Random(300 + n), sums: number[] = [], eventSums: number[] = [];
+    while (b.steps < 6000) {
+      if (b.steps % 60 === 0) {
+        const x = orders.next() * b.length;
+        if (orders.next() < 0.7) b.setFlag(Math.floor(orders.next() * 7) - 1, x);
+        else b.castSpell(r.spells[Math.floor(orders.next() * r.spells.length)], x, 0);
+      }
+      b.step();
+      if (b.steps % 100 === 0) { sums.push(b.checksum()); eventSums.push(log.take()); }
+    }
+    console.log(`vraies planches ${n + 1} : niveau ${r.stage}, ${r.hero}, ${b.world.kills[0]} + ${b.world.kills[1]} morts, résultat ${b.result}`);
+    realRefs.push({ setup: simSetup(b), seed: b.seed, steps: 6000, commands: b.commands, checksums: sums, events: eventSums });
+  }
+  fs.writeFileSync('tools/dist/setups-real.json', JSON.stringify(setups));
+  fs.writeFileSync('tools/dist/reference-real.json', JSON.stringify(realRefs));
+  console.log('vraies planches : tools/dist/setups-real.json, tools/dist/reference-real.json');
 }
 
 if (checks.some(([, ok]) => !ok)) process.exit(1);

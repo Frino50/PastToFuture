@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Boîte [x0, y0, x1, y1] dans le repère de l'animation (regard vers la gauche).
 pub type Box4 = [f64; 4];
@@ -11,14 +11,14 @@ pub type Box4 = [f64; 4];
 /// Sons (nom, volume) joués ensemble.
 pub type Sounds = Vec<(String, f64)>;
 
-#[derive(Deserialize, Clone, Copy, Debug)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
 pub struct AnimRange {
     pub start: f64,
     pub length: f64,
 }
 
 /// Paramètres d'un coup (`HitParams` de effects.ts).
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct HitParams {
     pub max_targets: usize,
@@ -29,7 +29,7 @@ pub struct HitParams {
     pub fatality: f64,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct HitFx {
     #[serde(rename = "fn")]
     pub name: String,
@@ -39,7 +39,7 @@ pub struct HitFx {
 }
 
 /// Événement d'une attaque, à un instant de l'animation (s depuis son début).
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum AttackEvent {
     #[serde(rename = "hit")]
@@ -48,8 +48,10 @@ pub enum AttackEvent {
         hit: HitParams,
         #[serde(rename = "box")]
         area: Box4,
+        #[serde(skip_serializing_if = "Option::is_none")]
         fx: Option<HitFx>,
         /// sons joués si le coup touche
+        #[serde(skip_serializing_if = "Option::is_none")]
         sounds: Option<Sounds>,
     },
     #[serde(rename = "shot", rename_all = "camelCase")]
@@ -76,7 +78,7 @@ impl AttackEvent {
 }
 
 /// Type d'unité de la bataille (`Kind` de world.ts, avec ce qui sert de `UnitType`).
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Kind {
     pub key: String,
@@ -107,18 +109,20 @@ pub struct Kind {
 }
 
 /// Effet (projectile, magie, sort, impact, sang) : durée et zones de frappe de son animation.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct FxKind {
     pub name: String,
     pub all: AnimRange,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub boom: Option<AnimRange>,
     pub frames: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub reach: Option<Box4>,
     #[serde(rename = "hitBoxes")]
     pub hit_boxes: Vec<Option<Box4>>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct AmmoDef {
     pub symbol: String,
@@ -126,36 +130,40 @@ pub struct AmmoDef {
     pub bomb: bool,
     pub elemental: String,
     pub hit: HitParams,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub hit_frame: Option<f64>,
     /// sons à l'impact
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sounds>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct MagicHits {
     pub frames: Vec<f64>,
     pub hit: HitParams,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct MagicDef {
     pub symbol: String,
     pub at_caster: bool,
     pub hits: Vec<MagicHits>,
     /// sons au lancement, et quand la magie touche
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub cast: Option<Sounds>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sounds>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct SpellPart {
     pub dx: f64,
     pub delay: f64,
     pub scale: f64,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct SpellDef {
     pub kind: String,
     pub symbol: String,
@@ -164,57 +172,69 @@ pub struct SpellDef {
     pub elemental: String,
     pub hit: HitParams,
     pub parts: Vec<SpellPart>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub building: Option<String>,
     /// sons au lancement, et quand le sort touche
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub cast: Option<Sounds>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sounds>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct StageUnit {
     #[serde(rename = "type")]
     pub role: String,
     pub unit: String,
     pub x: f64,
-    pub group: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub hp: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub attack: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f64>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct StagePortal {
     pub kind: String,
     pub x: f64,
-    pub group: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub hp: Option<f64>,
     pub spawn: String,
     pub level: f64,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct StageWave {
     pub pool: String,
     pub level: f64,
     pub delay: f64,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Stage {
     pub units: Vec<StageUnit>,
     pub portals: Vec<StagePortal>,
     pub waves: Vec<StageWave>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Variant {
     pub unit: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub hp: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub attack: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f64>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Slot {
     pub kind: usize,
@@ -224,7 +244,7 @@ pub struct Slot {
 }
 
 #[allow(non_snake_case)]
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Rules {
     pub MAX_BUILDINGS: f64,
     pub BUILD_GROUP: u8,
@@ -236,7 +256,7 @@ pub struct Rules {
 }
 
 /// Tout le JSON de `simSetup`.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Setup {
     pub fps: f64,
@@ -259,7 +279,7 @@ pub struct Setup {
 }
 
 /// Ordre du joueur, appliqué avant le pas n° `step` (`BattleCommand` de stage.ts).
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Command {
     #[serde(rename = "flag")]
