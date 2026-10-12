@@ -6,6 +6,8 @@
 // Servira de référence pour comparer la version Rust.
 import fs from 'node:fs';
 import type { GameData } from '../src/game/gameData';
+import { simSetup } from '../src/game/simSetup';
+import { Random } from '../src/game/random';
 import { StageBattle } from '../src/game/stage';
 
 // game.json de la version HD (assets locaux) ; à défaut celui de la version fidèle
@@ -62,5 +64,38 @@ const checks: [string, boolean][] = [
   ['une autre graine donne une autre bataille', !same(a.sums, play(99).sums)],
 ];
 for (const [name, ok] of checks) console.log(`${ok ? 'ok  ' : 'ÉCHEC'} ${name}`);
-console.log(`(${STEPS} pas, ${a.b.commands.length} ordres, empreinte finale ${a.b.checksum()})`);
+
+console.log(`(${STEPS} pas, ${a.b.commands.length} ordres, dernière empreinte ${a.sums[a.sums.length - 1]})`);
+
+// Batailles de référence pour la version Rust (sim/tests/reference.rs) : données, graine,
+// ordres et empreinte tous les 100 pas. Plusieurs niveaux, héros et formations (corps à
+// corps, tireurs, mages, bombes), et des ordres tirés au hasard (graine fixe) : drapeaux, et
+// tous les sorts, sans coût en mana pour qu'ils partent.
+const SPELL_NAMES = ['s_firstaid', 's_heal', 's_heal3', 's_rage', 's_shield', 's_regen', 's_arrow', 's_fire', 's_fire2', 's_fire3', 's_ice', 's_ice2',
+  's_thunder', 's_tornado', 's_poison', 's_meteor', 's_meteor2', 'b_towerarrow', 'b_towerfire', 'b_towerice', 'b_towerthunder', 'b_altar', 'b_wall'];
+const SCENARIOS: [number, string, string[]][] = [
+  [STAGE, HERO, FORMATION],
+  [7, 'heroqueen', ['elf', 'wizard', 'witch', 'dwarfenginer', 'bomber', 'centaurion']],
+  [12, 'herodemon', ['valkyrie', 'cavalry', 'vampire', 'anubis', 'succubus', 'tank']],
+  [33, 'heroknight', ['troll', 'gorila', 'beastrider', 'taurus', 'lamia', 'golem']],
+  [55, 'heroqueen', ['lich', 'phoenix', 'angel', 'dragon', 'devil', 'gaia']],
+];
+const references = SCENARIOS.map(([stage, hero, formation], n) => {
+  const b = new StageBattle(data, atlas, stage, hero, formation, () => undefined, 1000 + n);
+  const orders = new Random(77 + n);
+  const steps = 6000, sums: number[] = [];
+  while (b.steps < steps) {
+    if (b.steps % 45 === 0) {
+      const x = orders.next() * b.length;
+      if (orders.next() < 0.6) b.setFlag(Math.floor(orders.next() * 7) - 1, x);
+      else b.castSpell(SPELL_NAMES[Math.floor(orders.next() * SPELL_NAMES.length)], x, 0);
+    }
+    b.step();
+    if (b.steps % 100 === 0) sums.push(b.checksum());
+  }
+  console.log(`référence ${n + 1} : niveau ${stage}, ${hero}, ${b.world.kills[0]} + ${b.world.kills[1]} morts, ${b.world.fx.count} effets, résultat ${b.result}`);
+  return { setup: simSetup(b), seed: b.seed, steps, commands: b.commands, checksums: sums };
+});
+fs.writeFileSync('tools/dist/reference.json', JSON.stringify(references));
+console.log('références pour Rust : tools/dist/reference.json');
 if (checks.some(([, ok]) => !ok)) process.exit(1);

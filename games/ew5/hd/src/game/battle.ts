@@ -15,6 +15,7 @@ import type { Save } from './save';
 import { armyAssets, requiredAssets, StageBattle } from './stage';
 import { DT } from './world';
 import { random } from './random';
+import { simSetup } from './simSetup';
 
 export interface AppContext {
   canvas: HTMLCanvasElement;
@@ -602,6 +603,30 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
       const a = battle.checksum(), b = twin.checksum();
       console.info(`pas ${battle.steps}, ${battle.commands.length} ordres, graine ${battle.seed} : ${a === b ? 'identique' : `DIFFÉRENT (${a} ≠ ${b})`}`);
       return a === b;
+    },
+    /**
+     * Bataille de référence pour la version Rust : rejoue la bataille en cours (vraies
+     * animations) et télécharge reference-<niveau>.json (données, graine, ordres, empreinte
+     * tous les 100 pas). À copier dans tools/dist/ : `cargo test` (sim/) la rejoue.
+     */
+    __simReference() {
+      const saved = random.state;
+      const twin = new StageBattle(data, atlas, setup.stage, setup.hero, setup.formation, (n) => setup.bonus?.[n], battle.seed);
+      const sums: number[] = [];
+      let c = 0;
+      while (twin.steps < battle.steps) {
+        while (c < battle.commands.length && battle.commands[c].step <= twin.steps) twin.apply(battle.commands[c++]);
+        twin.step();
+        if (twin.steps % 100 === 0) sums.push(twin.checksum());
+      }
+      random.state = saved;
+      const steps = sums.length * 100;
+      const json = JSON.stringify([{ setup: simSetup(twin), seed: battle.seed, steps, commands: battle.commands.filter((x) => x.step < steps), checksums: sums }]);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      link.download = `reference-${setup.stage}.json`;
+      link.click();
+      console.info(`${steps} pas, ${sums.length} empreintes : ${link.download}`);
     },
   });
 

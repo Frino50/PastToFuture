@@ -4,9 +4,14 @@
 //! pas après pas, la même empreinte d'état que la version TypeScript (`StageBattle.checksum`).
 //! Compilée en WebAssembly pour le jeu web, et en natif pour la version PC.
 //!
-//! Fait : le hasard à graine (`random`) et l'empreinte (`fingerprint`).
+//! Modules : `setup` (données d'une bataille, JSON de simSetup.ts), `battle` (unités, effets,
+//! règles du niveau), `random` (hasard à graine, empreinte), `simmath` (sin, cos, atan2).
 
+pub mod battle;
 pub mod random;
+pub mod setup;
 pub mod simmath;
 
+pub use battle::{Battle, Outcome};
 pub use random::{fingerprint, Random};
+pub use setup::{Command, Setup};

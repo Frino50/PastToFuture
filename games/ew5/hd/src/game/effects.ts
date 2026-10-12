@@ -142,7 +142,7 @@ export const ALL_BODY_PARTS = Object.keys(BODY_PARTS).flatMap(bodyPartSymbols);
 const PART_FLOOR = 230;
 
 /** EffectManager.bloodSpurt / bloodSpurt2 / bloodSplat : symbole selon la couleur du sang. */
-const BLOOD: Record<string, [string, string, string]> = {
+export const BLOOD: Record<string, [string, string, string]> = {
   red: ['blood_spurt_mc', 'blood_spurt2_mc', 'blood_splat_mc'],
   purple: ['blood_spurt_purple_mc', 'blood_spurt2_purple_mc', 'blood_splat_purple_mc'],
   black: ['blood_spurt_black_mc', 'blood_spurt2_black_mc', 'blood_splat_black_mc'],

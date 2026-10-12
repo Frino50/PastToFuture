@@ -27,6 +27,8 @@ const START_FLAG = 100;
 const WAVE_GROUP = 90;
 const PORTAL_MAX = 10;
 const WAVE_MAX = 25;
+/** Règles ci-dessus, transmises à la version Rust (simSetup.ts). */
+export const STAGE_RULES = { MAX_BUILDINGS, BUILD_GROUP, HERO_GROUP, START_FLAG, WAVE_GROUP, PORTAL_MAX, WAVE_MAX };
 
 /** Noms des unités d'un niveau : héros, formation, ennemis placés, portails, réserves de vagues. */
 function stageUnitNames(data: GameData, stage: StageData, heroName: string, formation: string[]) {
@@ -287,17 +289,18 @@ export class StageBattle {
 
   /**
    * Empreinte de l'état de la simulation (unités, effets, mana, temps, hasard) : deux batailles
-   * identiques ont la même, pas après pas.
+   * identiques ont la même, pas après pas. Liste de champs fixe, reprise telle quelle par la
+   * version Rust (sim/src/stage.rs) : la changer ici, c'est la changer là-bas.
    */
   checksum(): number {
-    const w = this.world, fx = w.fx;
-    const views = (o: object, n: number) => Object.keys(o).sort()
-      .map((k) => (o as Record<string, unknown>)[k])
-      .filter((v): v is Uint8Array => ArrayBuffer.isView(v) && !(v instanceof DataView))
-      .map((v) => v.subarray(0, Math.min(n, v.length)));
+    const w = this.world, fx = w.fx, n = w.high, m = fx.count;
     return fingerprint([
-      new Float64Array([this.steps, this.time, this.mana, this.manaTimer, random.state, w.high, fx.count]),
-      ...views(w, w.high), ...views(fx, fx.count),
+      new Float64Array([this.steps, this.time, this.mana, this.manaTimer, random.state, n, m, w.aliveCount, w.kills[0], w.kills[1]]),
+      ...[w.alive, w.team, w.kind, w.state, w.anim, w.group, w.role, w.dir, w.nextEvent, w.x, w.prevX, w.y, w.lift, w.prevLift, w.liftV,
+        w.vx, w.hp, w.maxHp, w.atk, w.scale, w.speed, w.post, w.moveTo, w.actionTimer, w.animTime, w.tRage, w.tShield, w.tRegen,
+        w.tRecover, w.tRegen2, w.tBurn, w.tPoison, w.tFreeze, w.tShock, w.burnDmg, w.poisonDmg].map((a) => a.subarray(0, n)),
+      ...[fx.kind, fx.mode, fx.team, fx.owner, fx.x, fx.y, fx.prevX, fx.prevY, fx.vx, fx.vy, fx.rot, fx.scale, fx.flip, fx.frame,
+        fx.life, fx.atk, fx.atkB, fx.fixed, fx.gore].map((a) => a.subarray(0, m)),
     ]);
   }
 
