@@ -3,6 +3,9 @@
 //! dessine avec les briques d'interface à chaque image (`Screen::frame`) et renvoie, s'il y a
 //! lieu, l'écran suivant (`Nav`). L'enchaînement est dans `game.rs`.
 
+pub mod cover;
+pub mod cutscene;
+pub mod hero;
 pub mod map;
 
 use ew5_sim::data::GameData;

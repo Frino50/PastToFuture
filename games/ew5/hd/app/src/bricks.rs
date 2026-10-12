@@ -324,6 +324,15 @@ impl UiLoad {
     }
 }
 
+/// État gardé pendant un passage en px CSS (`Ui::begin_px`).
+pub struct PxMode {
+    k: f64,
+    size: (f64, f64),
+    mouse: Option<(f64, f64)>,
+    press: Option<(f64, f64)>,
+    start: usize,
+}
+
 /// L'interface : ses images, son texte, et ce qui est dessiné pendant l'image en cours.
 pub struct Ui {
     pub images: UiImages,
@@ -340,11 +349,14 @@ pub struct Ui {
     pub h: f64,
     /// taille de la fenêtre en pixels réels
     px: (f64, f64),
+    /// pixels réels par px CSS (`k / dpr` : px CSS par unité)
+    pub dpr: f64,
     pub input: Input,
     /// où le bouton gauche a été enfoncé
     press: Option<(f64, f64)>,
-    /// temps écoulé (s), pour les animations
+    /// temps écoulé (s), pour les animations, et durée de l'image en cours
     pub time: f64,
+    pub dt: f64,
 }
 
 impl Ui {
@@ -360,9 +372,11 @@ impl Ui {
             w: SCENE_W,
             h: SCENE_H,
             px: (SCENE_W, SCENE_H),
+            dpr: 1.0,
             input: Input::default(),
             press: None,
             time: 0.0,
+            dt: 0.0,
         }
     }
 
@@ -407,11 +421,13 @@ impl Ui {
         self.k = s * dpr;
         (self.w, self.h) = (lw / s, lh / s);
         self.px = (w, h);
+        self.dpr = dpr;
         if input.pressed {
             self.press = input.mouse;
         }
         self.input = input;
         self.time += dt;
+        self.dt = dt;
         self.out.clear();
     }
 
@@ -440,6 +456,89 @@ impl Ui {
             let a = f64::from(p.mul >> 24) * f;
             p.mul = (p.mul & 0x00ff_ffff) | ((a.round().clamp(0.0, 255.0) as u32) << 24);
         }
+    }
+
+    /// Unités de la scène par px CSS : les tailles données en px de la fenêtre.
+    pub fn css(&self) -> f64 {
+        self.dpr / self.k
+    }
+
+    /// Passe en px CSS (éléments non mis à l'échelle de la scène, comme une fenêtre `scaled:
+    /// false`) : une unité vaut un px de la fenêtre jusqu'à `end_px`.
+    pub fn begin_px(&mut self) -> PxMode {
+        let css = self.css();
+        let saved = PxMode {
+            k: self.k,
+            size: (self.w, self.h),
+            mouse: self.input.mouse,
+            press: self.press,
+            start: self.out.len(),
+        };
+        let to_px = |p: Option<(f64, f64)>| p.map(|(x, y)| (x / css, y / css));
+        self.k = self.dpr;
+        (self.w, self.h) = (self.w / css, self.h / css);
+        self.input.mouse = to_px(self.input.mouse);
+        self.press = to_px(self.press);
+        saved
+    }
+
+    /// Retour aux unités de la scène ; ce qui a été dessiné en px est remis à l'échelle.
+    pub fn end_px(&mut self, m: PxMode) {
+        let z = m.k / self.k;
+        self.scale_since(m.start, (0.0, 0.0), 1.0 / z);
+        self.k = m.k;
+        (self.w, self.h) = m.size;
+        self.input.mouse = m.mouse;
+        self.press = m.press;
+    }
+
+    /// Agrandit `z` fois, autour du point `o`, tout ce qui a été dessiné depuis `start`
+    /// (transform: scale d'un groupe).
+    pub fn scale_since(&mut self, start: usize, (ox, oy): (f64, f64), z: f64) {
+        let (ox, oy, z) = (ox as f32, oy as f32, z as f32);
+        for p in &mut self.out[start..] {
+            for v in &mut p.m[..4] {
+                *v *= z;
+            }
+            p.m[4] = ox + (p.m[4] - ox) * z;
+            p.m[5] = oy + (p.m[5] - oy) * z;
+        }
+    }
+
+    /// Coupe à `r` tout ce qui a été dessiné depuis `start` (overflow: hidden) : pièces droites
+    /// seulement (texte, images, aplats), leur texture recadrée avec elles.
+    pub fn clip_since(&mut self, start: usize, [cx, cy, cw, ch]: Rect) {
+        let (cx, cy, cx1, cy1) = (cx as f32, cy as f32, (cx + cw) as f32, (cy + ch) as f32);
+        let uv = |v: u32| [(v & 0xffff) as f32 / 65535.0, (v >> 16) as f32 / 65535.0];
+        let pack = |u: f32, v: f32| ((u.clamp(0.0, 1.0) * 65535.0).round() as u32) | (((v.clamp(0.0, 1.0) * 65535.0).round() as u32) << 16);
+        self.out.splice(
+            start..,
+            self.out[start..]
+                .iter()
+                .filter_map(|p| {
+                    let [w, b, c, h, x, y] = p.m;
+                    if b != 0.0 || c != 0.0 || w <= 0.0 || h <= 0.0 {
+                        return Some(*p);
+                    }
+                    let (x0, y0, x1, y1) = (x.max(cx), y.max(cy), (x + w).min(cx1), (y + h).min(cy1));
+                    if x1 <= x0 || y1 <= y0 {
+                        return None;
+                    }
+                    // les formes (disque, bord flou) se calculent sur la pièce entière : gardées
+                    if (p.add >> 24) >= 64 && (x0, y0, x1, y1) != (x, y, x + w, y + h) {
+                        return Some(*p);
+                    }
+                    let ([u0, v0], [u1, v1]) = (uv(p.uv0), uv(p.uv1));
+                    let fu = |t: f32| u0 + (u1 - u0) * (t - x) / w;
+                    let fv = |t: f32| v0 + (v1 - v0) * (t - y) / h;
+                    let mut q = *p;
+                    q.m = [x1 - x0, 0.0, 0.0, y1 - y0, x0, y0];
+                    q.uv0 = pack(fu(x0), fv(y0));
+                    q.uv1 = pack(fu(x1), fv(y1));
+                    Some(q)
+                })
+                .collect::<Vec<_>>(),
+        );
     }
 
     /// Survol d'un médaillon (filter: brightness(1.15)) : voile clair sur le disque.
@@ -659,11 +758,16 @@ impl Ui {
 
     /// Petite étiquette noire (Board tag), centrée en `cx`, haut en `top`, largeur `w`.
     pub fn tag(&mut self, cx: f64, top: f64, w: f64, text: &str, size: f64) {
+        self.tag_colored(cx, top, w, text, size, rgb(0xffffff));
+    }
+
+    /// Étiquette au texte d'une autre couleur.
+    pub fn tag_colored(&mut self, cx: f64, top: f64, w: f64, text: &str, size: f64, color: Color) {
         let (lh, _) = self.text.line_box(Face::TextBold, size, None);
         let r = [cx - w / 2.0, top, w, lh + 4.0];
         self.rings(r, &[(2.0, rgb(STEEL)), (5.0, INK)]);
         self.fill(r, rgb(0x08090a));
-        self.label_centered(&TextStyle::new(Face::TextBold, size, rgb(0xffffff)), text, r);
+        self.label_centered(&TextStyle::new(Face::TextBold, size, color), text, r);
     }
 
     // --- ProgressBar ------------------------------------------------------------------------

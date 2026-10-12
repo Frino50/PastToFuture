@@ -62,6 +62,12 @@ pub fn portrait_of(unit_id: i64) -> Option<[String; 2]> {
     Some([format!("medallions/bg-{bg}.avif"), format!("medallions/{name}.avif")])
 }
 
+/// Grand portrait en hauteur d'une unité ou d'un héros (`portraits/<nom>.avif`).
+pub fn tall_portrait_of(unit_id: i64) -> Option<String> {
+    let name = UNIT_FILES.iter().find(|(id, _)| *id == unit_id)?.1;
+    Some(format!("portraits/{name}.avif"))
+}
+
 /// Images des compétences (identifiants 26 à 77) : leur nom dans le jeu.
 const ABILITY_FILES: [(i64, &str); 45] = [
     (26, "p_strike"),

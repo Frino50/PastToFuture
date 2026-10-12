@@ -120,6 +120,17 @@ fn to_px(c: Color) -> [u8; 4] {
     c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
+/// Pixels d'un dégradé radial de n × n : t = 1 sur le cercle inscrit.
+fn radial_pixels(stops: &[Stop], n: u32) -> Vec<u8> {
+    let half = f64::from(n) / 2.0;
+    (0..n * n)
+        .flat_map(|i| {
+            let (px, py) = ((f64::from(i % n) + 0.5 - half) / half, (f64::from(i / n) + 0.5 - half) / half);
+            to_px(sample(stops, (px * px + py * py).sqrt()))
+        })
+        .collect()
+}
+
 /// Longueur d'une bande de dégradé (px) et côté d'un dégradé radial.
 const STRIP: u32 = 64;
 const RADIAL: u32 = 128;
@@ -202,20 +213,32 @@ impl Gradients {
         }
     }
 
+    /// Dégradé radial en disque dans le carré `r` (t = 1 sur le cercle inscrit, dernière couleur
+    /// au-delà), couleur multipliée `mul` : lueurs, particules.
+    pub fn sprite(&mut self, out: &mut Vec<Instance>, r: Rect, stops: &[Stop], mul: Color) {
+        let key = format!("r{stops:?}");
+        let n = RADIAL;
+        let Some((x, y, ..)) = self.place(key, n, n, || radial_pixels(stops, n)) else {
+            return;
+        };
+        if let Some(p) = self.area.region(
+            f64::from(x) + 0.5,
+            f64::from(y) + 0.5,
+            f64::from(n) - 1.0,
+            f64::from(n) - 1.0,
+            mul,
+            0,
+        ) {
+            push_quad(out, p, r[0], r[1], r[2], r[3]);
+        }
+    }
+
     /// Dégradé radial (radial-gradient en ellipse) de centre (cx, cy) et de rayons (rx, ry) : t
     /// = 1 sur l'ellipse ; la dernière couleur continue au-delà, jusqu'au bord du rectangle `clip`.
     pub fn radial(&mut self, out: &mut Vec<Instance>, center: (f64, f64), radii: (f64, f64), stops: &[Stop], clip: Rect) {
         let key = format!("r{stops:?}");
         let n = RADIAL;
-        let Some((x, y, ..)) = self.place(key, n, n, || {
-            let half = f64::from(n) / 2.0;
-            (0..n * n)
-                .flat_map(|i| {
-                    let (px, py) = ((f64::from(i % n) + 0.5 - half) / half, (f64::from(i / n) + 0.5 - half) / half);
-                    to_px(sample(stops, (px * px + py * py).sqrt()))
-                })
-                .collect()
-        }) else {
+        let Some((x, y, ..)) = self.place(key, n, n, || radial_pixels(stops, n)) else {
             return;
         };
         // l'image couvre l'ellipse ; les bords du rectangle hors de l'ellipse prennent la
@@ -250,4 +273,32 @@ impl Gradients {
             }
         }
     }
+}
+
+/// Courbe de vitesse CSS `cubic-bezier(x1, y1, x2, y2)` en t (0..1).
+pub fn cubic_bezier(x1: f64, y1: f64, x2: f64, y2: f64, t: f64) -> f64 {
+    let t = t.clamp(0.0, 1.0);
+    let bez = |a: f64, b: f64, s: f64| 3.0 * a * s * (1.0 - s).powi(2) + 3.0 * b * s * s * (1.0 - s) + s.powi(3);
+    // s tel que x(s) = t, par dichotomie (x croît avec s)
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..40 {
+        let mid = (lo + hi) / 2.0;
+        if bez(x1, x2, mid) < t {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    bez(y1, y2, (lo + hi) / 2.0)
+}
+
+/// Courbes CSS nommées.
+pub fn ease(t: f64) -> f64 {
+    cubic_bezier(0.25, 0.1, 0.25, 1.0, t)
+}
+pub fn ease_in(t: f64) -> f64 {
+    cubic_bezier(0.42, 0.0, 1.0, 1.0, t)
+}
+pub fn ease_out(t: f64) -> f64 {
+    cubic_bezier(0.0, 0.0, 0.58, 1.0, t)
 }

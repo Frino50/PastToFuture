@@ -246,15 +246,26 @@ impl UiText {
         for para in text.split('\n') {
             let mut line = String::new();
             for word in para.split(' ') {
-                let candidate = if line.is_empty() {
-                    word.to_string()
-                } else {
-                    format!("{line} {word}")
-                };
-                if !line.is_empty() && self.measure(st, &candidate) > max {
-                    lines.push(std::mem::replace(&mut line, word.to_string()));
-                } else {
-                    line = candidate;
+                // coupures possibles aussi après un trait d'union entre deux lettres (« hit-|and-|run »)
+                let mut parts = Vec::new();
+                let mut start = 0;
+                let chars: Vec<(usize, char)> = word.char_indices().collect();
+                for (i, &(at, c)) in chars.iter().enumerate() {
+                    let between = i > 0 && chars[i - 1].1.is_alphabetic() && chars.get(i + 1).is_some_and(|n| n.1.is_alphabetic());
+                    if c == '-' && between {
+                        parts.push(&word[start..at + 1]);
+                        start = at + 1;
+                    }
+                }
+                parts.push(&word[start..]);
+                for (i, part) in parts.into_iter().enumerate() {
+                    let sep = if i == 0 && !line.is_empty() { " " } else { "" };
+                    let candidate = format!("{line}{sep}{part}");
+                    if !line.is_empty() && self.measure(st, candidate.trim_end()) > max {
+                        lines.push(std::mem::replace(&mut line, part.to_string()));
+                    } else {
+                        line = candidate;
+                    }
                 }
             }
             lines.push(line);

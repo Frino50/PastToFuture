@@ -5,6 +5,8 @@
 //! en cache) ; la bataille charge ses planches. La sauvegarde est tenue ici : résultats des
 //! batailles, succès (au plus un par passage sur la carte, sans fenêtre surgissante).
 
+use std::collections::HashMap;
+
 use crate::assets::Assets;
 use crate::atlas::{load_unit_atlas, UnitAtlas};
 use crate::bricks::{Input, Ui};
@@ -13,6 +15,9 @@ use crate::gpu::Renderer;
 use crate::hud::ResultInfo;
 use crate::save::Save;
 use crate::scene::{scene_scale, BattleScene, GameSetup, TEXTURE_PAGE};
+use crate::screens::cover::CoverScreen;
+use crate::screens::cutscene::{parse_cutscenes, CutsceneScreen, Page};
+use crate::screens::hero::HeroScreen;
 use crate::screens::map::MapScreen;
 use crate::screens::{GameCtx, Nav, Screen};
 use crate::ui::ImageCache;
@@ -30,6 +35,10 @@ pub struct Game {
     /// l'écran affiché, ou celui à charger avant la prochaine image
     pub nav: Nav,
     pending: Option<Nav>,
+    /// textes des cinématiques, lus à la première
+    cutscenes: Option<HashMap<String, Vec<Page>>>,
+    /// rideau noir qui s'efface (début, temps de l'interface) : l'écran titre finit sur du noir
+    curtain: Option<f64>,
     /// fenêtre (px logiques)
     win: (f64, f64),
     mouse: Option<(f64, f64)>,
@@ -44,8 +53,9 @@ impl Game {
     pub async fn new(assets: Assets, first: Nav) -> Result<Self, String> {
         let data = ew5_sim::data::parse_game_data(&assets.read("data/game.json").await?)?;
         let mut save = Save::new(&data);
-        // en attendant l'écran du choix du héros : la partie du héros 1
-        if !save.load(&data, 1) {
+        // départ direct sur la carte ou une bataille (outils de vérification) : la partie du
+        // héros 1, le choix du héros étant sauté
+        if !matches!(first, Nav::Cover | Nav::HeroSelect) && !save.load(&data, 1) {
             save.equip_starting();
             save.write();
         }
@@ -58,6 +68,8 @@ impl Game {
             battle: None,
             finale: false,
             atlas: None,
+            cutscenes: None,
+            curtain: None,
             nav: first.clone(),
             pending: Some(first),
             win: (1280.0, 720.0),
@@ -105,6 +117,21 @@ impl Game {
                     self.ctx.save.write();
                 }
                 Box::new(MapScreen::new(&self.ctx, *area))
+            }
+            Nav::Cover => Box::new(CoverScreen::new((self.ui.time * 1000.0) as u64 ^ 0x2545_f491_4f6c_dd1d)),
+            Nav::HeroSelect => {
+                if self.nav == Nav::Cover {
+                    self.curtain = Some(f64::NAN);
+                }
+                Box::new(HeroScreen::new(&mut self.ctx))
+            }
+            Nav::Cutscene(name, then) => {
+                if self.cutscenes.is_none() {
+                    let json = pollster::block_on(self.ctx.assets.read("data/cutscenes.json"))?;
+                    self.cutscenes = Some(parse_cutscenes(&json)?);
+                }
+                let pages = self.cutscenes.as_ref().and_then(|c| c.get(name)).cloned().unwrap_or_default();
+                Box::new(CutsceneScreen::new(pages, (**then).clone()))
             }
             Nav::Quit => {
                 self.quit = true;
@@ -183,6 +210,14 @@ impl Game {
             Some(screen) => screen.frame(&mut self.ui, &mut self.ctx),
             None => None,
         };
+        if let Some(t0) = self.curtain {
+            // le rideau part de la première image du nouvel écran : 0,6 s, ease-out
+            let t0 = if t0.is_nan() { self.ui.time } else { t0 };
+            let f = (self.ui.time - t0) / 0.6;
+            self.curtain = (f < 1.0).then_some(t0);
+            let (w, h) = (self.ui.w, self.ui.h);
+            self.ui.fill([0.0, 0.0, w, h], [0.0, 0.0, 0.0, 1.0 - crate::paint::ease_out(f)]);
+        }
         let view = self.ui.end(r);
         r.draw(target, view, [0.0, 0.0, 0.0]);
         if let Some(nav) = nav {

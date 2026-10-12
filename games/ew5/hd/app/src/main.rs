@@ -1,8 +1,10 @@
 //! Epic War 5 HD sur PC : le jeu dans une fenêtre (wgpu + winit).
 //!
-//! `ew5` : le jeu (`--stage N` : directement ce niveau, avec la sauvegarde).
+//! `ew5` : le jeu, depuis l'écran titre (`--stage N` : directement ce niveau, avec la
+//! sauvegarde du héros 1).
 //! Vérifications sans fenêtre, image écrite dans un PNG (`--size 1600x824`) :
-//! `ew5 --capture image.png --screen map|area1..4[:level:N]` : un écran (fenêtre du niveau N) ;
+//! `ew5 --capture image.png --screen cover|hero|map|area1..4|prologue-N|ending-N[:état]` : un
+//! écran, dans un état donné (`level:N` : fenêtre du niveau N, voir `Screen::dev`) ;
 //! `ew5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
 //! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]` : une bataille
 //! après `steps` pas de simulation (armée envoyée à l'assaut), avec son interface.
@@ -109,6 +111,9 @@ fn load_scene(args: &Args) -> Result<BattleScene, String> {
 fn screen_nav(name: &str) -> Result<Nav, String> {
     match name {
         "map" => Ok(Nav::Map(0)),
+        "cover" => Ok(Nav::Cover),
+        "hero" => Ok(Nav::HeroSelect),
+        _ if name.starts_with("prologue-") || name.starts_with("ending-") => Ok(Nav::Cutscene(name.to_string(), Box::new(Nav::Map(0)))),
         _ => match name.strip_prefix("area").and_then(|n| n.parse::<u8>().ok()) {
             Some(n @ 1..=4) => Ok(Nav::Map(n)),
             _ => Err(format!("Écran inconnu : {name}")),
@@ -345,7 +350,7 @@ fn main() {
     let first = if args.stage_given {
         Nav::Battle(args.setup.stage)
     } else {
-        Nav::Map(0)
+        Nav::Cover
     };
     let game = match pollster::block_on(Game::new(Assets::new(), first)) {
         Ok(g) => g,

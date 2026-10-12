@@ -219,16 +219,25 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, 
             let path = format!("ui/{}.ktx2", path.trim_end_matches(".avif").trim_end_matches(".ktx2"));
             let t = parse_ktx2(&assets.read(&path).await?).ok_or_else(|| format!("Texture illisible : {path}"))?;
             let size = (f64::from(t.width), f64::from(t.height));
-            if !r.filters.is_empty() {
-                // filtre CSS sur une texture : décodée (petites images seulement), filtrée, en RGBA
+            if !r.filters.is_empty() || r.shadow > 0.0 {
+                // filtre CSS ou ombre d'une texture : décodée (petites images seulement), filtrée,
+                // en RGBA ; l'ombre est floutée à une taille réduite (le flou efface le détail)
                 let mut im = decode_bc7(&t);
                 apply_filters(&mut im, &r.filters);
+                let (mut size, mut pad) = (size, 0.0);
+                if r.shadow > 0.0 {
+                    let f = (r.shadow / 4.0).floor().max(1.0) as u32;
+                    let p;
+                    (im, p) = silhouette(&downscale(&im, f), r.shadow / f as f32);
+                    size = (f64::from(im.width), f64::from(im.height));
+                    pad = f64::from(p);
+                }
                 sheets.push(Sheet::Rgba(im));
                 layout.push(Layout {
                     name: r.name.clone(),
                     first,
                     size,
-                    pad: 0.0,
+                    pad,
                     origins: vec![(0, 0)],
                 });
                 let l = layout.last().expect("image rangée");
@@ -455,6 +464,39 @@ fn silhouette(im: &RgbaImage, sigma: f32) -> (RgbaImage, u32) {
         },
         pad,
     )
+}
+
+/// Image réduite `f` fois (moyenne de chaque carré de f × f pixels ; les bords incomplets
+/// comptent pour un pixel de plus).
+fn downscale(im: &RgbaImage, f: u32) -> RgbaImage {
+    if f <= 1 {
+        return im.clone();
+    }
+    let (w, h) = (im.width.div_ceil(f), im.height.div_ceil(f));
+    let mut pixels = vec![0u8; (w * h * 4) as usize];
+    for y in 0..h {
+        for x in 0..w {
+            let (mut sum, mut n) = ([0u32; 4], 0u32);
+            for sy in y * f..((y + 1) * f).min(im.height) {
+                for sx in x * f..((x + 1) * f).min(im.width) {
+                    let o = ((sy * im.width + sx) * 4) as usize;
+                    for (c, v) in sum.iter_mut().enumerate() {
+                        *v += u32::from(im.pixels[o + c]);
+                    }
+                    n += 1;
+                }
+            }
+            let o = ((y * w + x) * 4) as usize;
+            for c in 0..4 {
+                pixels[o + c] = (sum[c] / n.max(1)) as u8;
+            }
+        }
+    }
+    RgbaImage {
+        width: w,
+        height: h,
+        pixels,
+    }
 }
 
 /// Décode le premier niveau d'une texture BC7 (alpha prémultiplié) en image RGBA, à sa taille.
