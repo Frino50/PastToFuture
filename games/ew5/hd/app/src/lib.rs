@@ -4,6 +4,7 @@
 pub mod assets;
 pub mod atlas;
 pub mod draw;
+pub mod fonts;
 pub mod fx;
 pub mod gpu;
 pub mod headless;

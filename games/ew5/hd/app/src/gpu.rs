@@ -96,6 +96,8 @@ pub struct Renderer {
     instances: wgpu::Buffer,
     capacity: usize,
     split: f32,
+    /// pages RGBA (images décodées ou générées), où l'on peut écrire en cours de jeu
+    rgba: wgpu::Texture,
     /// Pièces de l'image en cours, écrites par le dessin.
     pub data: Vec<Instance>,
 }
@@ -202,6 +204,7 @@ impl Renderer {
         let empty_bc7 = Self::empty_texture(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
         let empty_rgba = Self::empty_texture(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
         let bind_group = Self::bind(&device, &layout, &uniforms, &empty_bc7, &empty_rgba, &sampler);
+        let rgba = empty_rgba;
         Self {
             device,
             queue,
@@ -214,6 +217,7 @@ impl Renderer {
             instances,
             capacity,
             split: 0.0,
+            rgba,
             data: Vec::new(),
         }
     }
@@ -417,6 +421,38 @@ impl Renderer {
         }
         self.split = compressed as f32;
         self.bind_group = Self::bind(&self.device, &self.layout, &self.uniforms, &bc7, &rgba, &self.sampler);
+        self.rgba = rgba;
+    }
+
+    /// Écrit w × h pixels RGBA (prémultipliés) en (x, y) de la page `layer` (numéro global, après
+    /// les pages BC7), au niveau 0 seulement : pour ce qui est dessiné à sa taille réelle (texte).
+    pub fn write_rgba(&self, layer: u32, x: u32, y: u32, w: u32, h: u32, pixels: &[u8]) {
+        if w == 0 || h == 0 {
+            return;
+        }
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.rgba,
+                mip_level: 0,
+                origin: wgpu::Origin3d {
+                    x,
+                    y,
+                    z: layer - self.split as u32,
+                },
+                aspect: wgpu::TextureAspect::All,
+            },
+            pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(w * 4),
+                rows_per_image: Some(h),
+            },
+            wgpu::Extent3d {
+                width: w,
+                height: h,
+                depth_or_array_layers: 1,
+            },
+        );
     }
 
     /// Efface la cible, puis dessine toutes les pièces de `data` en un seul appel.
