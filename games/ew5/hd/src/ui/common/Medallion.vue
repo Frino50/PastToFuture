@@ -3,6 +3,7 @@
 // portrait, disque de couleur puis icône de compétence, fond commun puis objet), rangée dans une
 // case carrée ou ronde, avec ou sans anneau.
 // Avec size : case de size × size px ; sans : elle remplit son parent (positionné).
+// Le slot se pose par-dessus les couches (image recadrée à la main, par exemple).
 defineProps<{
   /** adresses des couches, du fond vers le dessus (les vides sont sautées) */
   layers: (string | null | undefined)[];
@@ -21,6 +22,7 @@ defineProps<{
   <span class="ew-medallion" :class="[{ 'medallion-round': round, 'medallion-fill': size === undefined, 'medallion-cover': cover }, ring && `medallion-ring-${ring}`]"
     :style="size === undefined ? undefined : { width: `${size}px`, height: `${size}px` }">
     <template v-for="(src, i) in layers" :key="i"><img v-if="src" :src="src" alt="" draggable="false" /></template>
+    <slot />
   </span>
 </template>
 

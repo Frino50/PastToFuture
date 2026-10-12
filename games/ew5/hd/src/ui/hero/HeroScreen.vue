@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Choix du héros (cover_hero_select_mc, CoverHeroSelect.as), en « héros en vedette » : à gauche
-// un train de trois engrenages (un par héros), au centre le grand portrait du héros affiché,
+// les trois héros en médaillons ronds, au centre le grand portrait du héros affiché,
 // à droite sa fiche (faction, nom, description du jeu, sort et construction, progression),
 // puis Back, Erase et Start.
 // Portraits : illustrations d'origine retravaillées avec Adobe Firefly (art/portraits/heros/,
 // tallPortraitOf), affichées en entier dans le cadre et recadrées sur le visage dans les
-// engrenages.
+// médaillons.
 // Règles d'origine : chaque héros a son emplacement de sauvegarde ; cliquer un héros le choisit,
 // charge son emplacement et joue son thème ; Start n'est actif qu'avec un héros choisi, Erase
 // seulement s'il a une sauvegarde (après confirmation) ; une nouvelle partie reçoit ses deux
@@ -18,6 +18,7 @@ import Dialog from '../common/Dialog.vue';
 import Gear from '../common/Gear.vue';
 import GearFrame from '../common/GearFrame.vue';
 import Heading from '../common/Heading.vue';
+import Medallion from '../common/Medallion.vue';
 import MenuButton from '../common/MenuButton.vue';
 import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
@@ -34,7 +35,7 @@ interface Hero {
   ground: string;
   /** cadrage du grand portrait (object-position) */
   focus: string;
-  /** recadrage sur le visage dans l'engrenage : largeur de l'image et décalages, en % du médaillon */
+  /** recadrage sur le visage dans le médaillon : largeur de l'image et décalages, en % du médaillon */
   face: { w: number; x: number; y: number };
   faction: string; name: string; desc: string;
   powers: Power[];
@@ -106,14 +107,14 @@ function start() {
 <template>
   <MenuScreen title="Hero" :title-width="520" :bar-width="1340">
     <div class="layout">
-      <!-- train d'engrenages : un héros par roue ; celle du héros choisi est dorée (seule marque du choix) -->
-      <div class="train" role="group" aria-label="Heroes">
-        <button v-for="h in cards" :key="h.id" type="button" class="wheel" :aria-label="h.name" :aria-pressed="h.selected" @click="select(h.id)">
-          <GearFrame class="wheel-gear" :look="h.selected ? 'selected' : 'normal'" :fade="h.selected || h.id === shown ? 1 : 0.7">
+      <!-- les trois héros : visage dans un médaillon rond, cerclé d'or pour le héros choisi -->
+      <div class="heroes" role="group" aria-label="Heroes">
+        <button v-for="h in cards" :key="h.id" type="button" class="pick" :aria-label="h.name" :aria-pressed="h.selected" @click="select(h.id)">
+          <Medallion class="pick-face" round :ring="h.selected ? 'gold' : 'steel'" :layers="[]">
             <img class="face" :src="portrait(h)" alt="" draggable="false"
-              :style="{ width: `${h.face.w}%`, left: `${h.face.x}%`, top: `${h.face.y}%` }" />
-          </GearFrame>
-          <Board tag class="wheel-tag" :class="{ fresh: h.progress === null }">{{ h.progress === null ? 'New' : `${h.progress} %` }}</Board>
+              :style="{ width: `${h.face.w}%`, left: `${h.face.x}%`, top: `${h.face.y}%`, opacity: h.selected || h.id === shown ? 1 : 0.7 }" />
+          </Medallion>
+          <Board tag class="pick-tag" :class="{ fresh: h.progress === null }">{{ h.progress === null ? 'New' : `${h.progress} %` }}</Board>
         </button>
       </div>
 
@@ -189,24 +190,14 @@ function start() {
   container-type: size;
 }
 
-/* roues : 190 px en 21:9, plus grandes quand la zone centrale gagne en hauteur */
-.train { --d: clamp(190px, 33cqh, 250px); flex: none; width: calc(var(--d) * 1.38); display: flex; flex-direction: column; justify-content: center; }
-/* Trois roues de 14 dents (pas de 360 / 14 = 25,71°) qui s'engrènent comme de vrais engrenages :
-   entraxe de 0,94 d (0,38 d en largeur, 0,86 d en hauteur), pour que les dents entrent dans les
-   creux de la voisine sans la toucher, et calage de chaque roue (--a) pour qu'une dent tombe
-   en face d'un creux. Au survol le train tourne d'un pas, chaque roue en sens inverse de sa
-   voisine. Seule la couronne dentée tourne : le visage reste droit. */
-.wheel { position: relative; flex: none; width: var(--d); height: var(--d); margin-bottom: calc(var(--d) * -0.14); --a: 14.73deg; --turn: 25.714deg; }
-.wheel:nth-child(2) { margin-left: calc(var(--d) * 0.38); --a: 1.87deg; --turn: -25.714deg; }
-.wheel:nth-child(3) { margin-bottom: 0; --a: 7.13deg; }
-.wheel-gear { width: 100%; height: 100%; }
-.wheel-gear :deep(.ring) { transform: rotate(var(--a)); transition: transform 0.6s ease-in-out; }
-.train:has(.wheel:hover) .wheel-gear :deep(.ring) { transform: rotate(calc(var(--a) + var(--turn))); }
+/* médaillons des héros : 150 px en 21:9, plus grands quand la zone centrale gagne en hauteur */
+.heroes { --d: clamp(150px, 27cqh, 210px); flex: none; width: calc(var(--d) + 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--d) * 0.2); }
+.pick { position: relative; flex: none; width: var(--d); height: var(--d); }
+.pick-face { width: 100%; height: 100%; transition: filter 0.2s; }
+.pick:hover .pick-face { filter: brightness(1.15); }
 .face { position: absolute; max-width: none; height: auto; user-select: none; }
-/* étiquette du côté opposé à la roue voisine, pour laisser voir les dents qui s'engrènent */
-.wheel-tag { left: 33%; bottom: 8%; width: 78px; font-size: 16px; z-index: 1; }
-.wheel:nth-child(2) .wheel-tag { left: 67%; }
-.wheel-tag.fresh { color: #ffe08a; }
+.pick-tag { bottom: -10px; width: 78px; font-size: 16px; z-index: 1; }
+.pick-tag.fresh { color: #ffe08a; }
 
 .showcase { position: relative; flex: none; aspect-ratio: 0.63; text-align: left; }
 .top-gear { left: 50%; top: -46px; margin-left: -54px; }
@@ -241,6 +232,6 @@ function start() {
 .dialog-buttons { display: flex; gap: 26px; margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wheel-gear :deep(.ring), .swap-enter-active, .swap-leave-active { transition: none; }
+  .pick-face, .swap-enter-active, .swap-leave-active { transition: none; }
 }
 </style>

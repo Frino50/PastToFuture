@@ -33,7 +33,7 @@ Tous les écrans sont des composants Vue (`src/ui/`), avec les images HD : la ve
 | Écran | Fichier | Ce qu'il fait |
 |---|---|---|
 | Accueil | `cover/CoverScreen.vue` | Illustration 21:9 plein écran, bouton Play peint (repos et survol en fondu), sans logo. Deux versions de l'illustration au choix (bouton en bas à droite, choix retenu par le navigateur) : l'originale élargie et une version repeinte. Animé : braises et œil du démon, lueurs côté ange (`coverEmbers.ts`), cheveux de l'ange et air qui tremble au-dessus des flammes (`coverWarp.ts`, WebGL2). Au clic : zoom et fondu au noir |
-| Choix du héros | `hero/HeroScreen.vue` | Train de trois engrenages pour changer de héros, grand portrait 9:16, fiche (faction, nom, description, sort et construction, progression) |
+| Choix du héros | `hero/HeroScreen.vue` | Trois médaillons ronds (visage du héros, cerclé d'or pour le héros choisi) pour changer de héros, grand portrait 9:16, fiche (faction, nom, description, sort et construction, progression) |
 | Carte du monde et zones | `map/WorldMapScreen.vue`, `mapLayout.ts` | Carte peinte 16:9 en plein écran ; carte du monde : un drapeau par zone débloquée et le drapeau vert du niveau bonus ; zone : la carte agrandie sur son quart, niveaux animés (« CLEAR ! » sous ceux gagnés), portail de la zone 4. Drapeaux et niveaux gardent leur taille d'origine et restent ancrés sur la carte quelle que soit la fenêtre |
 | Barre de la carte | `map/WorldMapBar.vue` | Formation, Achievement, Options, Credits, et Quit (carte) ou Back (zone) |
 | Choix d'un niveau | `map/LevelDialog.vue` | Titre, difficulté, description, boss, victoire et défaite, Back et Start. Le niveau se charge dès l'ouverture (et dès le survol de son point sur la carte) : Start est immédiat ; s'il n'est pas encore prêt, une barre de chargement s'affiche (`battle/LoadingBar.vue`) |
@@ -106,7 +106,7 @@ Identiques à l'original : voir le [README de la version fidèle](../faithful/RE
 
 ## Briques d'interface
 
-Tous les écrans Vue sont assemblés à partir des briques de `src/ui/common/` : un écran ne dessine lui-même que ce qui lui est propre (le train d'engrenages du héros, la carte, les losanges de difficulté…). Pour le portage en Rust, il n'y a que ces briques à réécrire. Les tailles sont en px de la scène 1920 × 824, mise à l'échelle de la fenêtre.
+Tous les écrans Vue sont assemblés à partir des briques de `src/ui/common/` : un écran ne dessine lui-même que ce qui lui est propre (la carte, les losanges de difficulté…). Pour le portage en Rust, il n'y a que ces briques à réécrire. Les tailles sont en px de la scène 1920 × 824, mise à l'échelle de la fenêtre.
 
 | Brique | Rôle | Props |
 |---|---|---|
