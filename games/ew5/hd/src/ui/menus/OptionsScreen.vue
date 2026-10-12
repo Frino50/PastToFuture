@@ -6,19 +6,12 @@
 import { computed, ref } from 'vue';
 import type { Save } from '../../game/save';
 import MenuButton from '../common/MenuButton.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
 
 const props = defineProps<{ save: Save; applyVolumes: () => void }>();
 const emit = defineEmits<{ close: [] }>();
 
-const DECOR: DecorGear[] = [
-  { turn: 'cw', right: -130, bottom: -120, size: 420, light: 0.6 },
-  { turn: 'ccw', right: 270, bottom: -90, size: 190, light: 0.5 },
-  { turn: 'ccw', left: 70, top: -110, size: 290, light: 0.7 },
-  { turn: 'cw', left: -60, top: 380, size: 190, light: 0.55 },
-  { turn: 'cw', left: 330, top: 150, size: 130, light: 0.5 },
-];
 const VOLUME = ['Off', 'Low', 'Medium', 'High'], SWITCH = ['Off', 'On'];
 const ON = 'drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 7px #ffb000)', OFF = 'brightness(0.55)';
 
@@ -43,7 +36,7 @@ function back() { save.write(); emit('close'); }
 </script>
 
 <template>
-  <MenuScreen title="Options" :title-width="520" :decor="DECOR" :bar-width="520">
+  <MenuScreen title="Options" :title-width="520" :bar-width="520">
     <div class="center">
       <Panel class="settings">
         <div v-for="(r, i) in rows" :key="r.label" class="line" role="group" :aria-label="r.label">

@@ -16,7 +16,7 @@ import Gear from '../common/Gear.vue';
 import GearFrame from '../common/GearFrame.vue';
 import Medallion from '../common/Medallion.vue';
 import MenuButton from '../common/MenuButton.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
 import SkillsScreen from './SkillsScreen.vue';
 import StatBoard from './StatBoard.vue';
@@ -25,13 +25,6 @@ import { showToast } from '../common/menuState';
 
 const props = defineProps<{ ctx: MenuContext }>();
 const { data, save } = props.ctx;
-
-const DECOR: DecorGear[] = [
-  { turn: 'cw', left: -150, bottom: -150, size: 380, light: 0.7 },
-  { turn: 'ccw', right: -90, top: 250, size: 230, light: 0.8 },
-  { turn: 'cw', left: 470, top: -60, size: 170, light: 0.8 },
-  { turn: 'ccw', right: 240, bottom: -120, size: 240, light: 0.5 },
-];
 
 // selectEquipNum (99 : héros, 1..6), selectEquipID, selectSlotNum (1..30), selectSlotID
 const equipNum = ref(0), equipId = ref(0), slotNum = ref(0), slotId = ref(0);
@@ -122,7 +115,7 @@ function closeSub() { sub.value = null; rev.value++; }
 
 <template>
   <!-- masquée (pas démontée : la sélection reste) pendant Skills ou Accessory -->
-  <MenuScreen v-show="!sub" title="Formation" :decor="DECOR" :bar-width="1340">
+  <MenuScreen v-show="!sub" title="Formation" :bar-width="1340">
     <div class="showcase">
       <Gear class="top-gear" :size="108" />
       <Panel class="frame">

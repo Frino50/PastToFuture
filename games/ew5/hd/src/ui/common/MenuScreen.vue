@@ -1,31 +1,18 @@
 <script setup lang="ts">
 // Brique MenuScreen : gabarit des écrans plein écran (héros, formation, compétences, accessoires,
-// succès, options, crédits). Fond bois 21:9 (art/fonds/bois-21x9.png), engrenages de décor qui
-// tournent derrière les panneaux, poutre du titre, zone centrale (slot par défaut) et poutre des
-// boutons (slot bar) ; le message qui s'efface (menuState.ts) s'affiche en haut.
+// succès, options, crédits). Fond bois 21:9 (art/fonds/bois-21x9.png), poutre du titre, zone
+// centrale (slot par défaut) et poutre des boutons (slot bar) ; le message qui s'efface
+// (menuState.ts) s'affiche en haut.
 // La scène est dessinée pour 1920 × 824 (21:9) et mise à l'échelle de la fenêtre sans bandes
 // noires (useScene) : la zone centrale prend la place en plus.
-import Gear from './Gear.vue';
 import Panel from './Panel.vue';
 import { UI } from './menuData';
 import { toast } from './menuState';
 import { useScene } from './useScene';
 import './screen.css';
 
-/** Engrenage du décor : props de Gear. */
-export interface DecorGear {
-  /** sens de rotation */
-  turn: 'cw' | 'ccw';
-  size: number;
-  /** luminosité (les plus éloignés sont plus sombres) */
-  light: number;
-  left?: number; right?: number; top?: number; bottom?: number;
-}
-
 defineProps<{
   title: string;
-  /** engrenages du décor, en px de la scène */
-  decor: DecorGear[];
   /** largeur de la poutre des boutons */
   barWidth: number;
   /** largeur de la poutre du titre (620 par défaut) */
@@ -38,8 +25,6 @@ const scene = useScene();
 <template>
   <div class="ew-screen menu-screen" :style="{ backgroundImage: `radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%), url(${UI}/backgrounds/wood.avif)` }">
     <div class="stage" :style="{ width: `${scene.w}px`, height: `${scene.h}px`, transform: `scale(${scene.s})` }">
-      <Gear v-for="(g, i) in decor" :key="i" v-bind="g" />
-
       <div class="beam title">
         <Panel class="title-panel" :style="{ width: `${titleWidth ?? 620}px` }">
           <h1 class="ew-ink">{{ title }}</h1>

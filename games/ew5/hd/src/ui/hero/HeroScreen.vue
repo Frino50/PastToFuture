@@ -19,21 +19,13 @@ import Gear from '../common/Gear.vue';
 import GearFrame from '../common/GearFrame.vue';
 import Heading from '../common/Heading.vue';
 import MenuButton from '../common/MenuButton.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
 import ProgressBar from '../common/ProgressBar.vue';
 import { skillImage, tallPortraitOf } from '../common/menuData';
 
 const props = defineProps<{ actions: HeroActions }>();
 const { save } = props.actions;
-
-const DECOR: DecorGear[] = [
-  { turn: 'cw', left: -270, top: 70, size: 460, light: 0.55 },
-  { turn: 'ccw', left: 150, bottom: -80, size: 220, light: 0.5 },
-  { turn: 'ccw', right: 90, top: -120, size: 300, light: 0.7 },
-  { turn: 'cw', right: -70, bottom: 40, size: 210, light: 0.55 },
-  { turn: 'cw', right: 300, bottom: -100, size: 160, light: 0.5 },
-];
 
 interface Power { /** compétence de game.json (abilities) : son image */ id: number; kind: string; name: string; text: string }
 interface Hero {
@@ -112,7 +104,7 @@ function start() {
 </script>
 
 <template>
-  <MenuScreen title="Hero" :title-width="520" :decor="DECOR" :bar-width="1340">
+  <MenuScreen title="Hero" :title-width="520" :bar-width="1340">
     <div class="layout">
       <!-- train d'engrenages : un héros par roue ; celle du héros choisi est dorée (seule marque du choix) -->
       <div class="train" role="group" aria-label="Heroes">

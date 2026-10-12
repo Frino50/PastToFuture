@@ -9,20 +9,13 @@ import { computed, ref } from 'vue';
 import { ACHIEVEMENTS, type Save } from '../../game/save';
 import GearFrame from '../common/GearFrame.vue';
 import MenuButton from '../common/MenuButton.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
 import { UI } from '../common/menuData';
 
 const props = defineProps<{ save: Save }>();
 const emit = defineEmits<{ close: [] }>();
 
-const DECOR: DecorGear[] = [
-  { turn: 'cw', right: -150, top: 60, size: 400, light: 0.6 },
-  { turn: 'ccw', right: 214, top: -40, size: 190, light: 0.5 },
-  { turn: 'ccw', left: 90, bottom: -130, size: 300, light: 0.65 },
-  { turn: 'cw', left: -70, top: 210, size: 170, light: 0.5 },
-  { turn: 'cw', left: 640, bottom: -70, size: 130, light: 0.5 },
-];
 const GOLD = 'radial-gradient(circle at 50% 35%, #ffe04a 0%, #ffe04a 40%, #e0a80f 41%, #e0a80f 100%)';
 const DARK = 'radial-gradient(circle at 50% 35%, #1c1f22 0%, #1c1f22 40%, #0b0908 41%, #0b0908 100%)';
 
@@ -41,7 +34,7 @@ const info = computed(() => {
 </script>
 
 <template>
-  <MenuScreen title="Achievement" :decor="DECOR" :bar-width="1340">
+  <MenuScreen title="Achievement" :bar-width="1340">
     <div class="center">
       <Panel class="medals">
         <button v-for="m in medals" :key="m.n" type="button" class="medal"

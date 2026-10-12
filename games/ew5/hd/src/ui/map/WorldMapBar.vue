@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // Barre du bas de la carte du monde et des écrans de zone (Back y remplace Quit), d'après la maquette art/maquettes/ecrans/WorldMap.dc.html :
 // Formation, Achievement, Options et Credits à gauche, Quit séparé à droite, sur une tôle
-// encadrée, avec trois engrenages qui tournent derrière. Elle remplace les boutons d'origine de
+// encadrée. Elle remplace les boutons d'origine de
 // la carte. Dessinée pour 1920 × 824 comme les autres écrans, mise à l'échelle de la fenêtre et
 // collée en bas de l'écran de la carte (WorldMapScreen.vue) ; les écrans ouverts par-dessus
 // (formation, options, crédits, choix du niveau) la recouvrent.
 import type { MapActions } from '../store';
-import Gear from '../common/Gear.vue';
 import MenuButton from '../common/MenuButton.vue';
 import Panel from '../common/Panel.vue';
 import { useScene } from '../common/useScene';
@@ -19,9 +18,6 @@ const scene = useScene();
 
 <template>
   <div class="ew-screen map-bar" :style="{ width: `${scene.w}px`, transform: `scale(${scene.s})` }">
-    <Gear turn="cw" :left="150" :bottom="-150" :size="330" :light="0.6" />
-    <Gear turn="ccw" :left="432" :bottom="-84" :size="170" :light="0.5" />
-    <Gear turn="ccw" :right="60" :bottom="-120" :size="240" :light="0.65" />
     <div class="row">
       <Panel class="bar">
         <div class="left">

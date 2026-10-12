@@ -10,7 +10,7 @@ import type { MenuContext } from '../store';
 import Board from '../common/Board.vue';
 import GearFrame from '../common/GearFrame.vue';
 import MenuButton from '../common/MenuButton.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
 import StatBoard from './StatBoard.vue';
 import { skillCost, skillImage, unitSheet } from '../common/menuData';
@@ -19,14 +19,6 @@ import { showToast } from '../common/menuState';
 const props = defineProps<{ ctx: MenuContext; unitId: number }>();
 const emit = defineEmits<{ close: [] }>();
 const { data, save } = props.ctx;
-
-const DECOR: DecorGear[] = [
-  { turn: 'cw', left: -150, bottom: -160, size: 420, light: 0.6 },
-  { turn: 'ccw', left: 232, bottom: -118, size: 210, light: 0.5 },
-  { turn: 'cw', right: 250, top: -100, size: 250, light: 0.7 },
-  { turn: 'ccw', right: -70, top: 330, size: 170, light: 0.55 },
-  { turn: 'cw', left: 520, top: -60, size: 130, light: 0.5 },
-];
 
 const row = data.units.find((u) => u.id === props.unitId);
 // CharTotalStat.unlockAbility : les 9 compétences possibles de l'unité
@@ -74,7 +66,7 @@ function learn() {
 </script>
 
 <template>
-  <MenuScreen title="Skills" :decor="DECOR" :bar-width="1340">
+  <MenuScreen title="Skills" :bar-width="1340">
     <Panel class="card">
       <div class="head">
         <GearFrame class="portrait" :unit="unitId" />

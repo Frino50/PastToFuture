@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Brique GearFrame : cadre denté (frames/gear.svg) autour d'un médaillon rond : portrait,
 // compétence, objet ou succès (layers), cadenas si verrouillé, ou contenu libre (slot).
-// Le médaillon occupe les 68 % du centre. Ces engrenages sont fixes : seuls ceux du décor tournent.
+// Le médaillon occupe les 68 % du centre. Ces engrenages sont fixes.
 // La taille est celle que l'écran donne au composant (classe ou style).
 import { computed } from 'vue';
 import Gear from './Gear.vue';

@@ -12,7 +12,7 @@ import type { MenuContext } from '../store';
 import Board from '../common/Board.vue';
 import GearFrame from '../common/GearFrame.vue';
 import MenuButton from '../common/MenuButton.vue';
-import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import MenuScreen from '../common/MenuScreen.vue';
 import Panel from '../common/Panel.vue';
 import StatBoard from './StatBoard.vue';
 import { ITEM_BG, ITEM_FAMILIES, ITEM_SPECIALS, itemImage, unitSheet } from '../common/menuData';
@@ -20,13 +20,6 @@ import { ITEM_BG, ITEM_FAMILIES, ITEM_SPECIALS, itemImage, unitSheet } from '../
 const props = defineProps<{ ctx: MenuContext; unitId: number }>();
 const emit = defineEmits<{ close: [] }>();
 const { data, save } = props.ctx;
-
-const DECOR: DecorGear[] = [
-  { turn: 'ccw', right: -160, bottom: -150, size: 430, light: 0.6 },
-  { turn: 'cw', right: 250, bottom: -110, size: 200, light: 0.5 },
-  { turn: 'cw', left: 300, top: -110, size: 260, light: 0.7 },
-  { turn: 'ccw', left: -80, top: 300, size: 180, light: 0.55 },
-];
 
 const row = data.units.find((u) => u.id === props.unitId);
 const rev = ref(0);
@@ -103,7 +96,7 @@ function remove() {
 </script>
 
 <template>
-  <MenuScreen title="Accessory" :decor="DECOR" :bar-width="1500">
+  <MenuScreen title="Accessory" :bar-width="1500">
     <Panel class="card">
       <div class="head">
         <GearFrame class="portrait" :unit="unitId" />

@@ -110,11 +110,11 @@ Tous les écrans Vue sont assemblés à partir des briques de `src/ui/common/` :
 
 | Brique | Rôle | Props |
 |---|---|---|
-| `MenuScreen` | Gabarit des écrans plein écran (héros, formation, compétences, accessoires, succès, options, crédits) : fond bois, engrenages du décor, poutre du titre, zone centrale (slot), poutre des boutons (slot `bar`), message qui s'efface | `title`, `decor` (liste de props de `Gear`), `barWidth`, `titleWidth` (620) |
+| `MenuScreen` | Gabarit des écrans plein écran (héros, formation, compétences, accessoires, succès, options, crédits) : fond bois, poutre du titre, zone centrale (slot), poutre des boutons (slot `bar`), message qui s'efface | `title`, `barWidth`, `titleWidth` (620) |
 | `Dialog` | Fenêtre par-dessus l'écran : calque assombri et `Panel` centré, à l'échelle de la scène, contenu en colonne ; un clic à côté émet `close` | `label`, `width`, `padding`, `gap`, `center`, `shade` (0,6), `scaled` (oui) |
 | `Panel` | Panneau de tôle bordé d'acier, une équerre à chaque coin | aucune (taille et disposition par l'écran) |
 | `MenuButton` | Bouton parchemin, plus clair au survol, grisé si désactivé | `variant` (1 à 4), `width`, `height` (54), `fontSize` (22) ; `disabled`, `title`, `@click` passent au bouton |
-| `Gear` | Engrenage d'acier, fixe ou qui tourne (décor, anneau de `GearFrame`) | `size`, `turn` (`cw` / `ccw`), `light`, `left` / `right` / `top` / `bottom` |
+| `Gear` | Engrenage d'acier fixe (au-dessus des grands portraits, anneau de `GearFrame`) | `size` (sinon donnée par l'écran) |
 | `GearFrame` | Médaillon rond dans un engrenage (ou un anneau orné) : portrait d'une unité, compétence, objet, succès, cadenas | `unit`, `layers`, `locked`, `look` (`normal` / `selected` / `off` / `dim`), `ground`, `fade`, `ring` (`crown` / `studs` / `plate`) ; slots par défaut et `over` |
 | `Medallion` | Image en couches (fond puis portrait, disque puis icône…) dans une case carrée ou ronde, avec un anneau | `layers`, `size` (sinon remplit le parent), `round`, `ring` (`steel` / `gold` / `red` / `danger`), `cover` |
 | `Heading` | En-tête d'un panneau : petite ligne en capitales, grand titre cerclé d'encre, filet d'acier | `kicker`, `kickerSize` (19), `title`, `size` (46), `color`, `tracking`, `center`, `titleGap`, `rule` (`left` / `center`), `ruleColor`, `ruleGap` ; slots `kicker` et `aside` |
