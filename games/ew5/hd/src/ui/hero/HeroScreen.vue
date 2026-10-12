@@ -13,10 +13,16 @@
 // À l'arrivée aucun héros n'est choisi, comme dans l'original : le premier est seulement affiché.
 import { computed, ref } from 'vue';
 import type { HeroActions } from '../store';
+import Board from '../common/Board.vue';
+import Dialog from '../common/Dialog.vue';
+import Gear from '../common/Gear.vue';
 import GearFrame from '../common/GearFrame.vue';
-import MenuPanel from '../common/MenuPanel.vue';
+import Heading from '../common/Heading.vue';
+import MenuButton from '../common/MenuButton.vue';
 import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
-import { UI, skillImage, tallPortraitOf } from '../common/menuData';
+import Panel from '../common/Panel.vue';
+import ProgressBar from '../common/ProgressBar.vue';
+import { skillImage, tallPortraitOf } from '../common/menuData';
 
 const props = defineProps<{ actions: HeroActions }>();
 const { save } = props.actions;
@@ -115,37 +121,31 @@ function start() {
             <img class="face" :src="portrait(h)" alt="" draggable="false"
               :style="{ width: `${h.face.w}%`, left: `${h.face.x}%`, top: `${h.face.y}%` }" />
           </GearFrame>
-          <span class="ew-tag wheel-tag" :class="{ fresh: h.progress === null }">{{ h.progress === null ? 'New' : `${h.progress} %` }}</span>
+          <Board tag class="wheel-tag" :class="{ fresh: h.progress === null }">{{ h.progress === null ? 'New' : `${h.progress} %` }}</Board>
         </button>
       </div>
 
       <!-- grand portrait : le cliquer choisit le héros affiché -->
       <button type="button" class="showcase" :aria-label="`Choose ${current.name}`" :aria-pressed="current.selected" @click="select(current.id)">
-        <img class="top-gear" :src="`${UI}/frames/gear.svg`" alt="" draggable="false" />
-        <MenuPanel class="frame">
+        <Gear class="top-gear" :size="108" />
+        <Panel class="frame">
           <Transition name="swap">
             <img :key="current.id" class="art" :src="portrait(current)" alt="" draggable="false" :style="{ objectPosition: current.focus }" />
           </Transition>
           <span class="shade" />
-        </MenuPanel>
+        </Panel>
       </button>
 
       <!-- fiche du héros affiché -->
-      <MenuPanel class="sheet">
+      <Panel class="sheet">
         <div class="head">
-          <div class="faction">{{ current.faction }} hero</div>
-          <h2 class="name ew-ink">{{ current.name }}</h2>
-          <span class="rule" :style="{ background: `linear-gradient(90deg, ${current.ground}, #8f959a 45%, transparent)` }" />
+          <Heading :kicker="`${current.faction} hero`" :kicker-size="17" :title="current.name" size="clamp(50px, 7.4cqh, 58px)"
+            :title-gap="2" rule="left" :rule-color="current.ground" :rule-gap="10" />
           <p class="desc">{{ current.desc }}</p>
         </div>
         <div class="powers">
           <div v-for="p in current.powers" :key="p.id" class="power">
-            <GearFrame class="power-gear">
-              <template v-if="skillImage(p.id)">
-                <img class="pic" :src="skillImage(p.id)!.bg" alt="" draggable="false" />
-                <img class="pic" :src="skillImage(p.id)!.fg" alt="" draggable="false" />
-              </template>
-            </GearFrame>
+            <GearFrame class="power-gear" :layers="[skillImage(p.id)?.bg, skillImage(p.id)?.fg]" />
             <div class="power-text">
               <span class="power-kind">{{ p.kind }}</span>
               <span class="power-name">{{ p.name }}</span>
@@ -153,42 +153,40 @@ function start() {
             </div>
           </div>
         </div>
-        <div class="status ew-board">
+        <Board class="status">
           <template v-if="current.progress === null">
             <span class="status-label">New game</span>
             <span class="status-note">No saved data</span>
           </template>
           <template v-else>
             <span class="status-label">Progress</span>
-            <span class="gauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="current.progress">
-              <span class="gauge-fill" :style="{ width: `${current.progress}%` }" />
-            </span>
+            <ProgressBar class="gauge" look="gold" :value="current.progress / 100" />
             <span class="status-value">{{ current.progress }} %</span>
           </template>
-        </div>
-      </MenuPanel>
+        </Board>
+      </Panel>
     </div>
 
     <template #bar>
       <div class="buttons">
-        <button type="button" class="ew-btn ew-b1 wide" @click="actions.back()">Back</button>
-        <button type="button" class="ew-btn ew-b2 wide" :disabled="!hero || !hasSave" @click="confirming = true">Erase</button>
-        <button type="button" class="ew-btn ew-b3 wide" :disabled="!hero" @click="start">Start</button>
+        <MenuButton :variant="1" :width="280" @click="actions.back()">Back</MenuButton>
+        <MenuButton :variant="2" :width="280" :disabled="!hero || !hasSave" @click="confirming = true">Erase</MenuButton>
+        <MenuButton :variant="3" :width="280" :disabled="!hero" @click="start">Start</MenuButton>
       </div>
     </template>
   </MenuScreen>
 
-  <!-- confirmDialogYesNo de l'original (« Delete data ? »), dans le style des panneaux -->
-  <div v-if="confirming" class="ew-screen veil" role="dialog" aria-label="Confirmation">
-    <MenuPanel class="dialog">
-      <div class="dialog-title ew-ink">Confirmation</div>
-      <div class="dialog-text">Delete data ?</div>
-      <div class="dialog-buttons">
-        <button type="button" class="ew-btn ew-b1 choice" @click="erase">Yes</button>
-        <button type="button" class="ew-btn ew-b4 choice" @click="confirming = false">No</button>
-      </div>
-    </MenuPanel>
-  </div>
+  <!-- confirmDialogYesNo de l'original (« Delete data ? »), dans le style des panneaux ; en px de
+       la fenêtre et avec l'interligne de la page (1,4), comme avant -->
+  <Dialog v-if="confirming" label="Confirmation" width="min(560px, 90vw)" padding="22px 30px 26px" :gap="16" center
+    :shade="0.55" :scaled="false" style="line-height: 1.4">
+    <div class="dialog-title ew-ink">Confirmation</div>
+    <div class="dialog-text">Delete data ?</div>
+    <div class="dialog-buttons">
+      <MenuButton :variant="1" :width="190" @click="erase">Yes</MenuButton>
+      <MenuButton :variant="4" :width="190" @click="confirming = false">No</MenuButton>
+    </div>
+  </Dialog>
 </template>
 
 <style scoped>
@@ -219,7 +217,7 @@ function start() {
 .wheel-tag.fresh { color: #ffe08a; }
 
 .showcase { position: relative; flex: none; aspect-ratio: 0.63; text-align: left; }
-.top-gear { position: absolute; left: 50%; top: -46px; width: 108px; height: 108px; margin-left: -54px; user-select: none; }
+.top-gear { left: 50%; top: -46px; margin-left: -54px; }
 .frame { position: absolute; inset: 0; overflow: visible; }
 .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 /* ombre intérieure du cadre, par-dessus l'illustration */
@@ -230,17 +228,10 @@ function start() {
 /* fiche : textes plus grands quand la zone centrale gagne en hauteur */
 .sheet { flex: none; width: 760px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 22px 30px 26px; }
 .head { display: flex; flex-direction: column; }
-.faction { font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 17px; letter-spacing: 4px; text-transform: uppercase; color: #b9b2a2; }
-.name {
-  margin: 2px 0 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: clamp(50px, 7.4cqh, 58px);
-  letter-spacing: 1.5px; line-height: 1.15; color: #fff;
-}
-.rule { display: block; height: 4px; margin-top: 10px; box-shadow: 0 2px 0 #07080a; }
 .desc { margin: clamp(18px, 4.5cqh, 40px) 0 0; font-size: clamp(21px, 3.3cqh, 26px); line-height: 1.5; font-weight: 700; color: #e6dcc4; }
 .powers { display: flex; gap: 22px; }
 .power { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .power-gear { width: clamp(104px, 17cqh, 136px); height: clamp(104px, 17cqh, 136px); }
-.pic { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .power-text { min-width: 0; display: flex; flex-direction: column; }
 .power-kind { font-size: 14px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: #b9b2a2; }
 .power-name { font-size: clamp(25px, 3.8cqh, 30px); font-weight: 700; line-height: 1.2; color: #fff; }
@@ -249,21 +240,13 @@ function start() {
 .status-label { flex: none; font-size: 22px; font-weight: 700; color: #fff; }
 .status-note { font-size: 18px; color: #b9b2a2; }
 .status-value { flex: none; min-width: 74px; text-align: right; font-size: 22px; font-weight: 700; color: #ffe08a; }
-.gauge { flex-grow: 1; height: 16px; background: #1c1f22; box-shadow: 0 0 0 2px #8f959a, 0 0 0 4px #07080a; overflow: hidden; }
-.gauge-fill { display: block; height: 100%; background: linear-gradient(#ffe08a, #d99a1c 55%, #9c6410); }
+.gauge { flex-grow: 1; }
 
 .buttons { flex-grow: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; }
-.wide { width: 280px; }
 
-.veil {
-  position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55);
-  font-family: 'Libre Caslon Text', 'Book Antiqua', Palatino, Georgia, serif; color: #e6dcc4;
-}
-.dialog { width: min(560px, 90vw); padding: 22px 30px 26px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .dialog-title { font-size: 28px; font-weight: 700; }
 .dialog-text { font-size: 22px; font-weight: 700; color: #fff; }
 .dialog-buttons { display: flex; gap: 26px; margin-top: 6px; }
-.choice { width: 190px; }
 
 @media (prefers-reduced-motion: reduce) {
   .wheel-gear :deep(.ring), .swap-enter-active, .swap-leave-active { transition: none; }

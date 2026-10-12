@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { MapView } from '../store';
 import { UI } from '../common/menuData';
+import { useWindowSize } from '../common/useScene';
 import WorldMapBar from './WorldMapBar.vue';
 import {
   AREA_FLAGS, BONUS_FLAG, FLAG, NODE_ART, NODE_FRAMES, NODE_FRAME_S, NODES, PORTAL,
@@ -16,9 +17,7 @@ import {
 
 const props = defineProps<{ view: MapView }>();
 
-const size = ref({ w: window.innerWidth, h: window.innerHeight });
-function resize() { size.value = { w: window.innerWidth, h: window.innerHeight }; }
-let observer: ResizeObserver | undefined;
+const size = useWindowSize();
 
 // animation des niveaux : 1, 2, 3, 2 (9 images Flash chacune), tous ensemble
 const frame = ref(0);
@@ -30,17 +29,8 @@ function tick(now: number) {
   raf = requestAnimationFrame(tick);
 }
 
-onMounted(() => {
-  window.addEventListener('resize', resize);
-  observer = new ResizeObserver(resize);
-  observer.observe(document.documentElement);
-  raf = requestAnimationFrame(tick);
-});
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', resize);
-  observer?.disconnect();
-  cancelAnimationFrame(raf);
-});
+onMounted(() => { raf = requestAnimationFrame(tick); });
+onBeforeUnmount(() => cancelAnimationFrame(raf));
 
 const img = (name: string) => `${UI}/map/${name}.avif`;
 const px = (v: number) => `${v.toFixed(2)}px`;

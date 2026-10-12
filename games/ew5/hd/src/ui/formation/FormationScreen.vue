@@ -11,13 +11,16 @@
 import { computed, ref } from 'vue';
 import type { MenuContext } from '../store';
 import AccessoryScreen from './AccessoryScreen.vue';
+import Board from '../common/Board.vue';
+import Gear from '../common/Gear.vue';
 import GearFrame from '../common/GearFrame.vue';
-import MenuIcon from '../common/MenuIcon.vue';
-import MenuPanel from '../common/MenuPanel.vue';
+import Medallion from '../common/Medallion.vue';
+import MenuButton from '../common/MenuButton.vue';
 import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import Panel from '../common/Panel.vue';
 import SkillsScreen from './SkillsScreen.vue';
-import StatBoard from '../common/StatBoard.vue';
-import { ROSTER, ROSTER_PAGES, UI, portraitOf, surplusExp, tallPortraitOf, unitSheet, ITEM_BG, itemImage } from '../common/menuData';
+import StatBoard from './StatBoard.vue';
+import { ROSTER, ROSTER_PAGES, portraitOf, surplusExp, tallPortraitOf, unitSheet, ITEM_BG, itemImage } from '../common/menuData';
 import { showToast } from '../common/menuState';
 
 const props = defineProps<{ ctx: MenuContext }>();
@@ -121,16 +124,13 @@ function closeSub() { sub.value = null; rev.value++; }
   <!-- masquée (pas démontée : la sélection reste) pendant Skills ou Accessory -->
   <MenuScreen v-show="!sub" title="Formation" :decor="DECOR" :bar-width="1340">
     <div class="showcase">
-      <img class="top-gear" :src="`${UI}/frames/gear.svg`" alt="" draggable="false" />
-      <MenuPanel class="frame">
+      <Gear class="top-gear" :size="108" />
+      <Panel class="frame">
         <Transition name="swap">
           <img v-if="art.tall" :key="art.id" class="art" :class="{ idle: !selected }" :src="art.tall" alt="" draggable="false" />
           <span v-else-if="art.square" :key="-art.id" class="art" :class="{ idle: !selected }">
             <img class="blur" :src="art.square.bg" alt="" draggable="false" />
-            <span class="square">
-              <img :src="art.square.bg" alt="" draggable="false" />
-              <img :src="art.square.fg" alt="" draggable="false" />
-            </span>
+            <span class="square"><Medallion cover :layers="[art.square.bg, art.square.fg]" /></span>
           </span>
         </Transition>
         <span class="shade" />
@@ -138,7 +138,7 @@ function closeSub() { sub.value = null; rev.value++; }
           <span class="plate-name ew-ink">{{ sheet.name }}</span>
           <span v-if="art.kind" class="plate-kind">{{ art.kind }}</span>
         </span>
-      </MenuPanel>
+      </Panel>
     </div>
 
     <div class="side">
@@ -163,7 +163,7 @@ function closeSub() { sub.value = null; rev.value++; }
       </div>
 
       <div class="lower">
-        <MenuPanel class="roster">
+        <Panel class="roster">
           <button type="button" class="turn" aria-label="Previous page" @click="turn(-1)">
             <GearFrame ring="plate" class="fill"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3 6 12l10 9z" /></svg></GearFrame>
           </button>
@@ -171,9 +171,8 @@ function closeSub() { sub.value = null; rev.value++; }
             <template v-for="(u, i) in cells" :key="i">
               <button v-if="u" type="button" class="unit" :disabled="u.locked || u.equipped"
                 :aria-label="u.locked ? 'Locked unit' : u.equipped ? `${u.name}, in the formation` : u.name" @click="selectSlot(u.k)">
-                <GearFrame ring="studs" class="fill" :unit="u.locked ? 0 : u.id" :fade="u.equipped ? 0.5 : 1"
+                <GearFrame ring="studs" class="fill" :unit="u.locked ? 0 : u.id" :locked="u.locked" :fade="u.equipped ? 0.5 : 1"
                   :look="u.locked ? 'off' : u.selected ? 'selected' : 'normal'">
-                  <MenuIcon v-if="u.locked" :size="34" />
                   <template #over>
                     <span v-if="!u.locked && u.item" class="mark item" :style="{ opacity: u.equipped ? 0.5 : 1 }" />
                     <span v-if="u.learn" class="mark learn" />
@@ -187,32 +186,32 @@ function closeSub() { sub.value = null; rev.value++; }
             <GearFrame ring="plate" class="fill"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l10 9-10 9z" /></svg></GearFrame>
           </button>
           <div class="page">Page {{ page }} / {{ ROSTER_PAGES.length }}</div>
-        </MenuPanel>
+        </Panel>
       </div>
     </div>
 
     <!-- fiche de l'unité choisie, à droite : même taille que le portrait, la réserve au centre -->
     <div class="showcase">
-      <MenuPanel class="frame sheet">
+      <Panel class="frame sheet">
         <StatBoard class="sheet-board" large :stats="sheet.stats" />
         <!-- accessoire porté par l'unité choisie -->
-        <div v-if="worn" class="worn ew-board">
-          <span class="worn-pic"><img :src="ITEM_BG" alt="" draggable="false" /><img :src="itemImage(worn.id)" alt="" draggable="false" /></span>
+        <Board v-if="worn" class="worn">
+          <Medallion class="worn-pic" :size="76" :layers="[ITEM_BG, itemImage(worn.id)]" />
           <span class="worn-text">
             <span class="worn-k">Accessory</span>
             <span class="worn-name">{{ worn.name }}</span>
             <span class="worn-desc">{{ worn.desc }}</span>
           </span>
-        </div>
-      </MenuPanel>
+        </Board>
+      </Panel>
     </div>
 
     <template #bar>
-      <button v-if="removing" type="button" class="ew-btn ew-b1 wide" @click="remove">Remove</button>
-      <button v-else type="button" class="ew-btn ew-b1 wide" :disabled="slotNum === 0" @click="equip">Equip</button>
-      <button type="button" class="ew-btn ew-b2 wide" :disabled="!selected" @click="sub = 'accessory'">Accessory</button>
-      <button type="button" class="ew-btn ew-b3 wide" :disabled="!selected" @click="sub = 'skills'">Skill</button>
-      <button type="button" class="ew-btn ew-b4 wide" @click="ctx.closed()">Close</button>
+      <MenuButton v-if="removing" :variant="1" :width="280" @click="remove">Remove</MenuButton>
+      <MenuButton v-else :variant="1" :width="280" :disabled="slotNum === 0" @click="equip">Equip</MenuButton>
+      <MenuButton :variant="2" :width="280" :disabled="!selected" @click="sub = 'accessory'">Accessory</MenuButton>
+      <MenuButton :variant="3" :width="280" :disabled="!selected" @click="sub = 'skills'">Skill</MenuButton>
+      <MenuButton :variant="4" :width="280" @click="ctx.closed()">Close</MenuButton>
     </template>
   </MenuScreen>
 
@@ -225,7 +224,7 @@ function closeSub() { sub.value = null; rev.value++; }
 /* Tailles en px de la scène 1920 × 824 ; en 16:9 la zone centrale gagne en hauteur : le portrait
    (qui garde ses proportions) s'élargit et les emplacements grandissent. */
 .showcase { position: relative; flex: none; aspect-ratio: 0.59; margin-top: 18px; }
-.top-gear { position: absolute; left: 50%; top: -46px; width: 108px; height: 108px; margin-left: -54px; user-select: none; }
+.top-gear { left: 50%; top: -46px; margin-left: -54px; }
 .frame { position: absolute; inset: 0; }
 .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; overflow: hidden; user-select: none; transition: filter 0.28s ease; }
 .art.idle { filter: brightness(0.4) saturate(0.6); }
@@ -235,7 +234,6 @@ function closeSub() { sub.value = null; rev.value++; }
   position: absolute; left: 0; right: 0; top: 50%; aspect-ratio: 1; transform: translateY(-58%);
   mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
 }
-.square > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 .shade { position: absolute; inset: 0; box-shadow: inset 0 0 0 3px #07080a, inset 0 0 26px rgba(0, 0, 0, 0.75); pointer-events: none; }
 .plate {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 14px 14px; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -254,8 +252,7 @@ function closeSub() { sub.value = null; rev.value++; }
 .lower { flex-grow: 1; min-height: 0; display: flex; gap: 14px; }
 .sheet { padding: 28px 12px 12px; display: flex; flex-direction: column; justify-content: flex-start; gap: 26px; }
 .worn { margin: 0 9px; padding: 14px 16px; display: flex; align-items: center; gap: 16px; }
-.worn-pic { position: relative; flex: none; width: 76px; height: 76px; }
-.worn-pic img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.worn-pic { flex: none; }
 .worn-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .worn-k { font-size: 14px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: #b9b2a2; }
 .worn-name { font-size: 22px; font-weight: 700; color: #fff; }
@@ -288,8 +285,6 @@ function closeSub() { sub.value = null; rev.value++; }
 }
 .item { left: 7%; background: linear-gradient(135deg, #ffffff, #7fb6e8 45%, #1f4f86); }
 .learn { right: 7%; background: linear-gradient(135deg, #ffffff, #8fe07f 45%, #1f7a33); }
-
-.wide { width: 280px; }
 
 @media (prefers-reduced-motion: reduce) {
   .art, .swap-enter-active, .swap-leave-active { transition: none; }

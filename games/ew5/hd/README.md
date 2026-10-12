@@ -101,8 +101,27 @@ Identiques à l'original : voir le [README de la version fidèle](../faithful/RE
 | `src/game/render/` | Dessin de la bataille : unités et décor, chiffres de dégâts, brouillard, météo |
 | `src/ui/navigation.ts`, `store.ts` | Enchaînement des écrans, et état partagé entre le jeu et les composants |
 | `src/ui/cover/`, `hero/`, `map/`, `formation/`, `menus/`, `battle/`, `cutscene/` | Un dossier par partie du jeu, avec ses écrans Vue |
-| `src/ui/common/` | Ce que les écrans partagent : panneau d'acier, engrenage, fiche de statistiques, style (`menu.css`), noms des images (`menuData.ts`) |
+| `src/ui/common/` | Les briques d'interface dont tous les écrans sont faits (voir ci-dessous), base commune des écrans (`screen.css`), noms des images (`menuData.ts`), message qui s'efface (`menuState.ts`) |
 | `public/assets/` | Assets définitifs, nommés en anglais et rangés par usage : voir le [README du jeu](../README.md#assets-de-la-version-hd-hdpublicassets) |
+
+## Briques d'interface
+
+Tous les écrans Vue sont assemblés à partir des briques de `src/ui/common/` : un écran ne dessine lui-même que ce qui lui est propre (le train d'engrenages du héros, la carte, les losanges de difficulté…). Pour le portage en Rust, il n'y a que ces briques à réécrire. Les tailles sont en px de la scène 1920 × 824, mise à l'échelle de la fenêtre.
+
+| Brique | Rôle | Props |
+|---|---|---|
+| `MenuScreen` | Gabarit des écrans plein écran (héros, formation, compétences, accessoires, succès, options, crédits) : fond bois, engrenages du décor, poutre du titre, zone centrale (slot), poutre des boutons (slot `bar`), message qui s'efface | `title`, `decor` (liste de props de `Gear`), `barWidth`, `titleWidth` (620) |
+| `Dialog` | Fenêtre par-dessus l'écran : calque assombri et `Panel` centré, à l'échelle de la scène, contenu en colonne ; un clic à côté émet `close` | `label`, `width`, `padding`, `gap`, `center`, `shade` (0,6), `scaled` (oui) |
+| `Panel` | Panneau de tôle bordé d'acier, une équerre à chaque coin | aucune (taille et disposition par l'écran) |
+| `MenuButton` | Bouton parchemin, plus clair au survol, grisé si désactivé | `variant` (1 à 4), `width`, `height` (54), `fontSize` (22) ; `disabled`, `title`, `@click` passent au bouton |
+| `Gear` | Engrenage d'acier, fixe ou qui tourne (décor, anneau de `GearFrame`) | `size`, `turn` (`cw` / `ccw`), `light`, `left` / `right` / `top` / `bottom` |
+| `GearFrame` | Médaillon rond dans un engrenage (ou un anneau orné) : portrait d'une unité, compétence, objet, succès, cadenas | `unit`, `layers`, `locked`, `look` (`normal` / `selected` / `off` / `dim`), `ground`, `fade`, `ring` (`crown` / `studs` / `plate`) ; slots par défaut et `over` |
+| `Medallion` | Image en couches (fond puis portrait, disque puis icône…) dans une case carrée ou ronde, avec un anneau | `layers`, `size` (sinon remplit le parent), `round`, `ring` (`steel` / `gold` / `red` / `danger`), `cover` |
+| `Heading` | En-tête d'un panneau : petite ligne en capitales, grand titre cerclé d'encre, filet d'acier | `kicker`, `kickerSize` (19), `title`, `size` (46), `color`, `tracking`, `center`, `titleGap`, `rule` (`left` / `center`), `ruleColor`, `ruleGap` ; slots `kicker` et `aside` |
+| `Board` | Plaque noire cerclée d'acier (fiches, objectifs, ordres) ; avec `tag`, petite étiquette posée sous un engrenage | `tag` |
+| `ProgressBar` | Jauge : progression d'une partie, vie du héros, renfort, mana, chargement | `value` (0 à 1), `look` (`gold` / `life` / `spawn` / `mana` / `loading`), `min`, `label` |
+
+Hors dessin, `useScene.ts` regroupe ce que les écrans recopiaient chacun : `useScene()` (échelle de la scène 1920 × 824 dans la fenêtre, suivie au redimensionnement), `useWindowSize()` et `useKeydown()` (touches tant que l'écran est affiché). La fiche de statistiques des écrans de formation (`formation/StatBoard.vue`) est faite d'un `Board`.
 
 ## Outils de développement (console du navigateur)
 
@@ -119,7 +138,7 @@ Ce qu'il reste à faire, et pourquoi. Le but à terme : un portage en Rust (plus
 
 | Tâche | Pourquoi |
 |---|---|
-| **Un seul jeu de briques d'interface** (panneau d'acier, bouton, cadre, engrenage) partagé par tous les écrans | Aujourd'hui chaque écran Vue assemble ses propres éléments. Avec une petite liste de briques réutilisées partout, il n'y a qu'elles à réécrire en Rust (ou dans une bibliothèque d'interface comme egui), au lieu de chaque écran |
+| ~~**Un seul jeu de briques d'interface** (panneau d'acier, bouton, cadre, engrenage) partagé par tous les écrans~~ ✅ fait : voir [Briques d'interface](#briques-dinterface) | Avec une petite liste de briques réutilisées partout, il n'y a qu'elles à réécrire en Rust (ou dans une bibliothèque d'interface comme egui), au lieu de chaque écran |
 | **Un seul moteur de rendu** : les écrans (carte, menus, cinématiques, fin de bataille) dessinés par le moteur WebGL de la bataille | Deux façons de dessiner (DOM pour les écrans, WebGL pour la bataille) font deux choses à porter. Un seul moteur, c'est un seul `renderer` à traduire (wgpu en Rust), et le même rendu sur web et sur PC |
 | **Sons uniquement en OGG** | Un seul format à lire, que les bibliothèques audio Rust (rodio, kira) et tous les navigateurs gèrent ; moins de fichiers à maintenir |
 | **Simulation de bataille déterministe** : mêmes entrées, même résultat, image par image | Indispensable pour le multijoueur (les deux joueurs n'échangent que leurs ordres, chacun calcule la même bataille) et pour comparer la version Rust à la version actuelle, partie par partie. Utile aussi pour les tests et les replays. Demande un pas de temps fixe (déjà là : `DT`), un hasard à graine et aucun calcul qui dépende de l'affichage |

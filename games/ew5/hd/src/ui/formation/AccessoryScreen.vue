@@ -9,10 +9,12 @@
 import { computed, ref } from 'vue';
 import { totalStats } from '../../game/gameData';
 import type { MenuContext } from '../store';
+import Board from '../common/Board.vue';
 import GearFrame from '../common/GearFrame.vue';
-import MenuPanel from '../common/MenuPanel.vue';
+import MenuButton from '../common/MenuButton.vue';
 import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
-import StatBoard from '../common/StatBoard.vue';
+import Panel from '../common/Panel.vue';
+import StatBoard from './StatBoard.vue';
 import { ITEM_BG, ITEM_FAMILIES, ITEM_SPECIALS, itemImage, unitSheet } from '../common/menuData';
 
 const props = defineProps<{ ctx: MenuContext; unitId: number }>();
@@ -102,36 +104,27 @@ function remove() {
 
 <template>
   <MenuScreen title="Accessory" :decor="DECOR" :bar-width="1500">
-    <MenuPanel class="card">
+    <Panel class="card">
       <div class="head">
         <GearFrame class="portrait" :unit="unitId" />
         <button type="button" class="worn" :disabled="!worn" :aria-label="worn ? `Equipped: ${item(worn)?.name_str}` : 'No accessory equipped'"
           @click="selectWorn">
-          <GearFrame class="fill" :look="equipNum === 1 ? 'selected' : 'normal'">
-            <template v-if="worn">
-              <img class="pic" :src="ITEM_BG" alt="" draggable="false" />
-              <img class="pic" :src="itemImage(worn)" alt="" draggable="false" />
-            </template>
-          </GearFrame>
+          <GearFrame class="fill" :look="equipNum === 1 ? 'selected' : 'normal'" :layers="worn ? [ITEM_BG, itemImage(worn)] : undefined" />
         </button>
       </div>
       <StatBoard class="board" large :name="sheet.name" :stats="sheet.stats" />
-    </MenuPanel>
+    </Panel>
 
-    <MenuPanel class="stock">
+    <Panel class="stock">
       <div class="shelves">
         <div class="families">
           <div v-for="(fam, f) in families" :key="f" class="family">
            <div v-for="(col, c) in fam" :key="c" class="column">
             <button v-for="it in col" :key="it.id" type="button" class="item" :disabled="!it.stock"
               :aria-label="it.known ? it.name : 'Unknown accessory'" @click="selectItem(it.id)">
-              <GearFrame class="item-gear" :fade="it.stock ? 1 : 0.3" :look="it.selected ? 'selected' : it.stock ? 'normal' : 'dim'">
-                <template v-if="it.known">
-                  <img class="pic" :src="ITEM_BG" alt="" draggable="false" />
-                  <img class="pic" :src="itemImage(it.id)" alt="" draggable="false" />
-                </template>
-              </GearFrame>
-              <span v-if="it.known" class="ew-tag total">{{ it.total }}</span>
+              <GearFrame class="item-gear" :fade="it.stock ? 1 : 0.3" :look="it.selected ? 'selected' : it.stock ? 'normal' : 'dim'"
+                :layers="it.known ? [ITEM_BG, itemImage(it.id)] : undefined" />
+              <Board v-if="it.known" tag class="total">{{ it.total }}</Board>
             </button>
            </div>
           </div>
@@ -139,24 +132,20 @@ function remove() {
         <div class="specials">
           <button v-for="it in specials" :key="it.id" type="button" class="item" :disabled="!it.stock"
             :aria-label="it.known ? it.name : 'Unknown accessory'" @click="selectItem(it.id)">
-            <GearFrame class="item-gear" :fade="it.stock ? 1 : 0.3" :look="it.selected ? 'selected' : it.stock ? 'normal' : 'dim'">
-              <template v-if="it.known">
-                <img class="pic" :src="ITEM_BG" alt="" draggable="false" />
-                <img class="pic" :src="itemImage(it.id)" alt="" draggable="false" />
-              </template>
-            </GearFrame>
-            <span v-if="it.known" class="ew-tag total">{{ it.total }}</span>
+            <GearFrame class="item-gear" :fade="it.stock ? 1 : 0.3" :look="it.selected ? 'selected' : it.stock ? 'normal' : 'dim'"
+              :layers="it.known ? [ITEM_BG, itemImage(it.id)] : undefined" />
+            <Board v-if="it.known" tag class="total">{{ it.total }}</Board>
           </button>
         </div>
       </div>
-    </MenuPanel>
+    </Panel>
 
     <template #bar>
       <div class="info ew-ink">{{ info }}</div>
       <div class="buttons">
-        <button type="button" class="ew-btn ew-b1 wide" :disabled="equipNum !== 0 || slotNum === 0" @click="equip">Equip</button>
-        <button type="button" class="ew-btn ew-b2 wide" :disabled="equipNum === 0" @click="remove">Remove</button>
-        <button type="button" class="ew-btn ew-b4 wide" @click="emit('close')">Close</button>
+        <MenuButton :variant="1" :width="240" :disabled="equipNum !== 0 || slotNum === 0" @click="equip">Equip</MenuButton>
+        <MenuButton :variant="2" :width="240" :disabled="equipNum === 0" @click="remove">Remove</MenuButton>
+        <MenuButton :variant="4" :width="240" @click="emit('close')">Close</MenuButton>
       </div>
     </template>
   </MenuScreen>
@@ -164,8 +153,6 @@ function remove() {
 
 <style scoped>
 .fill { width: 100%; height: 100%; }
-/* image d'origine de l'objet (HD), sur son fond, dans le médaillon */
-.pic { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .card { flex: none; width: 430px; padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
 .head { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .portrait { width: 176px; height: 176px; }
@@ -186,5 +173,4 @@ function remove() {
 
 .info { font-size: 20px; font-weight: 700; color: #e6dcc4; min-width: 0; }
 .buttons { flex: none; display: flex; gap: 26px; }
-.wide { width: 240px; }
 </style>

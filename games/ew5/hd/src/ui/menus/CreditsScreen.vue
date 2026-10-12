@@ -2,8 +2,10 @@
 // Crédits (worldmap_credit_mc, WorldMapCredit.as) d'après la maquette
 // art/maquettes/ecrans/Credits.dc.html : les neuf rôles du jeu d'origine sur deux colonnes, dans
 // le tableau noir cerclé d'acier ; rôle en gris clair, nom en blanc plus grand dessous.
-import MenuPanel from '../common/MenuPanel.vue';
+import Board from '../common/Board.vue';
+import MenuButton from '../common/MenuButton.vue';
 import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import Panel from '../common/Panel.vue';
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -26,20 +28,20 @@ const COLUMNS: [string, string][][] = [
 <template>
   <MenuScreen title="Credits" :title-width="520" :decor="DECOR" :bar-width="520">
     <div class="center">
-      <MenuPanel class="sheet">
-        <div class="ew-board board">
+      <Panel class="sheet">
+        <Board class="board">
           <div v-for="(col, c) in COLUMNS" :key="c" class="column">
             <div v-for="[role, name] in col" :key="role" class="entry">
               <div class="role">{{ role }}</div>
               <div class="name">{{ name }}</div>
             </div>
           </div>
-        </div>
-      </MenuPanel>
+        </Board>
+      </Panel>
     </div>
 
     <template #bar>
-      <button type="button" class="ew-btn ew-b4 back" @click="emit('close')">Back</button>
+      <MenuButton class="back" :variant="4" :width="280" @click="emit('close')">Back</MenuButton>
     </template>
   </MenuScreen>
 </template>
@@ -55,5 +57,5 @@ const COLUMNS: [string, string][][] = [
 .entry { display: flex; flex-direction: column; gap: 4px; }
 .role { font-size: 18px; font-weight: 700; color: #a9afb4; }
 .name { font-size: 24px; font-weight: 700; color: #fff; }
-.back { width: 280px; margin: 0 auto; }
+.back { margin: 0 auto; }
 </style>

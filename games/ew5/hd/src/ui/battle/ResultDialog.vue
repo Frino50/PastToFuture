@@ -2,79 +2,58 @@
 // Résultats d'une bataille (battle_result_mc, BattleResult.as) : victoire ou défaite, expérience
 // gagnée (niveau terminé + ennemis vaincus, donnée au héros et à chaque unité équipée), puis les
 // récompenses : unité débloquée et accessoire, avec leur image. Close revient à la carte.
-// Dessiné pour 1920 × 824 comme les autres écrans, mis à l'échelle de la fenêtre.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+// Entrée ou Échap : Close.
+import { computed } from 'vue';
 import type { ResultInfo } from '../store';
-import MenuPanel from '../common/MenuPanel.vue';
+import Board from '../common/Board.vue';
+import Dialog from '../common/Dialog.vue';
+import Heading from '../common/Heading.vue';
+import Medallion from '../common/Medallion.vue';
+import MenuButton from '../common/MenuButton.vue';
 import { ITEM_BG, itemImage, portraitOf } from '../common/menuData';
-import '../common/menu.css';
+import { useKeydown } from '../common/useScene';
 
 const props = defineProps<{ result: ResultInfo }>();
 
-const W = 1920, H = 824;
-const scale = ref(1);
-function layout() { scale.value = Math.min(window.innerWidth / W, window.innerHeight / H); }
-layout();
-function key(e: KeyboardEvent) { if (!e.repeat && (e.key === 'Enter' || e.key === 'Escape')) props.result.close(); }
-let observer: ResizeObserver | undefined;
-onMounted(() => {
-  window.addEventListener('resize', layout);
-  window.addEventListener('keydown', key);
-  observer = new ResizeObserver(layout);
-  observer.observe(document.documentElement);
-});
-onBeforeUnmount(() => { window.removeEventListener('resize', layout); window.removeEventListener('keydown', key); observer?.disconnect(); });
+useKeydown((e) => { if (!e.repeat && (e.key === 'Enter' || e.key === 'Escape')) props.result.close(); });
 
 const unit = computed(() => (props.result.unitId ? portraitOf(props.result.unitId) : null));
 </script>
 
 <template>
-  <div class="ew-screen veil" role="dialog" aria-label="Result">
-    <MenuPanel class="dialog" :style="{ transform: `scale(${scale})` }">
-      <div class="kind">Result</div>
-      <h2 class="name ew-ink" :class="result.win ? 'win' : 'lose'">{{ result.win ? 'Victory' : 'Defeat' }}</h2>
-      <span class="rule" />
-      <div class="cols">
-        <section class="block">
-          <h3 class="head">Battle Experience</h3>
-          <div class="exp ew-board">
-            <span class="k">Stage Clear</span><span class="v">{{ result.exp }}</span>
-            <span class="k">Enemy Defeat</span><span class="v">{{ result.bonus }}</span>
-            <span class="sep" />
-            <span class="k total">Total</span><span class="v total">{{ result.exp + result.bonus }}</span>
+  <Dialog label="Result" :width="1040" padding="26px 36px 30px" :gap="22" center>
+    <Heading center kicker="Result" :title="result.win ? 'Victory' : 'Defeat'" :size="58" :tracking="3"
+      :color="result.win ? '#ffe04a' : '#ff5a44'" rule="center" :rule-gap="14" />
+    <div class="cols">
+      <section class="block">
+        <h3 class="head">Battle Experience</h3>
+        <Board class="exp">
+          <span class="k">Stage Clear</span><span class="v">{{ result.exp }}</span>
+          <span class="k">Enemy Defeat</span><span class="v">{{ result.bonus }}</span>
+          <span class="sep" />
+          <span class="k total">Total</span><span class="v total">{{ result.exp + result.bonus }}</span>
+        </Board>
+      </section>
+      <section class="block">
+        <h3 class="head">Reward</h3>
+        <Board class="rewards">
+          <div v-if="result.unitName" class="reward">
+            <Medallion class="pic" :size="70" :layers="[unit?.bg, unit?.fg]" />
+            <span class="what"><span class="label">New unit</span><span class="title">{{ result.unitName }}</span></span>
           </div>
-        </section>
-        <section class="block">
-          <h3 class="head">Reward</h3>
-          <div class="rewards ew-board">
-            <div v-if="result.unitName" class="reward">
-              <span class="pic"><template v-if="unit"><img :src="unit.bg" alt="" draggable="false" /><img :src="unit.fg" alt="" draggable="false" /></template></span>
-              <span class="what"><span class="label">New unit</span><span class="title">{{ result.unitName }}</span></span>
-            </div>
-            <div v-if="result.itemName" class="reward">
-              <span class="pic"><img :src="ITEM_BG" alt="" draggable="false" /><img v-if="result.itemId" :src="itemImage(result.itemId)" alt="" draggable="false" /></span>
-              <span class="what"><span class="label">Accessory</span><span class="title">{{ result.itemName }}</span></span>
-            </div>
-            <div v-if="!result.unitName && !result.itemName" class="none">None</div>
+          <div v-if="result.itemName" class="reward">
+            <Medallion class="pic" :size="70" :layers="[ITEM_BG, result.itemId ? itemImage(result.itemId) : null]" />
+            <span class="what"><span class="label">Accessory</span><span class="title">{{ result.itemName }}</span></span>
           </div>
-        </section>
-      </div>
-      <button type="button" class="ew-btn ew-b3 choice" @click="result.close()">Close</button>
-    </MenuPanel>
-  </div>
+          <div v-if="!result.unitName && !result.itemName" class="none">None</div>
+        </Board>
+      </section>
+    </div>
+    <MenuButton class="close" :variant="3" :width="300" @click="result.close()">Close</MenuButton>
+  </Dialog>
 </template>
 
 <style scoped>
-.veil {
-  position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6);
-  font-family: 'Libre Caslon Text', 'Book Antiqua', Palatino, Georgia, serif; color: #e6dcc4; line-height: normal;
-}
-.dialog { width: 1040px; padding: 26px 36px 30px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.kind { font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 19px; letter-spacing: 4px; text-transform: uppercase; color: #b9b2a2; }
-.name { margin: -18px 0 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 58px; letter-spacing: 3px; line-height: 1.15; }
-.win { color: #ffe04a; }
-.lose { color: #ff5a44; }
-.rule { align-self: stretch; height: 4px; margin: -8px 0 0; background: linear-gradient(90deg, transparent, #8f959a 30%, #8f959a 70%, transparent); box-shadow: 0 2px 0 #07080a; }
 .cols { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 0 9px; }
 .block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .head { margin: 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 21px; letter-spacing: 2px; text-transform: uppercase; color: #b9b2a2; }
@@ -87,11 +66,10 @@ const unit = computed(() => (props.result.unitId ? portraitOf(props.result.unitI
 .v.total { font-size: 32px; color: #ffe08a; }
 .rewards { display: flex; flex-direction: column; justify-content: center; gap: 16px; }
 .reward { display: flex; align-items: center; gap: 18px; }
-.pic { position: relative; flex: none; width: 70px; height: 70px; }
-.pic img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pic { flex: none; }
 .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .label { font-size: 14px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: #8fe07f; }
 .title { font-size: 24px; font-weight: 700; color: #fff; }
 .none { text-align: center; font-size: 23px; font-weight: 700; color: #7d7768; }
-.choice { width: 300px; margin-top: 4px; }
+.close { margin-top: 4px; }
 </style>

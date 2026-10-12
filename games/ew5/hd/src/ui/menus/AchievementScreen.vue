@@ -8,9 +8,9 @@
 import { computed, ref } from 'vue';
 import { ACHIEVEMENTS, type Save } from '../../game/save';
 import GearFrame from '../common/GearFrame.vue';
-import MenuIcon from '../common/MenuIcon.vue';
-import MenuPanel from '../common/MenuPanel.vue';
+import MenuButton from '../common/MenuButton.vue';
 import MenuScreen, { type DecorGear } from '../common/MenuScreen.vue';
+import Panel from '../common/Panel.vue';
 import { UI } from '../common/menuData';
 
 const props = defineProps<{ save: Save }>();
@@ -43,20 +43,18 @@ const info = computed(() => {
 <template>
   <MenuScreen title="Achievement" :decor="DECOR" :bar-width="1340">
     <div class="center">
-      <MenuPanel class="medals">
+      <Panel class="medals">
         <button v-for="m in medals" :key="m.n" type="button" class="medal"
           :aria-label="m.got ? m.name : `${m.name}, locked`" @click="sel = m.n">
-          <GearFrame class="fill" :ground="m.got ? GOLD : DARK" :look="sel === m.n ? 'selected' : m.got ? 'normal' : 'off'">
-            <img v-if="m.got" class="pic" :src="m.image" alt="" draggable="false" />
-            <MenuIcon v-else :size="34" />
-          </GearFrame>
+          <GearFrame class="fill" :ground="m.got ? GOLD : DARK" :look="sel === m.n ? 'selected' : m.got ? 'normal' : 'off'"
+            :layers="m.got ? [m.image] : undefined" :locked="!m.got" />
         </button>
-      </MenuPanel>
+      </Panel>
     </div>
 
     <template #bar>
       <div class="info ew-ink">{{ info }}</div>
-      <button type="button" class="ew-btn ew-b4 back" @click="emit('close')">Back</button>
+      <MenuButton class="back" :variant="4" :width="280" @click="emit('close')">Back</MenuButton>
     </template>
   </MenuScreen>
 </template>
@@ -69,7 +67,6 @@ const info = computed(() => {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: center; row-gap: 40px;
 }
 .medal { position: relative; justify-self: center; width: 176px; height: 176px; }
-.pic { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .info { font-size: 20px; font-weight: 700; color: #e6dcc4; min-width: 0; }
-.back { flex: none; width: 280px; }
+.back { flex: none; }
 </style>

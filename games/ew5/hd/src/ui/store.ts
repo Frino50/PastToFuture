@@ -3,6 +3,7 @@
 import { reactive } from 'vue';
 import type { GameData } from '../game/gameData';
 import type { Save } from '../game/save';
+import { sceneScale } from './common/useScene';
 
 /** Écran titre affiché et son action (null : autre écran). */
 export type VueScreen = { name: 'cover'; onPlay: () => void };
@@ -72,7 +73,7 @@ export interface LevelInfo {
 /** Hauteur de la barre de bataille (BattleBar.vue), en px de la scène 1920 × 824. */
 export const BAR_H = 150;
 /** Échelle de la barre de bataille : celle des autres écrans (scène 1920 × 824 dans la fenêtre). */
-export const barScale = () => Math.min(window.innerWidth / 1920, window.innerHeight / 824);
+export const barScale = () => sceneScale(window.innerWidth, window.innerHeight);
 /** Actions de la barre de bataille (BattleBar.vue), fournies par battle.ts. */
 export interface BattleHudActions {
   /** choisit ou retire le héros (-1) ou un groupe (0 à 5) */
