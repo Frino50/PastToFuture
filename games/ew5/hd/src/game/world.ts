@@ -17,6 +17,7 @@
 import type { AnimRange, Box, UnitAnimData, UnitAtlas } from 'flash-toolkit/runtime/unitData';
 import { FF, type Effects, type HitParams } from './effects';
 import { FLASH_FPS, type UnitType } from './gameData';
+import { random } from './random';
 
 /** Pas de simulation fixe ; le rendu interpole entre deux pas. */
 export const DT = 1 / 30;
@@ -34,7 +35,7 @@ const AI_DELAY = 12 / FLASH_FPS;
  * unité à distance reste sur place tant qu'un ennemi est à sa portée (un archer garde ses
  * distances).
  */
-const attackDelay = (waitAction: number) => (waitAction * 24 + Math.random() * 24) / FLASH_FPS;
+const attackDelay = (waitAction: number) => (waitAction * 24 + random.next() * 24) / FLASH_FPS;
 /** Portée de vue autour du poste (getTargetInSightRange). */
 const SIGHT = 100;
 /** Durées des états, en images Flash. */
@@ -249,12 +250,12 @@ export class World {
     this.atk[i] = opts.attack || k.type.attack;
     this.scale[i] = opts.scale || 1;
     // CharacterBase.setup : speed + random * 0.5 (pixels par image Flash)
-    this.speed[i] = k.type.speed + Math.random() * 0.5 * FLASH_FPS;
+    this.speed[i] = k.type.speed + random.next() * 0.5 * FLASH_FPS;
     this.post[i] = this.moveTo[i] = opts.post ?? x;
-    this.actionTimer[i] = Math.random() * AI_DELAY;
+    this.actionTimer[i] = random.next() * AI_DELAY;
     this.tRecover[i] = this.tRegen2[i] = this.tRage[i] = this.tShield[i] = this.tRegen[i] = this.tBurn[i] = this.tPoison[i] = this.tFreeze[i] = this.tShock[i] = 0;
     this.setAnim(i, State.Idle, Anim.Standby);
-    this.animTime[i] = Math.random(); // désynchronise les cycles
+    this.animTime[i] = random.next(); // désynchronise les cycles
     this.aliveCount++;
     this.spawnVersion++;
     this.fresh[i] = 1;
@@ -280,7 +281,7 @@ export class World {
   commandGroup(team: number, group: number, x: number) {
     for (let i = 0; i < this.high; i++) {
       if (this.alive[i] && this.team[i] === team && this.group[i] === group && this.state[i] !== State.Dead) {
-        this.post[i] = this.moveTo[i] = this.role[i] === Role.Hero ? x : x - 50 + Math.random() * 100;
+        this.post[i] = this.moveTo[i] = this.role[i] === Role.Hero ? x : x - 50 + random.next() * 100;
       }
     }
   }
@@ -451,12 +452,12 @@ export class World {
   hitBy(team: number, atk: number, attackType: string, elemental: string, dir: number, e: number, h: HitParams, atkBuilding = 0) {
     if (!this.isAliveUnit(e) || this.team[e] === team) return;
     const ke = this.kinds[this.kind[e]];
-    let dmg = atk * h.mult + Math.random() * 10;
+    let dmg = atk * h.mult + random.next() * 10;
     if (this.role[e] === Role.Structure) dmg += atkBuilding * h.mult;
     dmg -= dmg * resistMult(ke.type.resist[attackType] ?? 0);
     dmg -= dmg * ke.type.reduceDamage;
     if (this.tShield[e] > 0) dmg *= 0.5;
-    if (Math.random() <= 0.05) dmg *= 2; // coup critique
+    if (random.next() <= 0.05) dmg *= 2; // coup critique
     dmg = Math.floor(dmg);
     if (dmg < 0) return;
     this.applyDamage(e, dmg, team);
@@ -469,14 +470,14 @@ export class World {
   /** setDamageHit : dégâts fixes (sorts). */
   hitFixed(e: number, damage: number, effect: string, elemental: string, impact: number, push: number, fatality: number) {
     if (!this.isAliveUnit(e)) return;
-    let dmg = damage + Math.random() * 10;
-    if (Math.random() <= 0.05) dmg *= 2;
+    let dmg = damage + random.next() * 10;
+    if (random.next() <= 0.05) dmg *= 2;
     dmg = Math.floor(dmg);
     this.applyDamage(e, dmg, 1 - this.team[e]);
     this.say(e, `-${dmg}`, 0);
     this.bleed(e);
     if (this.state[e] === State.Dead) { this.fatality(e, fatality); return; }
-    this.reactions(e, dmg, effect, impact, 1 + Math.random() * push, elemental);
+    this.reactions(e, dmg, effect, impact, 1 + random.next() * push, elemental);
   }
 
   /**
@@ -488,7 +489,7 @@ export class World {
     const k = this.kinds[this.kind[e]];
     if (!k.type.canHit || this.role[e] === Role.Structure) return;
     const chance = Math.max(fatality - (k.type.guard.fatality ?? 0), 0);
-    if (chance <= 0 || Math.random() > chance) return;
+    if (chance <= 0 || random.next() > chance) return;
     const b = k.data.body, h = (b[3] - b[1]) * this.scale[e];
     const flying = this.lift[e] < -1;
     this.fx.bodyBreak(k.type.nameId, this.x[e], this.y[e] + this.lift[e], this.y[e] + this.lift[e] - h * 0.5, flying);
@@ -514,9 +515,9 @@ export class World {
     if (!k.type.blood) return;
     const s = this.scale[e], b = k.data.body;
     const h = (b[3] - b[1]) * s;
-    const off = 20 + Math.random() * Math.min(50, h - 20);
+    const off = 20 + random.next() * Math.min(50, h - 20);
     const y = this.y[e] + this.lift[e];
-    this.fx.blood(k.type.blood, Math.random() < 0.3 ? 1 : 2, this.x[e], y - off, this.dir[e]);
+    this.fx.blood(k.type.blood, random.next() < 0.3 ? 1 : 2, this.x[e], y - off, this.dir[e]);
     if (this.state[e] !== State.Fly) this.fx.bloodSplat(k.type.blood, this.x[e], this.y[e]);
   }
 
@@ -526,10 +527,10 @@ export class World {
     if (this.role[e] === Role.Structure || !ke.type.canHit) return;
     const g = ke.type.guard;
     const chance = Math.max(impact - (g[effect] ?? 0), 0);
-    if (Math.random() <= chance) this.hitState(e, effect, push);
-    else if (effect === 'fly' && Math.random() <= chance) this.hitState(e, 'stun', push);
+    if (random.next() <= chance) this.hitState(e, effect, push);
+    else if (effect === 'fly' && random.next() <= chance) this.hitState(e, 'stun', push);
     // effet élémentaire si la cible n'y résiste pas
-    if (elemental && Math.random() > (g[elemental === 'fire' ? 'burn' : elemental === 'ice' ? 'freeze' : elemental === 'thunder' ? 'shock' : elemental] ?? 0)) {
+    if (elemental && random.next() > (g[elemental === 'fire' ? 'burn' : elemental === 'ice' ? 'freeze' : elemental === 'thunder' ? 'shock' : elemental] ?? 0)) {
       if (elemental === 'fire' && this.tBurn[e] <= 0) this.say(e, 'BURN', 1);
       else if (elemental === 'poison' && this.tPoison[e] <= 0) this.say(e, 'POISON', 3);
       else if (elemental === 'ice' && this.tFreeze[e] <= 0) this.say(e, 'FREEZE', 4);
@@ -543,8 +544,8 @@ export class World {
 
   private hitState(e: number, effect: string, push: number) {
     if (effect === 'fly') {
-      this.vx[e] = -1 + Math.random() * 2 + push;
-      this.liftV[e] = -(8 + Math.random() * 2 + Math.abs(push));
+      this.vx[e] = -1 + random.next() * 2 + push;
+      this.liftV[e] = -(8 + random.next() * 2 + Math.abs(push));
       this.lift[e] += this.liftV[e] * 0.5;
       this.setAnim(e, State.Fly, Anim.Fly);
     } else if (effect === 'stun') {
@@ -592,12 +593,12 @@ export class World {
       return before > 0 && Math.floor(before / DOT_PERIOD) !== Math.floor(t[i] / DOT_PERIOD);
     };
     if (tick(this.tBurn) && this.state[i] !== State.Dead) {
-      const d = Math.floor(this.burnDmg[i] * (1 + Math.random() * 0.2));
+      const d = Math.floor(this.burnDmg[i] * (1 + random.next() * 0.2));
       this.applyDamage(i, d, 1 - this.team[i]);
       this.say(i, `-${d}`, 1);
     }
     if (tick(this.tPoison) && this.state[i] !== State.Dead) {
-      const d = Math.floor(this.poisonDmg[i] * (1 + Math.random() * 0.2));
+      const d = Math.floor(this.poisonDmg[i] * (1 + random.next() * 0.2));
       this.applyDamage(i, d, 1 - this.team[i]);
       this.say(i, `-${d}`, 3);
     }
@@ -740,7 +741,7 @@ export class World {
       } else if (ev.type === 'sound') {
         this.onSound(ev.name, ev.volume, this.x[i]);
       } else if (ev.type === 'shot') {
-        this.fx.shoot(i, ev.ammo, ev.dy, ev.speed + Math.random() * ev.speedRand, ev.aimed);
+        this.fx.shoot(i, ev.ammo, ev.dy, ev.speed + random.next() * ev.speedRand, ev.aimed);
       } else {
         this.fx.magic(i);
       }

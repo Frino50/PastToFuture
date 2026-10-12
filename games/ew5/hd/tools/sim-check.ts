@@ -1,0 +1,66 @@
+// Vérifie que la simulation de bataille est déterministe, sans navigateur ni rendu :
+//   pnpm --filter ew5-hd check:sim
+// La bataille tourne dans Node avec les vraies données (game.json) et une planche d'unités
+// factice (mêmes durées d'animation et mêmes boîtes pour tous les symboles) : on ne teste pas
+// l'équilibre du jeu, seulement que mêmes graine et ordres donnent la même bataille, pas à pas.
+// Servira de référence pour comparer la version Rust.
+import fs from 'node:fs';
+import type { GameData } from '../src/game/gameData';
+import { StageBattle } from '../src/game/stage';
+
+// game.json de la version HD (assets locaux) ; à défaut celui de la version fidèle
+const file = ['public/assets/data/game.json', '../faithful/public/assets/data/game.json'].find((f) => fs.existsSync(f));
+if (!file) throw new Error('game.json introuvable (public/assets/data/)');
+const data = JSON.parse(fs.readFileSync(file, 'utf8')) as GameData;
+
+const range = (start: number, length: number, loop = false) => ({ start, length, loop });
+function fakeUnit(name: string) {
+  const n = 60;
+  return {
+    name, frameStart: new Uint32Array(n), frameCount: new Uint16Array(n), inst: new Float32Array(0), packed: new Uint32Array(0),
+    anims: { standby: range(0, 10, true), move: range(10, 10, true), attack: range(20, 12), hit: range(32, 6), dead: range(38, 10), all: range(0, 40), destroy: range(30, 10) },
+    body: [-20, -80, 20, 0], reach: [-50, -60, 0, 0], hitBoxes: Array.from({ length: n }, (_, i) => (i % 5 === 0 ? [-60, -70, 10, 0] : null)),
+  };
+}
+/** Toutes les unités « chargées » : chaque symbole demandé reçoit la planche factice. */
+class FakeUnits extends Map<string, unknown> {
+  get(k: string) { if (!super.has(k)) super.set(k, fakeUnit(k)); return super.get(k); }
+  has() { return true; }
+}
+const atlas = { fps: 24, page: 0, layers: 0, sheets: [], compressedLayers: 0, rgbaPage: 0, units: new FakeUnits(), background: null, extras: [] } as never;
+
+const STAGE = 3, HERO = 'heroknight', FORMATION = ['hobbit', 'dwarf', 'elf', 'wizard'], STEPS = 3000;
+/** Partie jouée : ordres du joueur à des pas donnés. */
+const SCRIPT: [number, (b: StageBattle) => void][] = [
+  [30, (b) => b.setFlag(-1, 900)], [60, (b) => b.setFlag(0, 1200)], [300, (b) => b.setFlag(1, 1800)],
+  [600, (b) => b.setFlag(-1, 400)], [1500, (b) => b.castSpell('s_meteor', 1500, 40)], [2400, (b) => b.castSpell('s_arrow', 1600, 20)],
+];
+
+function play(seed: number, blood = true) {
+  const b = new StageBattle(data, atlas, STAGE, HERO, FORMATION, () => undefined, seed);
+  b.world.fx.showBlood = blood;
+  const sums: number[] = [];
+  let k = 0;
+  while (b.steps < STEPS) {
+    while (k < SCRIPT.length && SCRIPT[k][0] === b.steps) SCRIPT[k++][1](b);
+    b.step();
+    if (b.steps % 100 === 0) sums.push(b.checksum());
+  }
+  return { b, sums };
+}
+const same = (x: number[], y: number[]) => x.length === y.length && x.every((v, i) => v === y[i]);
+
+const a = play(1234);
+const checks: [string, boolean][] = [
+  ['même graine, mêmes ordres → même bataille', same(a.sums, play(1234).sums)],
+  ['l\'option « sang » ne change pas la bataille', same(a.sums, play(1234, false).sums)],
+  ['le journal des ordres rejoue la bataille', (() => {
+    const r = new StageBattle(data, atlas, STAGE, HERO, FORMATION, () => undefined, 1234);
+    r.replay(a.b.commands, a.b.steps);
+    return r.checksum() === a.b.checksum();
+  })()],
+  ['une autre graine donne une autre bataille', !same(a.sums, play(99).sums)],
+];
+for (const [name, ok] of checks) console.log(`${ok ? 'ok  ' : 'ÉCHEC'} ${name}`);
+console.log(`(${STEPS} pas, ${a.b.commands.length} ordres, empreinte finale ${a.b.checksum()})`);
+if (checks.some(([, ok]) => !ok)) process.exit(1);

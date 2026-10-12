@@ -8,6 +8,7 @@
 // entre -20 et 0, le haut de l'écran Flash est vers y = -320.
 import type { AnimRange, Box, UnitAnimData, UnitAtlas } from 'flash-toolkit/runtime/unitData';
 import { FLASH_FPS } from './gameData';
+import { Random, random } from './random';
 import type { World } from './world';
 
 /** Images Flash par pas de simulation. */
@@ -74,7 +75,9 @@ const dmg = (symbol: string, damage: number, frames: number[], mult: number, eff
   ({ kind: 'damage', symbol, frames, damage, mult, elemental, hit: hp(11, mult, effect, impact, push, fatality), parts });
 const heal = (power: number): SpellDef => ({ kind: 'heal', symbol: 'spell_heal_mc', frames: [34], damage: power, mult: 1, elemental: '', hit: hp(11, 1, '', 0, 0, 0), parts: one });
 const buff = (kind: SpellKind, symbol: string, frame: number): SpellDef => ({ kind, symbol, frames: [frame], damage: 0, mult: 1, elemental: '', hit: hp(11, 1, '', 0, 0, 0), parts: one });
-const meteors = (n: number): SpellPart[] => Array.from({ length: n }, (_, k) => ({ dx: -50 + Math.random() * 100, delay: k * 20, scale: 1 }));
+/** Écarts des météores autour du point visé : tirés une fois (graine fixe), comme avant pour une session. */
+const meteorSpread = new Random(5);
+const meteors = (n: number): SpellPart[] => Array.from({ length: n }, (_, k) => ({ dx: -50 + meteorSpread.next() * 100, delay: k * 20, scale: 1 }));
 const build = (building: string): SpellDef => ({ kind: 'build', symbol: '', frames: [], damage: 0, mult: 1, elemental: '', hit: hp(0, 0, '', 0, 0, 0), parts: one, building });
 
 /** Sons des sorts (Spell/*.as) : au lancement / à l'impact. */
@@ -178,6 +181,8 @@ export class Effects {
   /** dégâts ajoutés contre les bâtiments (attack_building du tireur) */
   atkB = new Float32Array(0);
   fixed = new Uint8Array(0);
+  /** sang et morceaux du corps : toujours simulés, dessinés seulement avec l'option « blood » */
+  gore = new Uint8Array(0);
   attackType: string[] = [];
   elemental: string[] = [];
   def: (AmmoDef | MagicDef | SpellDef | null)[] = [];
@@ -207,6 +212,7 @@ export class Effects {
     this.vx = re(this.vx, Float32Array); this.vy = re(this.vy, Float32Array); this.rot = re(this.rot, Float32Array);
     this.scale = re(this.scale, Float32Array); this.flip = re(this.flip, Int8Array); this.frame = re(this.frame, Float32Array);
     this.life = re(this.life, Float32Array); this.atk = re(this.atk, Float32Array); this.atkB = re(this.atkB, Float32Array); this.fixed = re(this.fixed, Uint8Array);
+    this.gore = re(this.gore, Uint8Array);
     this.cap = cap;
   }
 
@@ -223,7 +229,7 @@ export class Effects {
     this.kind[i] = k; this.mode[i] = mode; this.team[i] = src.team; this.owner[i] = src.owner;
     this.x[i] = this.prevX[i] = x; this.y[i] = this.prevY[i] = y;
     this.vx[i] = this.vy[i] = this.rot[i] = 0; this.scale[i] = 1; this.flip[i] = 1; this.frame[i] = 0; this.life[i] = 0;
-    this.atk[i] = src.atk; this.atkB[i] = src.atkB ?? 0; this.fixed[i] = src.fixed ? 1 : 0; this.attackType[i] = src.attackType; this.elemental[i] = src.elemental; this.def[i] = def;
+    this.atk[i] = src.atk; this.atkB[i] = src.atkB ?? 0; this.fixed[i] = src.fixed ? 1 : 0; this.gore[i] = 0; this.attackType[i] = src.attackType; this.elemental[i] = src.elemental; this.def[i] = def;
     return i;
   }
 
@@ -234,7 +240,7 @@ export class Effects {
     this.kind[i] = this.kind[j]; this.mode[i] = this.mode[j]; this.team[i] = this.team[j]; this.owner[i] = this.owner[j];
     this.x[i] = this.x[j]; this.y[i] = this.y[j]; this.prevX[i] = this.prevX[j]; this.prevY[i] = this.prevY[j];
     this.vx[i] = this.vx[j]; this.vy[i] = this.vy[j]; this.rot[i] = this.rot[j]; this.scale[i] = this.scale[j]; this.flip[i] = this.flip[j];
-    this.frame[i] = this.frame[j]; this.life[i] = this.life[j]; this.atk[i] = this.atk[j]; this.atkB[i] = this.atkB[j]; this.fixed[i] = this.fixed[j];
+    this.frame[i] = this.frame[j]; this.life[i] = this.life[j]; this.atk[i] = this.atk[j]; this.atkB[i] = this.atkB[j]; this.fixed[i] = this.fixed[j]; this.gore[i] = this.gore[j];
     this.attackType[i] = this.attackType[j]; this.elemental[i] = this.elemental[j]; this.def[i] = this.def[j];
   }
 
@@ -286,15 +292,18 @@ export class Effects {
     if (i >= 0) { this.flip[i] = -dir; this.scale[i] = scale; }
   }
 
-  /** Option « blood » de l'original (opt_show_blood). */
+  /**
+   * Option « blood » de l'original (opt_show_blood) : n'agit que sur le dessin. Le sang est
+   * simulé dans tous les cas, pour que l'option ne change rien à la bataille (déterminisme).
+   */
   showBlood = true;
 
   /** Giclée de sang (1 : bloodSpurt, 2 : bloodSpurt2), taille 0,8 à 1,2. */
   blood(color: string, kind: 1 | 2, x: number, y: number, dir: number) {
     const sym = BLOOD[color]?.[kind - 1];
-    if (!this.showBlood || !sym || !this.kindIndex.has(sym)) return;
+    if (!sym || !this.kindIndex.has(sym)) return;
     const i = this.add(sym, Mode.Visual, x, y, { team: 0, owner: -1, atk: 0, attackType: '', elemental: '', fixed: true }, null);
-    if (i >= 0) { this.flip[i] = -dir; this.scale[i] = 0.8 + Math.random() * 0.4; }
+    if (i >= 0) { this.flip[i] = -dir; this.scale[i] = 0.8 + random.next() * 0.4; this.gore[i] = 1; }
   }
 
   /**
@@ -302,25 +311,25 @@ export class Effects {
    * (sauf en vol) et 3 morceaux du corps qui s'envolent en tournant puis retombent.
    */
   bodyBreak(nameId: string, x: number, floorY: number, midY: number, flying: boolean) {
-    if (!this.showBlood) return;
     const src = { team: 0, owner: -1, atk: 0, attackType: '', elemental: '', fixed: true };
-    if (!flying && this.kindIndex.has('blood_explode_mc')) this.add('blood_explode_mc', Mode.Visual, x, midY, src, null);
+    if (!flying && this.kindIndex.has('blood_explode_mc')) this.gore[this.add('blood_explode_mc', Mode.Visual, x, midY, src, null)] = 1;
     for (const sym of bodyPartSymbols(nameId)) {
       if (!this.kindIndex.has(sym)) continue;
       const i = this.add(sym, Mode.Part, x, floorY, src, null);
-      this.vx[i] = -2 + Math.random() * 4;
-      this.vy[i] = -(6 + Math.random() * 3);
-      this.life[i] = ((20 + Math.random() * 10) * Math.PI) / 180; // vitesse de rotation
+      this.gore[i] = 1;
+      this.vx[i] = -2 + random.next() * 4;
+      this.vy[i] = -(6 + random.next() * 3);
+      this.life[i] = ((20 + random.next() * 10) * Math.PI) / 180; // vitesse de rotation
     }
   }
 
   /** Flaque au sol (BloodSplat), qui reste 100 à 200 images, sous les unités. */
   bloodSplat(color: string, x: number, y: number) {
     const sym = BLOOD[color]?.[2];
-    if (!this.showBlood || !sym || !this.kindIndex.has(sym) || this.decals >= MAX_DECALS) return;
+    if (!sym || !this.kindIndex.has(sym) || this.decals >= MAX_DECALS) return;
     this.decals++;
     const i = this.add(sym, Mode.Decal, x, y, { team: 0, owner: -1, atk: 0, attackType: '', elemental: '', fixed: true }, null);
-    if (i >= 0) this.life[i] = 100 + Math.random() * 100;
+    if (i >= 0) { this.life[i] = 100 + random.next() * 100; this.gore[i] = 1; }
   }
 
   /**
@@ -366,12 +375,12 @@ export class Effects {
     if (s.kind === 'arrows') {
       // createRainOfArrow : 51 flèches en diagonale depuis le haut gauche
       for (let k = 0; k <= 50; k++) {
-        const tx = x - 50 + Math.random() * 100;
-        const i = this.add(s.symbol, Mode.Rain, tx - 100 - 320, -320 - 50 - Math.random() * 100, src, s);
+        const tx = x - 50 + random.next() * 100;
+        const i = this.add(s.symbol, Mode.Rain, tx - 100 - 320, -320 - 50 - random.next() * 100, src, s);
         if (i < 0) return false;
-        this.vx[i] = 10 + Math.random() * 10;
-        this.vy[i] = 10 + Math.random() * 10;
-        this.life[i] = (20 + Math.random() * 20) * 24;
+        this.vx[i] = 10 + random.next() * 10;
+        this.vy[i] = 10 + random.next() * 10;
+        this.life[i] = (20 + random.next() * 20) * 24;
       }
       return true;
     }
@@ -379,10 +388,10 @@ export class Effects {
       if (s.kind === 'meteor') {
         // SpellMeteor : part de 300 px autour, très haut, et fonce vers le point visé
         const px = x + p.dx;
-        const sx = px - 300 + Math.random() * 600, sy = -320 - 200;
+        const sx = px - 300 + random.next() * 600, sy = -320 - 200;
         const i = this.add(s.symbol, Mode.Meteor, sx, sy, src, s);
         if (i < 0) return false;
-        const a = Math.atan2(0 - sy, px - sx), sp = 10 + Math.random() * 20;
+        const a = Math.atan2(0 - sy, px - sx), sp = 10 + random.next() * 20;
         this.vx[i] = Math.cos(a) * sp; this.vy[i] = Math.sin(a) * sp;
         this.frame[i] = -p.delay;
         continue;
@@ -467,7 +476,7 @@ export class Effects {
         const s = this.def[i] as SpellDef;
         const n = this.hitTest(i, 1, buf);
         if (n > 0) { this.applyHit(i, buf[0], s.hit); this.remove(i--); continue; }
-        if (this.y[i] > -20) this.life[i] = 50 + Math.random() * 50;
+        if (this.y[i] > -20) this.life[i] = 50 + random.next() * 50;
         continue;
       }
       if (mode === Mode.Meteor) {
@@ -566,7 +575,7 @@ export class Effects {
   /** Écrit les instances des effets : flaques (sous les unités) ou le reste (au-dessus). */
   draw(r: import('flash-toolkit/runtime/renderer').InstancedRenderer, alpha: number, decals = false) {
     for (let i = 0; i < this.count; i++) {
-      if (this.frame[i] < 0 || (this.mode[i] === Mode.Decal) !== decals) continue;
+      if (this.frame[i] < 0 || (this.mode[i] === Mode.Decal) !== decals || (this.gore[i] && !this.showBlood)) continue;
       const k = this.kinds[this.kind[i]];
       const data = k.data;
       const fpos = Math.min(data.frameCount.length - 1, Math.max(0, this.frame[i] + alpha * FF));

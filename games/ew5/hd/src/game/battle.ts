@@ -14,6 +14,7 @@ import type { GameData, PlayerBonus } from './gameData';
 import type { Save } from './save';
 import { armyAssets, requiredAssets, StageBattle } from './stage';
 import { DT } from './world';
+import { random } from './random';
 
 export interface AppContext {
   canvas: HTMLCanvasElement;
@@ -177,7 +178,7 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
   }
   function castSpell(x: number) {
     if (!spellSel || battle.mana < spellSel.cost) return;
-    if (battle.castSpell(spellSel.name, x)) battle.mana -= spellSel.cost;
+    battle.castSpell(spellSel.name, x, spellSel.cost);
     spellSel = null;
     refreshSelection();
   }
@@ -588,6 +589,19 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
       const steps = Math.round(seconds / DT);
       for (let s = 0; s < steps; s++) tick(last + DT * 1000);
       last = performance.now();
+    },
+    /**
+     * Déterminisme : rejoue la bataille en cours dans une copie (même graine, mêmes ordres,
+     * même nombre de pas) et compare les empreintes. true si elles sont identiques.
+     */
+    __replayCheck() {
+      const saved = random.state;
+      const twin = new StageBattle(data, atlas, setup.stage, setup.hero, setup.formation, (n) => setup.bonus?.[n], battle.seed);
+      twin.replay(battle.commands, battle.steps);
+      random.state = saved;
+      const a = battle.checksum(), b = twin.checksum();
+      console.info(`pas ${battle.steps}, ${battle.commands.length} ordres, graine ${battle.seed} : ${a === b ? 'identique' : `DIFFÉRENT (${a} ≠ ${b})`}`);
+      return a === b;
     },
   });
 

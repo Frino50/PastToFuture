@@ -55,6 +55,7 @@ Tous les écrans sont des composants Vue (`src/ui/`), avec les images HD : la ve
 - Déplacements entre deux attaques : une unité au corps à corps continue d'avancer vers sa cible pendant son délai d'attaque ; une unité à distance (tirs, magie) reste sur place tant qu'un ennemi est à sa portée (`World.step`, `src/game/world.ts`).
 - Brouillard de guerre, bandes de défilement et quantité de météo recalculés pour la largeur réelle (dans l'original, ils sont calés sur 700 px).
 - Décors étendus aux nouveaux bords si besoin.
+- Simulation déterministe : hasard à graine (`src/game/random.ts`) ; la graine et les ordres du joueur suffisent à rejouer une bataille à l'identique (`StageBattle.replay`). Les écarts des météores autour du point visé sont fixes (tirés une fois avec une graine fixe). Le sang est toujours simulé ; l'option « Blood and Gore » ne fait que le cacher.
 
 ### 3. Assets HD
 
@@ -102,6 +103,7 @@ Identiques à l'original : voir le [README de la version fidèle](../faithful/RE
 | `src/ui/navigation.ts`, `store.ts` | Enchaînement des écrans, et état partagé entre le jeu et les composants |
 | `src/ui/cover/`, `hero/`, `map/`, `formation/`, `menus/`, `battle/`, `cutscene/` | Un dossier par partie du jeu, avec ses écrans Vue |
 | `src/ui/common/` | Les briques d'interface dont tous les écrans sont faits (voir ci-dessous), base commune des écrans (`screen.css`), noms des images (`menuData.ts`), message qui s'efface (`menuState.ts`) |
+| `tools/` | Outils hors du jeu : `sim-check.ts`, vérification du déterminisme de la simulation (`pnpm --filter ew5-hd check:sim`) |
 | `public/assets/` | Assets définitifs, nommés en anglais et rangés par usage : voir le [README du jeu](../README.md#assets-de-la-version-hd-hdpublicassets) |
 
 ## Briques d'interface
@@ -128,6 +130,7 @@ Hors dessin, `useScene.ts` regroupe ce que les écrans recopiaient chacun : `use
 - `__launch(niveau)`, `__map()`, `__cover()`, `__formation()`, `__options()`, `__achievements()`, `__credits()`, `__area(zone)`, `__cutscene(nom)` (`prologue-1` à `3`, `ending-1` à `3`) : ouvrir un écran.
 - `__save` : la sauvegarde ; `__battle`, `__cam`, `__hud`, `__fog` : jeu et interface.
 - `__advance(secondes)` : fait avancer le jeu, même si l'onglet est en arrière-plan.
+- `__replayCheck()` : rejoue la bataille en cours depuis sa graine et ses ordres, et vérifie qu'on retombe sur le même état.
 - `F3` : statistiques de performance.
 
 ## Feuille de route
@@ -136,13 +139,16 @@ Ce qu'il reste à faire, et pourquoi. Le but à terme : un portage en Rust (plus
 
 ### Vers la version Rust
 
-| Tâche | Pourquoi |
-|---|---|
-| ~~**Un seul jeu de briques d'interface** (panneau d'acier, bouton, cadre, engrenage) partagé par tous les écrans~~ ✅ fait : voir [Briques d'interface](#briques-dinterface) | Avec une petite liste de briques réutilisées partout, il n'y a qu'elles à réécrire en Rust (ou dans une bibliothèque d'interface comme egui), au lieu de chaque écran |
-| **Un seul moteur de rendu** : les écrans (carte, menus, cinématiques, fin de bataille) dessinés par le moteur WebGL de la bataille | Deux façons de dessiner (DOM pour les écrans, WebGL pour la bataille) font deux choses à porter. Un seul moteur, c'est un seul `renderer` à traduire (wgpu en Rust), et le même rendu sur web et sur PC. Les écrans étant faits des [briques d'interface](#briques-dinterface), ce sont elles qu'il faut savoir dessiner |
-| **Sons uniquement en OGG** | Un seul format à lire, que les bibliothèques audio Rust (rodio, kira) et tous les navigateurs gèrent ; moins de fichiers à maintenir |
-| **Simulation de bataille déterministe** : mêmes entrées, même résultat, image par image | Indispensable pour le multijoueur (les deux joueurs n'échangent que leurs ordres, chacun calcule la même bataille) et pour comparer la version Rust à la version actuelle, partie par partie. Utile aussi pour les tests et les replays. Demande un pas de temps fixe (déjà là : `DT`), un hasard à graine et aucun calcul qui dépende de l'affichage |
-| **Portage Rust** | Une fois les étapes ci-dessus faites : simulation (`src/game/world.ts`, `effects.ts`, `stage.ts`), rendu, interface et sons, compilé en `.exe` et en WebAssembly pour le web |
+Le même code Rust, compilé en WebAssembly pour la version web et en `.exe` pour la version PC ; le dessin passe par `wgpu` (WebGL2 / WebGPU dans le navigateur, natif sur PC). On y va pas à pas : chaque étape laisse un jeu qui marche, et la partie la plus risquée (la simulation) est vérifiable par comparaison avec la version actuelle.
+
+| Étape | Tâche | Pourquoi |
+|---|---|---|
+| ✅ | ~~**Un seul jeu de briques d'interface**~~ : voir [Briques d'interface](#briques-dinterface) | Il n'y a qu'elles à réécrire en Rust, au lieu de chaque écran |
+| ✅ 1 | ~~**Simulation de bataille déterministe**~~ : hasard à graine (`src/game/random.ts`), journal des ordres du joueur et empreinte de l'état (`StageBattle.commands`, `replay`, `checksum`, `src/game/stage.ts`), sang toujours simulé (l'option ne fait que le cacher) ; vérifié par `pnpm --filter ew5-hd check:sim` et, en jeu, `__replayCheck()` | Mêmes graine et ordres → même bataille, pas à pas : base des replays et du multijoueur, et référence pour vérifier la simulation Rust |
+| 2 | **Simulation en Rust, compilée en WebAssembly** (`world.ts`, `effects.ts`, `stage.ts`), appelée par le jeu web actuel à la place du TypeScript | La partie la plus risquée, vérifiée en comparant les empreintes avec la version TypeScript pour les mêmes graines et ordres. Points d'attention : mêmes calculs en `f32` là où le TypeScript range dans des `Float32Array`, et fonctions mathématiques (`sin`, `cos`, `atan2`, `pow`) de la crate `libm` pour des résultats identiques au bit près |
+| 3 | **Rendu de la bataille en Rust avec `wgpu`**, à la place de `flash-toolkit/runtime/renderer.ts` | Même principe (quads instanciés, un appel de dessin, textures BC7 `.ktx2` que `wgpu` lit) ; un seul moteur de rendu sur web et sur PC |
+| 4 | **Sons uniquement en OGG**, lus par `kira` | Un seul format, lu par Rust sur PC comme dans le navigateur |
+| 5 | **Interface en Rust** : les briques d'interface dessinées par `wgpu` (ou `egui`), puis les écrans par-dessus | Dernière étape : plus de Vue ni de DOM, le même jeu en WebAssembly et en `.exe` |
 
 Déjà fait dans ce sens : textures en un seul format (BC7 `.ktx2`, plus d'AVIF pour les planches et décors), plus d'interprète Flash (tous les écrans en Vue, données reprises de l'original en JSON).
 
@@ -150,7 +156,7 @@ Déjà fait dans ce sens : textures en un seul format (BC7 `.ktx2`, plus d'AVIF 
 
 | Tâche | Pourquoi |
 |---|---|
-| **Version Tauri** | Avant Rust : le jeu web actuel dans un `.exe` léger (quelques Mo, il utilise le moteur web de Windows), sans rien à installer |
+| **Version Tauri** | En attendant la version Rust (Tauri est lui-même en Rust) : le jeu web actuel dans un `.exe` léger (quelques Mo, il utilise le moteur web de Windows), sans rien à installer |
 | **Import de la sauvegarde du navigateur** | La sauvegarde est dans le stockage du navigateur ; le `.exe` en a un autre, il faut pouvoir la reprendre |
 | **Préchargement des planches dès l'écran titre** | Les batailles démarrent sans attente, le temps que le joueur choisisse son héros |
 
