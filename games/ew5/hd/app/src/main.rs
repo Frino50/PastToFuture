@@ -1,8 +1,10 @@
 //! Epic War 5 HD sur PC : une bataille dans une fenêtre (wgpu + winit).
 //!
 //! `ew5 [--stage 1] [--hero heroknight] [--formation hobbit,dwarf] [--spells s_firstaid,b_wall]`
-//! `ew5 --capture image.png [--steps 600] [--size 1600x824]` : rend la bataille sans fenêtre
-//! après `steps` pas de simulation (armée envoyée à l'assaut) et écrit l'image (vérifications).
+//! (`--spells` : sorts du héros). Les résultats fermés, le programme s'arrête.
+//! `ew5 --capture image.png [--steps 600] [--size 1600x824] [--show menu|victory|defeat|banner]`
+//! : rend la bataille sans fenêtre après `steps` pas de simulation (armée envoyée à l'assaut),
+//! avec l'interface (menu ouvert, résultats, bannière de fin), et écrit l'image (vérifications).
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -22,6 +24,8 @@ struct Args {
     setup: GameSetup,
     capture: Option<String>,
     steps: usize,
+    /// écran de l'interface montré par la capture
+    show: Option<String>,
     size: (u32, u32),
     seed: u32,
 }
@@ -32,7 +36,7 @@ fn parse_args() -> Result<Args, String> {
             stage: 1,
             hero: "heroknight".into(),
             formation: vec!["hobbit".into(), "dwarf".into()],
-            spells: vec!["s_firstaid".into(), "s_shield".into(), "b_wall".into()],
+            spells: vec![("heroknight".into(), vec!["s_firstaid".into(), "s_shield".into(), "b_wall".into()])],
             bonus: vec![(
                 "heroknight".into(),
                 PlayerBonus {
@@ -43,6 +47,7 @@ fn parse_args() -> Result<Args, String> {
         },
         capture: None,
         steps: 600,
+        show: None,
         size: (1600, 824),
         seed: 1,
     };
@@ -54,6 +59,8 @@ fn parse_args() -> Result<Args, String> {
             "--stage" => a.setup.stage = v()?.parse().map_err(|e| format!("--stage : {e}"))?,
             "--hero" => {
                 a.setup.hero = v()?;
+                let spells = std::mem::take(&mut a.setup.spells).into_iter().flat_map(|(_, s)| s).collect();
+                a.setup.spells = vec![(a.setup.hero.clone(), spells)];
                 a.setup.bonus = vec![(
                     a.setup.hero.clone(),
                     PlayerBonus {
@@ -63,7 +70,8 @@ fn parse_args() -> Result<Args, String> {
                 )];
             }
             "--formation" => a.setup.formation = list(v()?),
-            "--spells" => a.setup.spells = list(v()?),
+            "--spells" => a.setup.spells = vec![(a.setup.hero.clone(), list(v()?))],
+            "--show" => a.show = Some(v()?),
             "--capture" => a.capture = Some(v()?),
             "--steps" => a.steps = v()?.parse().map_err(|e| format!("--steps : {e}"))?,
             "--seed" => a.seed = v()?.parse().map_err(|e| format!("--seed : {e}"))?,
@@ -102,6 +110,22 @@ fn capture(args: &Args, path: &str) -> Result<(), String> {
         scene.cam.x = f64::from(scene.battle.units().x[i]);
         scene.clamp_camera();
     }
+    match args.show.as_deref() {
+        Some("menu") => scene.paused = true,
+        Some("victory") => scene.show_result(true),
+        Some("defeat") => scene.show_result(false),
+        Some("banner") => {
+            // bannière de victoire, 2,5 s après la fin
+            scene.battle.result = Some(ew5_sim::Outcome::Win);
+            scene.update(0.0);
+            for _ in 0..25 {
+                scene.update(0.1);
+            }
+        }
+        _ => {}
+    }
+    // héros choisi : ses sorts s'affichent dans la barre
+    scene.selected = vec![-1];
     let view = off.view();
     scene.render(&mut off.renderer, &view, f64::from(w), f64::from(h), 1.0);
     write_png(path, w, h, &off.read()?)?;
@@ -216,6 +240,9 @@ impl ApplicationHandler for App {
             WindowEvent::Resized(s) => self.resize(s.width, s.height),
             WindowEvent::RedrawRequested => {
                 self.redraw();
+                if self.scene.finished {
+                    el.exit();
+                }
                 if let Some(g) = &self.gfx {
                     g.window.request_redraw();
                 }
@@ -240,12 +267,17 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => {
-                let x = self.scene.mouse.map_or(0.0, |m| m.0);
+                let (x, y) = self.scene.mouse.unwrap_or((0.0, 0.0));
                 match state {
-                    ElementState::Pressed => self.scene.pointer_down(x),
+                    ElementState::Pressed => self.scene.pointer_down(x, y),
                     ElementState::Released => self.scene.pointer_up(x),
                 }
             }
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Right,
+                ..
+            } => self.scene.pointer_secondary(),
             _ => {}
         }
     }

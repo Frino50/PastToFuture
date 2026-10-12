@@ -272,6 +272,50 @@ impl UiText {
         self.draw_run(out, st.face, st.size, &placed, x, y, k, 0.0, st.color)
     }
 
+    /// Dessine le texte transformé par la matrice Flash `m` (a, b, c, d, tx, ty) : ligne de base
+    /// en (x, y) dans le repère du texte. Les lettres sont dessinées à leur taille à l'écran.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_matrix(&mut self, out: &mut Vec<Instance>, st: &TextStyle, text: &str, x: f64, y: f64, m: [f64; 6], k: f64) {
+        if !self.area.attached() {
+            return;
+        }
+        let [a, b, c, d, tx, ty] = m;
+        let ks = k * (a * d - b * c).abs().sqrt();
+        if ks <= 0.0 {
+            return;
+        }
+        let placed = self.shape(st, text);
+        let px_size = ((st.size * ks) * 4.0).round() as u32;
+        let mut pen = 0.0;
+        for g in placed.iter() {
+            if let Some(s) = self.slot((st.face, g.id, px_size, 0)) {
+                let Some(p) = self
+                    .area
+                    .region(f64::from(s.x), f64::from(s.y), f64::from(s.w), f64::from(s.h), st.color, 0)
+                else {
+                    continue;
+                };
+                let (gx, gy) = (x + pen + g.dx + f64::from(s.left) / ks, y + g.dy + f64::from(s.top) / ks);
+                let (gw, gh) = (f64::from(s.w) / ks, f64::from(s.h) / ks);
+                out.push(Instance {
+                    m: [
+                        (a * gw) as f32,
+                        (b * gw) as f32,
+                        (c * gh) as f32,
+                        (d * gh) as f32,
+                        (a * gx + c * gy + tx) as f32,
+                        (b * gx + d * gy + ty) as f32,
+                    ],
+                    uv0: p[0],
+                    uv1: p[1],
+                    mul: p[2],
+                    add: p[3],
+                });
+            }
+            pen += g.advance;
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn draw_run(
         &mut self,

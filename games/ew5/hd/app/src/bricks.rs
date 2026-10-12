@@ -141,6 +141,10 @@ pub fn ink(st: TextStyle) -> TextStyle {
         .shadow(-1.0, 1.0, 0.0, c)
 }
 
+/// Caractères dessinés en triangles (voir `Ui::label`).
+const ARROWS: [char; 2] = ['◀', '▶'];
+const ARROW_ADVANCE: f64 = 0.95;
+
 /// Engrenage : côté de l'image (px), taille d'affichage pour laquelle l'ombre est calculée.
 const GEAR_PX: u32 = 420;
 const GEAR_NOMINAL: f32 = 150.0;
@@ -191,6 +195,15 @@ pub fn brick_requests() -> Vec<UiRequest> {
     v.push(UiRequest::svg("frames/corner-bracket.svg", 88, 88).named("corner"));
     v.push(UiRequest::new("backgrounds/wood.avif").named("wood"));
     v.push(UiRequest::inline("lock", LOCK_SVG.to_string(), 68, 68));
+    // flèches ◀ ▶ des boutons de marche (absentes des polices du jeu : le navigateur les prend
+    // dans une police de secours)
+    let tri = |pts: &str| {
+        format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><path d="{pts}" fill="#fff"/></svg>"##
+        )
+    };
+    v.push(UiRequest::inline("arrow-left", tri("M10 0 L10 10 L0 5Z"), 48, 48));
+    v.push(UiRequest::inline("arrow-right", tri("M0 0 L0 10 L10 5Z"), 48, 48));
     for band in [Band::Crown, Band::Studs, Band::Plate] {
         for look in [GearLook::Normal, GearLook::Selected, GearLook::Off] {
             v.push(UiRequest::inline(&band_name(band, look), band_svg(band, look), BAND_PX, BAND_PX));
@@ -295,7 +308,11 @@ impl UiLoad {
     pub async fn new(assets: &Assets, extra: Vec<UiRequest>, page: u32) -> Result<Self, String> {
         let text = UiText::load(assets).await?;
         let mut requests = brick_requests();
-        requests.extend(extra);
+        for r in extra {
+            if requests.iter().all(|q| q.name != r.name) {
+                requests.push(r);
+            }
+        }
         let sheets = load_ui_images(assets, &requests, page).await?;
         Ok(Self {
             text,
@@ -389,18 +406,33 @@ impl Ui {
         }
     }
 
+    /// Rend plus transparent tout ce qui a été dessiné depuis `start` (`ui.out.len()` noté avant) :
+    /// opacité CSS d'un groupe.
+    pub fn fade_since(&mut self, start: usize, f: f64) {
+        for p in &mut self.out[start..] {
+            let a = f64::from(p.mul >> 24) * f;
+            p.mul = (p.mul & 0x00ff_ffff) | ((a.round().clamp(0.0, 255.0) as u32) << 24);
+        }
+    }
+
+    /// Survol d'un médaillon (filter: brightness(1.15)) : voile clair sur le disque.
+    pub fn lighten_disc(&mut self, cx: f64, cy: f64, r: f64) {
+        disc(&mut self.out, cx, cy, r, [1.0, 1.0, 1.0, 0.1]);
+    }
+
     pub fn image(&self, name: &str) -> Option<&UiImage> {
         self.images.get(name)
     }
 
-    fn hovered(&self, [x, y, w, h]: Rect) -> bool {
+    /// Le pointeur est-il sur le rectangle ?
+    pub fn hovered(&self, [x, y, w, h]: Rect) -> bool {
         self.input
             .mouse
             .is_some_and(|(mx, my)| mx >= x && mx < x + w && my >= y && my < y + h)
     }
 
     /// Clic : bouton relâché sur le rectangle, après y avoir été enfoncé.
-    fn clicked(&self, r: Rect) -> bool {
+    pub fn clicked(&self, r: Rect) -> bool {
         let inside = |p: Option<(f64, f64)>| p.is_some_and(|(mx, my)| mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]);
         self.input.released && inside(self.input.mouse) && inside(self.press)
     }
@@ -411,14 +443,41 @@ impl Ui {
         }
     }
 
-    /// Texte sur une ligne, ligne de base en y ; renvoie sa largeur.
+    /// Texte sur une ligne, ligne de base en y ; renvoie sa largeur. Les flèches ◀ ▶ sont
+    /// dessinées en triangles.
     pub fn label(&mut self, st: &TextStyle, s: &str, x: f64, y: f64) -> f64 {
-        self.text.draw(&mut self.out, st, s, x, y, self.k)
+        if !s.contains(ARROWS) {
+            return self.text.draw(&mut self.out, st, s, x, y, self.k);
+        }
+        let mut pen = x;
+        for part in s.split_inclusive(ARROWS) {
+            let (word, arrow) = match part.char_indices().last() {
+                Some((at, c)) if ARROWS.contains(&c) => (&part[..at], Some(c)),
+                _ => (part, None),
+            };
+            pen += self.text.draw(&mut self.out, st, word, pen, y, self.k);
+            if let Some(c) = arrow {
+                // ◀ ▶ de la police de secours : avance de 0,95 em, triangle de 0,8 em
+                let (adv, side) = (ARROW_ADVANCE * st.size, 0.8 * st.size);
+                let name = if c == '◀' { "arrow-left" } else { "arrow-right" };
+                let r = [pen + (adv - side) / 2.0, y - 0.75 * st.size, side, side];
+                self.draw(name, r, st.color, 0);
+                pen += adv;
+            }
+        }
+        pen - x
+    }
+
+    /// Largeur d'un texte (flèches ◀ ▶ comprises).
+    pub fn measure(&self, st: &TextStyle, s: &str) -> f64 {
+        let arrows = s.chars().filter(|c| ARROWS.contains(c)).count() as f64;
+        let rest: String = s.chars().filter(|c| !ARROWS.contains(c)).collect();
+        self.text.measure(st, &rest) + arrows * ARROW_ADVANCE * st.size
     }
 
     /// Texte centré dans le rectangle (ligne normale centrée en hauteur).
     pub fn label_centered(&mut self, st: &TextStyle, s: &str, r: Rect) {
-        let w = self.text.measure(st, s);
+        let w = self.measure(st, s);
         let (lh, base) = self.text.line_box(st.face, st.size, None);
         let y = r[1] + (r[3] - lh) / 2.0 + base;
         self.label(st, s, r[0] + (r[2] - w) / 2.0, y);
@@ -433,6 +492,13 @@ impl Ui {
     fn rings(&mut self, r: Rect, rings: &[(f64, Color)]) {
         for &(d, c) in rings.iter().rev() {
             fill(&mut self.out, self.k, grow(r, d), c);
+        }
+    }
+
+    /// Cadres de box-shadow d'une couleur `0xrrggbb` chacun (voir `rings`).
+    pub fn board_rings(&mut self, r: Rect, rings: &[(f64, u32)]) {
+        for &(d, c) in rings.iter().rev() {
+            fill(&mut self.out, self.k, grow(r, d), rgb(c));
         }
     }
 
@@ -758,6 +824,17 @@ impl Ui {
     }
 
     // --- Heading ----------------------------------------------------------------------------
+
+    /// Hauteur d'un en-tête (Heading), sans le dessiner.
+    pub fn heading_height(&self, hd: &Heading) -> f64 {
+        let kicker = if hd.kicker.is_empty() {
+            0.0
+        } else {
+            self.text.line_box(Face::Title, hd.kicker_size, None).0
+        };
+        let rule = if hd.rule.is_some() { hd.rule_gap + 4.0 } else { 0.0 };
+        kicker + hd.title_gap + (hd.size * 1.15).floor() + rule
+    }
 
     /// En-tête d'un panneau (Heading) en (x, y), sur la largeur w ; renvoie sa hauteur.
     pub fn heading(&mut self, x: f64, y: f64, w: f64, hd: &Heading) -> f64 {

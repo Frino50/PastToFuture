@@ -488,6 +488,16 @@ impl Renderer {
 
     /// Efface la cible, puis dessine toutes les pièces de `data` en un seul appel.
     pub fn draw(&mut self, target: &wgpu::TextureView, view: View, clear: [f64; 3]) {
+        self.draw_with(target, view, Some(clear));
+    }
+
+    /// Dessine les pièces de `data` par-dessus ce que la cible contient déjà (l'interface sur
+    /// la bataille), avec leur propre vue.
+    pub fn draw_over(&mut self, target: &wgpu::TextureView, view: View) {
+        self.draw_with(target, view, None);
+    }
+
+    fn draw_with(&mut self, target: &wgpu::TextureView, view: View, clear: Option<[f64; 3]>) {
         if self.data.len() > self.capacity {
             while self.capacity < self.data.len() {
                 self.capacity *= 2;
@@ -514,12 +524,15 @@ impl Renderer {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: clear[0],
-                            g: clear[1],
-                            b: clear[2],
-                            a: 1.0,
-                        }),
+                        load: match clear {
+                            Some(c) => wgpu::LoadOp::Clear(wgpu::Color {
+                                r: c[0],
+                                g: c[1],
+                                b: c[2],
+                                a: 1.0,
+                            }),
+                            None => wgpu::LoadOp::Load,
+                        },
                         store: wgpu::StoreOp::Store,
                     },
                 })],

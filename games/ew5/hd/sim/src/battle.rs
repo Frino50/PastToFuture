@@ -798,6 +798,17 @@ impl Battle {
     pub fn kills(&self) -> [u32; 2] {
         self.kills
     }
+    /// Vie du héros, de 0 à 1 (heroHp).
+    pub fn hero_hp(&self) -> f64 {
+        match usize::try_from(self.hero) {
+            Ok(i) => f64::from(self.u.hp[i]) / f64::from(self.u.max_hp[i]),
+            Err(_) => 0.0,
+        }
+    }
+    /// Temps (s) avant le prochain renfort du groupe n.
+    pub fn slot_timer(&self, n: usize) -> f64 {
+        self.slot_timer[n]
+    }
     /// Index du héros (-1 avant le départ).
     pub fn hero(&self) -> i32 {
         self.hero

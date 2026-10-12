@@ -1,6 +1,7 @@
-//! La bataille à l'écran : portage de la boucle et de la caméra de `src/game/battle.ts`.
-//! Chargement du niveau, pas de simulation fixes (DT) à la vitesse choisie, caméra (460 unités
-//! de haut au-dessus de la barre, défilement horizontal borné au terrain), ordres du joueur.
+//! La bataille à l'écran : portage de la boucle, de la caméra et de l'interface de
+//! `src/game/battle.ts`. Chargement du niveau, pas de simulation fixes (DT) à la vitesse
+//! choisie, caméra (460 unités de haut au-dessus de la barre, défilement horizontal borné au
+//! terrain), ordres du joueur, barre de bataille, menu, fin de bataille et résultats.
 
 use ew5_sim::battle::{Event, DT};
 use ew5_sim::data::{prepare_battle, required_assets, BattleParty, GameData, PlayerBonus, StageData};
@@ -8,15 +9,17 @@ use ew5_sim::{Battle, Outcome};
 
 use crate::assets::Assets;
 use crate::atlas::{load_unit_atlas, Sheet, UnitAtlas};
+use crate::banner::{Banner, Banners};
+use crate::bricks::{Input, Ui, UiLoad};
 use crate::draw::{Background, WorldArt};
 use crate::fx::{fog_image, Fog, Weather};
 use crate::gpu::{Renderer, View};
+use crate::hud::{battle_bar, battle_menu, result_dialog, HudAction, HudData, HudSlot, HudSpell, HudState, ResultInfo};
 use crate::text::{glyph_sheet, load_font, DamageTexts, DAMAGE_FONT};
 
 /// Pages des planches HD (unités ×2, décors ×2).
 pub const TEXTURE_PAGE: u32 = 4096;
-/// Hauteur de la barre de bataille, en px de la scène 1920 × 824.
-pub const BAR_H: f64 = 150.0;
+pub use crate::hud::BAR_H;
 /// Hauteur de monde visible au-dessus de la barre (l'écran Flash en montrait 380).
 const VIEW_H: f64 = 460.0;
 const MIN_ZOOM: f64 = 0.3;
@@ -25,21 +28,30 @@ pub const MARCH_X: f64 = 3500.0;
 pub const RETREAT_X: f64 = 100.0;
 /// Sélection : -1 = héros, 0..5 = groupes.
 pub const HERO: i32 = -1;
+/// Délai entre la fin de la bataille et les résultats : 24 × 5 images Flash.
+const RESULT_DELAY: f64 = 24.0 * 5.0 / 22.0;
 
 /// Échelle de la scène 1920 × 824 dans une fenêtre w × h.
 pub fn scene_scale(w: f64, h: f64) -> f64 {
     (w / 1920.0).min(h / 824.0)
 }
 
-/// Ce que le joueur emmène : héros, formation, sorts débloqués, compétences et objets.
+/// Ce que le joueur emmène : héros, formation, sorts appris de chacun, compétences et objets.
 #[derive(Clone, Debug, Default)]
 pub struct GameSetup {
     pub stage: i64,
     pub hero: String,
     pub formation: Vec<String>,
-    /// sorts du héros et des unités (tous ensemble : ce qui doit être chargé)
-    pub spells: Vec<String>,
+    /// sorts appris, par unité (héros et formation)
+    pub spells: Vec<(String, Vec<String>)>,
     pub bonus: Vec<(String, PlayerBonus)>,
+}
+
+impl GameSetup {
+    /// Tous les sorts (ce qui doit être chargé).
+    pub fn all_spells(&self) -> Vec<String> {
+        self.spells.iter().flat_map(|(_, v)| v.iter().cloned()).collect()
+    }
 }
 
 pub struct Camera {
@@ -57,11 +69,16 @@ pub struct BattleScene {
     texts: DamageTexts,
     pub fog: Fog,
     weather: Weather,
+    pub ui: Ui,
+    hud: HudData,
+    banners: Banners,
+    banner: Option<Banner>,
     pub cam: Camera,
     /// taille de la fenêtre en px (logiques)
     pub win: (f64, f64),
     acc: f64,
     pub speed: f64,
+    /// menu de bataille ouvert : la bataille est en pause
     pub paused: bool,
     pub selected: Vec<i32>,
     pub spell: Option<(String, f64)>,
@@ -70,30 +87,80 @@ pub struct BattleScene {
     pub time: f64,
     /// pointeur (px logiques), s'il est dans la fenêtre
     pub mouse: Option<(f64, f64)>,
+    /// bouton gauche enfoncé ; enfoncé / relâché depuis la dernière image (pour l'interface)
+    down: bool,
+    pressed: bool,
+    released: bool,
     /// glisser pour faire défiler : dernier x et distance parcourue
     drag: Option<(f64, f64)>,
+    /// fin de bataille : temps avant les résultats
+    ending: Option<f64>,
+    pub result: Option<ResultInfo>,
+    /// résultats fermés : la bataille est finie
+    pub finished: bool,
+    reward: (i64, String, i64, String),
+    /// temps écoulé depuis la dernière image (animations de l'interface)
+    frame_dt: f64,
 }
 
 impl BattleScene {
     pub async fn load(assets: &Assets, data: &GameData, setup: &GameSetup, seed: u32) -> Result<Self, String> {
-        let (symbols, bg) = required_assets(data, setup.stage, &setup.hero, &setup.formation, &setup.spells)?;
+        let spells = setup.all_spells();
+        let (symbols, bg) = required_assets(data, setup.stage, &setup.hero, &setup.formation, &spells)?;
         let font = load_font(&assets.read(DAMAGE_FONT).await?)?;
         let (sheet, glyphs) = glyph_sheet(&font);
-        let atlas = load_unit_atlas(
-            assets,
-            &symbols,
-            Some(&bg),
-            vec![Sheet::Rgba(sheet), Sheet::Rgba(fog_image())],
-            TEXTURE_PAGE,
-        )
-        .await?;
+        // ce que la barre affiche, connu avant le chargement des planches
         let bonus = |n: &str| setup.bonus.iter().find(|(k, _)| k == n).map(|(_, b)| b.clone());
+        let unit_row = |name: &str| data.units.iter().find(|u| u.name_id == name);
+        let stage = ew5_sim::data::stage_data(data, setup.stage)?.clone();
+        let mut hud = HudData {
+            hero_id: unit_row(&setup.hero).map_or(0, |u| u.id),
+            hero_type: setup.hero.clone(),
+            ..Default::default()
+        };
+        for (unit, names) in &setup.spells {
+            let list = names
+                .iter()
+                .take(4)
+                .filter_map(|n| data.abilities.iter().find(|a| &a.name_id == n))
+                .map(|a| HudSpell {
+                    name: a.name_id.clone(),
+                    ability_id: a.id,
+                    title: a.name_str.clone(),
+                    cost: a.spell_manacost.unwrap_or(0.0),
+                })
+                .collect();
+            hud.spells.push((unit.clone(), list));
+        }
+        for unit in &setup.formation {
+            if let Some(u) = unit_row(unit) {
+                hud.slots.push(HudSlot {
+                    unit_id: u.id,
+                    name: u.name_str.clone(),
+                    pop: u.pop,
+                    type_id: unit.clone(),
+                });
+            }
+        }
+        let banners = Banners::load(assets).await?;
+        let mut requests = hud.requests(data, stage.unit_reward.as_deref(), stage.item_reward.as_deref());
+        requests.extend(banners.requests());
+        let mut ui_load = UiLoad::new(assets, requests, TEXTURE_PAGE).await?;
+        let mut extras = vec![Sheet::Rgba(sheet), Sheet::Rgba(fog_image())];
+        extras.extend(ui_load.take_sheets());
+        let atlas = load_unit_atlas(assets, &symbols, Some(&bg), extras, TEXTURE_PAGE).await?;
+        let ui = ui_load.finish(&atlas.extras, 2, atlas.rgba_page);
         let party = BattleParty {
             hero: &setup.hero,
             formation: &setup.formation,
             bonus: &bonus,
         };
         let prepared = prepare_battle(data, setup.stage, &party, atlas.fps, &|s| atlas.units.get(s).map(crate::anim_info))?;
+        // groupes : ceux que la bataille a vraiment (même ordre que la formation)
+        hud.slots.truncate(prepared.setup.slots.len());
+        for (slot, s) in hud.slots.iter_mut().zip(&prepared.setup.slots) {
+            slot.pop = s.pop;
+        }
         let kinds = prepared.types.iter().map(|t| (t.symbol.clone(), t.structure)).collect();
         let battle = Battle::new(prepared.setup, seed);
         let art = WorldArt::new(&atlas, kinds, &battle);
@@ -101,6 +168,18 @@ impl BattleScene {
         let texts = DamageTexts::new(&glyphs, &atlas.extras[0], seed);
         let fog = Fog::new(&atlas.extras[1], atlas.rgba_page, prepared.stage.id);
         let weather = Weather::new(prepared.stage.background_variant.unwrap_or(0.0), seed);
+        // récompenses du niveau (la sauvegarde dira plus tard si l'unité était déjà débloquée)
+        let unit = stage.unit_reward.as_deref().and_then(unit_row);
+        let item = stage
+            .item_reward
+            .as_deref()
+            .and_then(|n| data.items.iter().find(|i| i.name_id == n));
+        let reward = (
+            unit.map_or(0, |u| u.id),
+            unit.map_or(String::new(), |u| u.name_str.clone()),
+            item.map_or(0, |i| i.id),
+            item.map_or(String::new(), |i| i.name_str.clone()),
+        );
         Ok(Self {
             atlas,
             battle,
@@ -110,6 +189,10 @@ impl BattleScene {
             texts,
             fog,
             weather,
+            ui,
+            hud,
+            banners,
+            banner: None,
             cam: Camera { x: 0.0, y: 0.0, zoom: 1.0 },
             win: (1280.0, 640.0),
             acc: 0.0,
@@ -121,7 +204,15 @@ impl BattleScene {
             scroll_accel: 1.0,
             time: 0.0,
             mouse: None,
+            down: false,
+            pressed: false,
+            released: false,
             drag: None,
+            ending: None,
+            result: None,
+            finished: false,
+            reward,
+            frame_dt: 0.0,
         })
     }
 
@@ -131,8 +222,17 @@ impl BattleScene {
         r.set_sheets(a.page, a.layers, a.compressed_layers, a.rgba_page, &a.sheets);
     }
 
+    fn scale(&self) -> f64 {
+        scene_scale(self.win.0, self.win.1)
+    }
+
     fn bar_h(&self) -> f64 {
-        BAR_H * scene_scale(self.win.0, self.win.1)
+        BAR_H * self.scale()
+    }
+
+    /// Le pointeur est-il sur la barre (ou une fenêtre ouverte) : la bataille ne reçoit pas le clic.
+    fn over_ui(&self, y: f64) -> bool {
+        self.paused || self.result.is_some() || y >= self.win.1 - self.bar_h()
     }
 
     /// Cadrage à la taille de la fenêtre (fitCamera) : hauteur fixe, début du terrain à gauche.
@@ -164,9 +264,11 @@ impl BattleScene {
         (sx - self.win.0 / 2.0) / self.cam.zoom + self.cam.x
     }
 
-    /// Fait avancer la bataille de `elapsed` secondes (borné) : défilement, puis pas fixes.
+    /// Fait avancer la bataille de `elapsed` secondes (borné) : défilement, puis pas fixes, fin
+    /// de bataille.
     pub fn update(&mut self, elapsed: f64) {
         let elapsed = elapsed.clamp(0.0, 0.25);
+        self.frame_dt += elapsed;
         self.time += elapsed;
         let right = self.keys.iter().any(|k| k == "ArrowRight" || k == "KeyD");
         let left = self.keys.iter().any(|k| k == "ArrowLeft" || k == "KeyA" || k == "KeyQ");
@@ -179,13 +281,26 @@ impl BattleScene {
         } else {
             self.scroll_accel = 1.0;
         }
-        if !self.paused {
-            self.acc += elapsed * self.speed;
-            let mut guard = 0;
-            while self.acc >= DT && guard < 40 {
-                self.tick();
-                self.acc -= DT;
-                guard += 1;
+        if self.paused || self.result.is_some() {
+            return;
+        }
+        self.acc += elapsed * self.speed;
+        let mut guard = 0;
+        while self.acc >= DT && guard < 40 {
+            self.tick();
+            self.acc -= DT;
+            guard += 1;
+        }
+        if let Some(b) = &mut self.banner {
+            b.update(elapsed);
+        }
+        if self.battle.result.is_some() && self.ending.is_none() {
+            self.begin_ending();
+        }
+        if let Some(t) = &mut self.ending {
+            *t -= elapsed;
+            if *t <= 0.0 && self.result.is_none() {
+                self.show_result(self.battle.result == Some(Outcome::Win));
             }
         }
     }
@@ -210,6 +325,39 @@ impl BattleScene {
         self.weather.step(self.cam.x - hw, self.cam.x + hw);
     }
 
+    /// Fin de la bataille : sélection vidée, bannière, résultats un peu plus tard.
+    fn begin_ending(&mut self) {
+        self.selected.clear();
+        self.spell = None;
+        self.banner = Some(self.banners.start(self.battle.result == Some(Outcome::Win)));
+        self.ending = Some(RESULT_DELAY);
+    }
+
+    /// Résultats (BattleResult) : expérience du niveau et des ennemis vaincus, récompenses.
+    pub fn show_result(&mut self, win: bool) {
+        self.banner = None;
+        self.ending = Some(0.0);
+        let kills = f64::from(self.battle.kills()[0]);
+        let mut bonus = (kills * 0.3).floor();
+        if !win {
+            bonus = (bonus * 0.5).floor();
+        }
+        let (unit_id, unit_name, item_id, item_name) = if win {
+            self.reward.clone()
+        } else {
+            (0, String::new(), 0, String::new())
+        };
+        self.result = Some(ResultInfo {
+            win,
+            exp: if win { self.stage.exp_reward.unwrap_or(0.0) } else { 0.0 },
+            bonus,
+            unit_id,
+            unit_name,
+            item_id,
+            item_name,
+        });
+    }
+
     /// Fraction du pas en cours (interpolation du dessin).
     pub fn alpha(&self) -> f64 {
         if self.paused {
@@ -219,7 +367,39 @@ impl BattleScene {
         }
     }
 
-    /// Dessine la bataille dans `target` (w × h pixels réels, `dpr` pixels par px logique).
+    /// Ce que la barre affiche à cette image.
+    fn hud_state(&self) -> HudState {
+        let b = &self.battle;
+        let counts = b
+            .setup()
+            .slots
+            .iter()
+            .enumerate()
+            .map(|(n, s)| {
+                let count = b.group_count(s.group);
+                let delay = s.spawn_delay * 24.0 / 22.0;
+                let spawn = if f64::from(count) >= s.pop {
+                    1.0
+                } else {
+                    (1.0 - b.slot_timer(n) / delay).clamp(0.0, 1.0)
+                };
+                (count, spawn)
+            })
+            .collect();
+        HudState {
+            hero_hp: b.hero_hp(),
+            danger: b.result.is_none() && b.hero_hp() < 0.4,
+            selected: self.selected.clone(),
+            spell: self.spell.as_ref().map(|s| s.0.clone()),
+            counts,
+            mana: b.mana,
+            mana_max: b.setup().mana_max,
+            speed: self.speed as u8,
+        }
+    }
+
+    /// Dessine la bataille puis l'interface dans `target` (w × h pixels réels, `dpr` pixels par
+    /// px logique).
     pub fn render(&mut self, r: &mut Renderer, target: &wgpu::TextureView, w: f64, h: f64, dpr: f64) {
         let k = self.cam.zoom * dpr;
         let view = View {
@@ -252,13 +432,93 @@ impl BattleScene {
         self.weather.draw(&mut out, &self.atlas.units, alpha); // contFILTER, au-dessus du brouillard
         r.data = out;
         r.draw(target, view, [0.2, 0.3, 0.28]);
+        self.render_ui(r, target, w, h, dpr);
+    }
+
+    /// L'interface, par-dessus la bataille ; applique ce que le joueur y a demandé.
+    fn render_ui(&mut self, r: &mut Renderer, target: &wgpu::TextureView, w: f64, h: f64, dpr: f64) {
+        let s = self.scale();
+        let input = Input {
+            mouse: self.mouse.map(|(x, y)| (x / s, y / s)),
+            down: self.down,
+            pressed: self.pressed,
+            released: self.released,
+        };
+        (self.pressed, self.released) = (false, false);
+        let dt = std::mem::take(&mut self.frame_dt);
+        self.ui.begin(w, h, dpr, input, dt);
+        let state = self.hud_state();
+        let mut actions = battle_bar(&mut self.ui, &self.hud, &state);
+        if let Some(b) = &self.banner {
+            b.draw(&mut self.ui);
+        }
+        if self.paused {
+            actions.extend(battle_menu(&mut self.ui, self.speed as u8));
+        }
+        if let Some(res) = &self.result {
+            // la barre ne répond plus pendant les résultats
+            actions = result_dialog(&mut self.ui, res);
+        }
+        let view = self.ui.end(r);
+        r.draw_over(target, view);
+        for a in actions {
+            self.act(a);
+        }
+    }
+
+    /// Applique une demande de l'interface.
+    pub fn act(&mut self, a: HudAction) {
+        let ending = self.ending.is_some();
+        match a {
+            HudAction::Toggle(sel) if !ending && !self.paused => {
+                self.spell = None;
+                if let Some(i) = self.selected.iter().position(|&s| s == sel) {
+                    self.selected.remove(i);
+                } else {
+                    self.selected.push(sel);
+                }
+            }
+            HudAction::Spell(n) if !ending && !self.paused => {
+                let Some(sp) = self.hud.shown_spells(&self.selected).get(n).cloned() else {
+                    return;
+                };
+                if self.battle.mana < sp.cost {
+                    return;
+                }
+                self.spell = if self.spell.as_ref().is_some_and(|s| s.0 == sp.name) {
+                    None
+                } else {
+                    Some((sp.name, sp.cost))
+                };
+            }
+            HudAction::AllForward | HudAction::AllRetreat if !ending && !self.paused => {
+                let x = if a == HudAction::AllForward { MARCH_X } else { RETREAT_X };
+                for s in self.all() {
+                    self.battle.set_flag(s, x);
+                }
+            }
+            HudAction::SelForward | HudAction::SelRetreat if !ending && !self.paused => {
+                let x = if a == HudAction::SelForward { MARCH_X } else { RETREAT_X };
+                for s in std::mem::take(&mut self.selected) {
+                    self.battle.set_flag(s, x);
+                }
+                self.spell = None;
+            }
+            HudAction::Menu if !ending => self.paused = true,
+            HudAction::Resume => self.paused = false,
+            HudAction::Speed(n) => self.speed = f64::from(n),
+            HudAction::GiveUp => {
+                self.paused = false;
+                self.show_result(false);
+            }
+            HudAction::CloseResult => self.finished = true,
+            _ => {}
+        }
     }
 
     /// Groupes que le joueur commande avec « tout le monde » : le héros et ses groupes.
     pub fn all(&self) -> Vec<i32> {
-        std::iter::once(HERO)
-            .chain((0..self.battle.setup().slots.len() as i32).collect::<Vec<_>>())
-            .collect()
+        std::iter::once(HERO).chain(0..self.battle.setup().slots.len() as i32).collect()
     }
 
     /// Ordre aux unités choisies, ou sort, au point x du monde (clicEXECUTE : rien dans le
@@ -278,11 +538,21 @@ impl BattleScene {
         }
     }
 
-    pub fn pointer_down(&mut self, x: f64) {
-        self.drag = Some((x, 0.0));
+    /// Bouton gauche enfoncé en (x, y) px logiques.
+    pub fn pointer_down(&mut self, x: f64, y: f64) {
+        (self.down, self.pressed) = (true, true);
+        if !self.over_ui(y) {
+            self.drag = Some((x, 0.0));
+        }
     }
 
-    /// Le pointeur bouge ; bouton enfoncé, la vue suit.
+    /// Bouton droit : annule la sélection et le sort.
+    pub fn pointer_secondary(&mut self) {
+        self.selected.clear();
+        self.spell = None;
+    }
+
+    /// Le pointeur bouge ; bouton enfoncé sur la bataille, la vue suit.
     pub fn pointer_move(&mut self, x: f64, y: f64) {
         self.mouse = Some((x, y));
         if let Some((last, moved)) = self.drag {
@@ -293,10 +563,11 @@ impl BattleScene {
         }
     }
 
-    /// Bouton relâché : un clic (sans glisser) donne l'ordre ou lance le sort.
+    /// Bouton relâché : un clic (sans glisser) sur la bataille donne l'ordre ou lance le sort.
     pub fn pointer_up(&mut self, x: f64) {
+        (self.down, self.released) = (false, true);
         if let Some((_, moved)) = self.drag.take() {
-            if moved < 6.0 && !self.paused && self.battle.result.is_none() {
+            if moved < 6.0 && !self.paused && self.ending.is_none() {
                 self.click(self.screen_to_world_x(x));
             }
         }
@@ -305,12 +576,30 @@ impl BattleScene {
     /// Raccourcis de l'original (BattleSystem.update), inactifs pendant une pause :
     /// 1 héros, 2 à 7 groupes 1 à 6 · C tous les groupes, V avec le héros · X / Z tout le monde
     /// avance / recule · N / B la sélection avance / recule · Espace : ordre ou sort au repère ·
-    /// Échap : annule la sélection · M : vitesse suivante · S : le héros recule.
+    /// Échap : annule la sélection · P : menu · M : vitesse suivante · S : le héros recule.
+    /// Menu ouvert : Échap ou P reprennent, M change la vitesse. Résultats : Entrée ou Échap.
     pub fn key_down(&mut self, code: &str, repeat: bool) {
         if !self.keys.iter().any(|k| k == code) {
             self.keys.push(code.to_string());
         }
-        if self.paused || self.battle.result.is_some() || repeat {
+        if repeat {
+            return;
+        }
+        if self.result.is_some() {
+            if matches!(code, "Enter" | "NumpadEnter" | "Escape") {
+                self.act(HudAction::CloseResult);
+            }
+            return;
+        }
+        if self.paused {
+            match code {
+                "Escape" | "KeyP" => self.act(HudAction::Resume),
+                "KeyM" => self.speed = self.speed % 3.0 + 1.0,
+                _ => {}
+            }
+            return;
+        }
+        if self.ending.is_some() {
             return;
         }
         let digit = code
@@ -318,8 +607,11 @@ impl BattleScene {
             .or_else(|| code.strip_prefix("Numpad"))
             .and_then(|d| d.parse::<i32>().ok());
         if let Some(n @ 1..=7) = digit {
-            self.selected = vec![if n == 1 { HERO } else { n - 2 }];
-            self.spell = None;
+            let sel = if n == 1 { HERO } else { n - 2 };
+            if sel == HERO || (sel as usize) < self.battle.setup().slots.len() {
+                self.selected = vec![sel];
+                self.spell = None;
+            }
             return;
         }
         match code {
@@ -327,34 +619,17 @@ impl BattleScene {
                 self.selected.clear();
                 self.spell = None;
             }
-            "KeyX" => {
-                for s in self.all() {
-                    self.battle.set_flag(s, MARCH_X);
-                }
-            }
-            "KeyZ" => {
-                for s in self.all() {
-                    self.battle.set_flag(s, RETREAT_X);
-                }
-            }
+            "KeyX" => self.act(HudAction::AllForward),
+            "KeyZ" => self.act(HudAction::AllRetreat),
             "KeyC" => self.selected = (0..self.battle.setup().slots.len() as i32).collect(),
             "KeyV" => self.selected = self.all(),
-            "KeyN" => {
-                for s in std::mem::take(&mut self.selected) {
-                    self.battle.set_flag(s, MARCH_X);
-                }
-            }
-            "KeyB" => {
-                for s in std::mem::take(&mut self.selected) {
-                    self.battle.set_flag(s, RETREAT_X);
-                }
-            }
+            "KeyN" => self.act(HudAction::SelForward),
+            "KeyB" => self.act(HudAction::SelRetreat),
             "KeyS" => {
                 self.selected = vec![HERO];
-                for s in std::mem::take(&mut self.selected) {
-                    self.battle.set_flag(s, RETREAT_X);
-                }
+                self.act(HudAction::SelRetreat);
             }
+            "KeyP" => self.act(HudAction::Menu),
             "KeyM" => self.speed = self.speed % 3.0 + 1.0,
             "Space" => {
                 if let Some((mx, _)) = self.mouse {

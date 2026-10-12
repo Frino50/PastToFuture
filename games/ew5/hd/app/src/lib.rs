@@ -4,12 +4,15 @@
 pub mod area;
 pub mod assets;
 pub mod atlas;
+pub mod banner;
 pub mod bricks;
 pub mod draw;
 pub mod fonts;
 pub mod fx;
 pub mod gpu;
 pub mod headless;
+pub mod hud;
+pub mod menu_data;
 pub mod paint;
 pub mod scene;
 pub mod text;

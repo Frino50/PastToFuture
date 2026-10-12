@@ -1,0 +1,180 @@
+//! Noms des images de l'interface (portrait de chaque unité, image de chaque compétence et de
+//! chaque objet), portage de `src/ui/common/menuData.ts`. Chemins dans `ui/`, à demander avec
+//! `ui::UiRequest` ; les SVG (fonds des compétences et des objets) sont dessinés à `SVG_PX`.
+
+use crate::ui::UiRequest;
+
+/// Côté (px) auquel les fonds SVG des médaillons sont dessinés.
+pub const SVG_PX: u32 = 200;
+
+/// Nom de fichier de chaque héros et unité (son nom dans le jeu) : médaillon carré
+/// `medallions/<nom>.avif` et grand portrait `portraits/<nom>.avif`.
+const UNIT_FILES: [(i64, &str); 35] = [
+    (1, "viegraf-the-red"),
+    (2, "queen-etheriea"),
+    (3, "skull-knight"),
+    (10, "little-hobbit"),
+    (11, "dwarf-defender"),
+    (12, "elf-hunter"),
+    (13, "elderly-wizard"),
+    (14, "amazon"),
+    (15, "paladin"),
+    (16, "centaurion"),
+    (17, "witch"),
+    (18, "vampire-warrior"),
+    (19, "anubis-spawn"),
+    (20, "goblin"),
+    (21, "succubus"),
+    (22, "troll"),
+    (23, "gorilla"),
+    (24, "hell-raider"),
+    (25, "dwarf-engineer"),
+    (26, "bomber"),
+    (27, "taurus-oxen"),
+    (28, "tank"),
+    (50, "lamia"),
+    (51, "golem"),
+    (52, "death"),
+    (53, "white-tiger"),
+    (54, "legendary-phoenix"),
+    (55, "divine-angel"),
+    (56, "iron-fortress"),
+    (57, "earth-dragon"),
+    (58, "black-dragon"),
+    (59, "inferno"),
+    (60, "lord-of-hell"),
+    // unité ajoutée par la version HD : le démon du niveau 7 (imp_mc), jouable
+    (61, "devil-goblin"),
+    // le boss de l'Extra 7 (angelevil_mc), jouable
+    (62, "dark-angel"),
+];
+
+/// Médaillon d'une unité : le fond de sa famille, puis son portrait (deux couches).
+pub fn portrait_of(unit_id: i64) -> Option<[String; 2]> {
+    let name = UNIT_FILES.iter().find(|(id, _)| *id == unit_id)?.1;
+    let bg = if unit_id < 10 {
+        "hero"
+    } else if unit_id < 50 || unit_id == 61 {
+        "unit"
+    } else {
+        "titan"
+    };
+    Some([format!("medallions/bg-{bg}.avif"), format!("medallions/{name}.avif")])
+}
+
+/// Images des compétences (identifiants 26 à 77) : leur nom dans le jeu.
+const ABILITY_FILES: [(i64, &str); 45] = [
+    (26, "p_strike"),
+    (27, "p_slash"),
+    (28, "p_pierce"),
+    (29, "p_magic"),
+    (30, "p_fire"),
+    (31, "p_ice"),
+    (32, "p_thunder"),
+    (33, "p_dark"),
+    (34, "p_poison"),
+    (35, "p_offensive"),
+    (36, "p_defensive"),
+    (37, "p_haste"),
+    (38, "p_resist"),
+    (39, "p_regen"),
+    (40, "p_berserk"),
+    (41, "p_guardian"),
+    (42, "p_destroyer"),
+    (43, "p_special"),
+    (51, "s_firstaid"),
+    (52, "s_heal"),
+    (53, "s_heal2"),
+    (54, "s_heal3"),
+    (55, "s_heal4"),
+    (56, "s_heal5"),
+    (57, "s_rage"),
+    (58, "s_shield"),
+    (59, "s_regen"),
+    (60, "s_arrow"),
+    (61, "s_fire"),
+    (62, "s_fire2"),
+    (63, "s_fire3"),
+    (64, "s_ice"),
+    (65, "s_ice2"),
+    (66, "s_thunder"),
+    (67, "s_tornado"),
+    (68, "s_poison"),
+    (69, "s_meteor"),
+    (70, "s_meteor2"),
+    (71, "b_towerarrow"),
+    (72, "b_towerfire"),
+    (73, "b_towerice"),
+    (74, "b_towerthunder"),
+    (75, "b_altar"),
+    (76, "b_wall"),
+    (77, "b_castle"),
+];
+
+/// Image d'une compétence, en deux couches : le disque de couleur de sa série (SVG : vert pour
+/// les passives, orange pour les sorts, bleu pour les constructions), puis son icône (SVG
+/// redessiné pour les 30 passives à chiffres, sinon l'image HD du jeu).
+pub fn skill_image(id: i64) -> Option<[String; 2]> {
+    let bg = |color: &str| format!("skills/bg-{color}.svg");
+    if (1..=25).contains(&id) || (46..=50).contains(&id) {
+        return Some([bg("green"), format!("skills/skill-{id}.svg")]);
+    }
+    let name = ABILITY_FILES.iter().find(|(a, _)| *a == id)?.1;
+    let color = if id <= 43 {
+        "green"
+    } else if id <= 70 {
+        "orange"
+    } else {
+        "blue"
+    };
+    Some([bg(color), format!("skills/{name}.avif")])
+}
+
+/// Images HD des objets (identifiants 1 à 30), et leur fond commun.
+const ITEM_FILES: [&str; 30] = [
+    "copper-sword",
+    "silver-sword",
+    "gold-sword",
+    "platinum-sword",
+    "copper-shield",
+    "silver-shield",
+    "gold-shield",
+    "platinum-shield",
+    "copper-armor",
+    "silver-armor",
+    "gold-armor",
+    "platinum-armor",
+    "fire-rune",
+    "ice-rune",
+    "thunder-rune",
+    "dark-rune",
+    "poison-rune",
+    "ring-of-strike",
+    "ring-of-slash",
+    "ring-of-pierce",
+    "ring-of-magic",
+    "hercules-grip",
+    "turtle-shield",
+    "flaming-chariot",
+    "omega-seal",
+    "phoenix-badge",
+    "devils-pact",
+    "super-robo-suit",
+    "portable-mjolnir",
+    "artlogics-badge",
+];
+pub const ITEM_BG: &str = "items/background.svg";
+
+pub fn item_image(id: i64) -> Option<String> {
+    let k = usize::try_from(id - 1).ok()?;
+    ITEM_FILES.get(k).map(|n| format!("items/{n}.avif"))
+}
+
+/// Demande de chargement d'une image de ces listes (SVG dessinés à `SVG_PX`).
+pub fn request(path: &str) -> UiRequest {
+    if path.ends_with(".svg") {
+        UiRequest::svg(path, SVG_PX, SVG_PX)
+    } else {
+        UiRequest::new(path)
+    }
+}
