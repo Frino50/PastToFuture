@@ -1,0 +1,256 @@
+//! Le jeu entier : enchaînement des écrans, portage de `src/ui/navigation.ts`.
+//!   écran titre → choix du héros → [prologue] → carte du monde → zone → choix du niveau →
+//!   bataille → résultats → carte du monde.
+//! Chaque écran charge ses images en arrivant (les briques et les images déjà préparées restent
+//! en cache) ; la bataille charge ses planches. La sauvegarde est tenue ici : résultats des
+//! batailles, succès (au plus un par passage sur la carte, sans fenêtre surgissante).
+
+use crate::assets::Assets;
+use crate::atlas::{load_unit_atlas, UnitAtlas};
+use crate::bricks::{Input, Ui};
+use crate::fonts::UiText;
+use crate::gpu::Renderer;
+use crate::hud::ResultInfo;
+use crate::save::Save;
+use crate::scene::{scene_scale, BattleScene, GameSetup, TEXTURE_PAGE};
+use crate::screens::map::MapScreen;
+use crate::screens::{GameCtx, Nav, Screen};
+use crate::ui::ImageCache;
+
+pub struct Game {
+    pub ctx: GameCtx,
+    ui: Ui,
+    cache: ImageCache,
+    screen: Option<Box<dyn Screen>>,
+    battle: Option<BattleScene>,
+    /// fin du héros à montrer après les résultats (première victoire au niveau 12)
+    finale: bool,
+    /// planches de l'écran à envoyer à la carte graphique
+    atlas: Option<UnitAtlas>,
+    /// l'écran affiché, ou celui à charger avant la prochaine image
+    pub nav: Nav,
+    pending: Option<Nav>,
+    /// fenêtre (px logiques)
+    win: (f64, f64),
+    mouse: Option<(f64, f64)>,
+    down: bool,
+    pressed: bool,
+    released: bool,
+    pub quit: bool,
+}
+
+impl Game {
+    /// Données du jeu et polices ; le premier écran se charge à la première image.
+    pub async fn new(assets: Assets, first: Nav) -> Result<Self, String> {
+        let data = ew5_sim::data::parse_game_data(&assets.read("data/game.json").await?)?;
+        let mut save = Save::new(&data);
+        // en attendant l'écran du choix du héros : la partie du héros 1
+        if !save.load(&data, 1) {
+            save.equip_starting();
+            save.write();
+        }
+        let ui = Ui::new(UiText::load(&assets).await?);
+        Ok(Self {
+            ctx: GameCtx { assets, data, save },
+            ui,
+            cache: ImageCache::default(),
+            screen: None,
+            battle: None,
+            finale: false,
+            atlas: None,
+            nav: first.clone(),
+            pending: Some(first),
+            win: (1280.0, 720.0),
+            mouse: None,
+            down: false,
+            pressed: false,
+            released: false,
+            quit: false,
+        })
+    }
+
+    /// Héros, formation, sorts et bonus de la sauvegarde pour une bataille (setupOf).
+    pub fn setup_of(&self, stage: i64) -> GameSetup {
+        let (data, save) = (&self.ctx.data, &self.ctx.save);
+        let hero = save.hero_name(data);
+        let formation = save.formation(data);
+        let units: Vec<String> = std::iter::once(hero.clone()).chain(formation.iter().cloned()).collect();
+        GameSetup {
+            stage,
+            spells: units.iter().map(|u| (u.clone(), save.spells_of(data, u))).collect(),
+            bonus: units.iter().map(|u| (u.clone(), save.bonus(data, u))).collect(),
+            hero,
+            formation,
+        }
+    }
+
+    /// Va à un écran : le construit et charge ses images (ou la bataille et ses planches).
+    fn go(&mut self, nav: Nav) -> Result<(), String> {
+        self.battle = None;
+        self.screen = None;
+        if let Nav::Battle(stage) = nav {
+            self.finale = stage == 12 && self.ctx.save.stage_value(12) == 0;
+            let setup = self.setup_of(stage);
+            let seed = (self.ui.time * 1000.0) as u32 ^ 0x9e37_79b9;
+            let mut b = pollster::block_on(BattleScene::load(&self.ctx.assets, &self.ctx.data, &setup, seed))?;
+            b.fit(self.win.0, self.win.1, true);
+            self.nav = nav;
+            self.battle = Some(b);
+            return Ok(());
+        }
+        let screen: Box<dyn Screen> = match &nav {
+            Nav::Map(area) => {
+                // GameFramework.achievementCheck : au plus un succès par passage
+                if self.ctx.save.achievement_update(&self.ctx.data) > 0 {
+                    self.ctx.save.write();
+                }
+                Box::new(MapScreen::new(&self.ctx, *area))
+            }
+            Nav::Quit => {
+                self.quit = true;
+                return Ok(());
+            }
+            // écrans pas encore portés : la carte
+            _ => return self.go(Nav::Map(0)),
+        };
+        let requests = screen.requests(&self.ctx);
+        pollster::block_on(self.ui.reload(&self.ctx.assets, requests, TEXTURE_PAGE, &mut self.cache))?;
+        let atlas = pollster::block_on(load_unit_atlas(&self.ctx.assets, &[], None, self.ui.take_sheets(), TEXTURE_PAGE))?;
+        self.ui.attach(&atlas.extras, 0, atlas.rgba_page);
+        self.atlas = Some(atlas);
+        self.screen = Some(screen);
+        self.nav = nav;
+        Ok(())
+    }
+
+    /// Une image : avance, dessine, applique ce que le joueur a demandé.
+    pub fn frame(&mut self, r: &mut Renderer, target: &wgpu::TextureView, w: f64, h: f64, dpr: f64, dt: f64) {
+        let (lw, lh) = (w / dpr, h / dpr);
+        if self.win != (lw, lh) {
+            self.win = (lw, lh);
+            if let Some(b) = &mut self.battle {
+                b.fit(lw, lh, false);
+            }
+        }
+        if let Some(nav) = self.pending.take() {
+            if let Err(e) = self.go(nav) {
+                log::error!("{e}");
+            }
+            if let Some(b) = &self.battle {
+                b.upload(r);
+            }
+        }
+        if let Some(atlas) = self.atlas.take() {
+            r.set_sheets(atlas.page, atlas.layers, atlas.compressed_layers, atlas.rgba_page, &atlas.sheets);
+        }
+        if let Some(b) = &mut self.battle {
+            b.update(dt);
+            if let Some(win) = b.result_request.take() {
+                let stage = b.stage.clone();
+                let kills = f64::from(b.battle.kills()[0]);
+                let rw = self.ctx.save.apply_result(&self.ctx.data, &stage, win, kills);
+                b.result = Some(ResultInfo {
+                    win,
+                    exp: rw.exp,
+                    bonus: rw.bonus,
+                    unit_id: rw.unit_id,
+                    unit_name: rw.unit_name,
+                    item_id: rw.item_id,
+                    item_name: rw.item_name,
+                });
+            }
+            b.render(r, target, w, h, dpr);
+            if b.finished {
+                let hero = self.ctx.save.data.hero_id;
+                self.pending = Some(if std::mem::take(&mut self.finale) && b.result.as_ref().is_some_and(|r| r.win) {
+                    Nav::Cutscene(format!("ending-{hero}"), Box::new(Nav::Map(0)))
+                } else {
+                    Nav::Map(0)
+                });
+            }
+            return;
+        }
+        let s = scene_scale(lw, lh);
+        let input = Input {
+            mouse: self.mouse.map(|(x, y)| (x / s, y / s)),
+            down: self.down,
+            pressed: self.pressed,
+            released: self.released,
+        };
+        (self.pressed, self.released) = (false, false);
+        self.ui.begin(w, h, dpr, input, dt);
+        let nav = match &mut self.screen {
+            Some(screen) => screen.frame(&mut self.ui, &mut self.ctx),
+            None => None,
+        };
+        let view = self.ui.end(r);
+        r.draw(target, view, [0.0, 0.0, 0.0]);
+        if let Some(nav) = nav {
+            self.pending = Some(nav);
+        }
+    }
+
+    /// La bataille en cours, s'il y en a une.
+    pub fn battle_mut(&mut self) -> Option<&mut BattleScene> {
+        self.battle.as_mut()
+    }
+
+    /// Outil de vérification : état de l'écran affiché (voir `Screen::dev`).
+    pub fn dev(&mut self, arg: &str) {
+        if let Some(s) = &mut self.screen {
+            s.dev(arg, &self.ctx);
+        }
+    }
+
+    pub fn pointer_move(&mut self, x: f64, y: f64) {
+        self.mouse = Some((x, y));
+        if let Some(b) = &mut self.battle {
+            b.pointer_move(x, y);
+        }
+    }
+
+    pub fn pointer_left(&mut self) {
+        self.mouse = None;
+        if let Some(b) = &mut self.battle {
+            b.mouse = None;
+        }
+    }
+
+    pub fn pointer_down(&mut self) {
+        let (x, y) = self.mouse.unwrap_or((0.0, 0.0));
+        (self.down, self.pressed) = (true, true);
+        if let Some(b) = &mut self.battle {
+            b.pointer_down(x, y);
+        }
+    }
+
+    pub fn pointer_up(&mut self) {
+        let (x, _) = self.mouse.unwrap_or((0.0, 0.0));
+        (self.down, self.released) = (false, true);
+        if let Some(b) = &mut self.battle {
+            b.pointer_up(x);
+        }
+    }
+
+    pub fn pointer_secondary(&mut self) {
+        if let Some(b) = &mut self.battle {
+            b.pointer_secondary();
+        }
+    }
+
+    pub fn key_down(&mut self, code: &str, repeat: bool) {
+        if let Some(b) = &mut self.battle {
+            b.key_down(code, repeat);
+        } else if !repeat {
+            if let Some(nav) = self.screen.as_mut().and_then(|s| s.key(code, &mut self.ctx)) {
+                self.pending = Some(nav);
+            }
+        }
+    }
+
+    pub fn key_up(&mut self, code: &str) {
+        if let Some(b) = &mut self.battle {
+            b.key_up(code);
+        }
+    }
+}

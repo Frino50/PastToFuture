@@ -10,7 +10,9 @@ use crate::atlas::{AtlasImage, Sheet};
 use crate::fonts::{rgb, Face, TextStyle, UiText};
 use crate::gpu::{Instance, Renderer, View, ELLIPSE};
 use crate::paint::{alpha, disc, fill, grow, push_rotated, snap, soft_disc, soft_rect, Color, Gradients, Rect, Stop};
-use crate::ui::{draw_image_part, draw_image_with, filter_color, load_ui_images, Filter, UiImage, UiImages, UiRequest, UiSheets};
+use crate::ui::{
+    draw_image_part, draw_image_with, filter_color, load_ui_images, Filter, ImageCache, UiImage, UiImages, UiRequest, UiSheets,
+};
 
 use crate::assets::Assets;
 
@@ -298,61 +300,35 @@ fn band_svg(band: Band, look: GearLook) -> String {
 /// Ce qu'il faut charger pour l'interface, avant de connaître sa place dans les pages : le texte,
 /// les dégradés et les images (`take_sheets` à ranger avec `load_unit_atlas`, puis `finish`).
 pub struct UiLoad {
-    text: UiText,
-    grad: Gradients,
-    sheets: UiSheets,
+    ui: Ui,
 }
 
 impl UiLoad {
     /// Les images des briques et celles de l'écran (`extra`).
     pub async fn new(assets: &Assets, extra: Vec<UiRequest>, page: u32) -> Result<Self, String> {
-        let text = UiText::load(assets).await?;
-        let mut requests = brick_requests();
-        for r in extra {
-            if requests.iter().all(|q| q.name != r.name) {
-                requests.push(r);
-            }
-        }
-        let sheets = load_ui_images(assets, &requests, page).await?;
-        Ok(Self {
-            text,
-            grad: Gradients::default(),
-            sheets,
-        })
+        let mut ui = Ui::new(UiText::load(assets).await?);
+        ui.reload(assets, extra, page, &mut ImageCache::default()).await?;
+        Ok(Self { ui })
     }
 
     /// Les planches à ranger dans les pages, dans cet ordre : zone des lettres, zone des
     /// dégradés, images.
     pub fn take_sheets(&mut self) -> Vec<Sheet> {
-        let mut v = vec![Sheet::Rgba(self.text.area.blank()), Sheet::Rgba(self.grad.area.blank())];
-        v.extend(std::mem::take(&mut self.sheets.sheets));
-        v
+        self.ui.take_sheets()
     }
 
     /// L'interface prête, une fois les planches rangées : `extras[offset..]` sont les leurs.
     pub fn finish(mut self, extras: &[AtlasImage], offset: usize, rgba_page: u32) -> Ui {
-        self.text.attach(&extras[offset], rgba_page);
-        self.grad.area.attach(&extras[offset + 1], rgba_page);
-        let images = self.sheets.resolve(extras, offset + 2);
-        Ui {
-            images,
-            text: self.text,
-            grad: self.grad,
-            out: Vec::new(),
-            k: 1.0,
-            w: SCENE_W,
-            h: SCENE_H,
-            px: (SCENE_W, SCENE_H),
-            input: Input::default(),
-            press: None,
-            time: 0.0,
-        }
+        self.ui.attach(extras, offset, rgba_page);
+        self.ui
     }
 }
 
 /// L'interface : ses images, son texte, et ce qui est dessiné pendant l'image en cours.
 pub struct Ui {
     pub images: UiImages,
+    /// images chargées pour le prochain écran, pas encore rangées dans les pages
+    pending: Option<UiSheets>,
     pub text: UiText,
     pub grad: Gradients,
     /// pièces de l'image en cours
@@ -372,6 +348,57 @@ pub struct Ui {
 }
 
 impl Ui {
+    /// Interface sans images (`reload` puis `attach` les donnent).
+    pub fn new(text: UiText) -> Self {
+        Ui {
+            images: UiImages::default(),
+            pending: None,
+            text,
+            grad: Gradients::default(),
+            out: Vec::new(),
+            k: 1.0,
+            w: SCENE_W,
+            h: SCENE_H,
+            px: (SCENE_W, SCENE_H),
+            input: Input::default(),
+            press: None,
+            time: 0.0,
+        }
+    }
+
+    /// Prépare les images des briques et celles d'un écran (`extra`), à ranger dans les pages :
+    /// `take_sheets`, puis `attach` une fois l'atlas fait.
+    pub async fn reload(&mut self, assets: &Assets, extra: Vec<UiRequest>, page: u32, cache: &mut ImageCache) -> Result<(), String> {
+        let mut requests = brick_requests();
+        for r in extra {
+            if requests.iter().all(|q| q.name != r.name) {
+                requests.push(r);
+            }
+        }
+        self.pending = Some(load_ui_images(assets, &requests, page, cache).await?);
+        Ok(())
+    }
+
+    /// Les planches à ranger dans les pages, dans cet ordre : zone des lettres, zone des
+    /// dégradés, images de `reload`.
+    pub fn take_sheets(&mut self) -> Vec<Sheet> {
+        let mut v = vec![Sheet::Rgba(self.text.area.blank()), Sheet::Rgba(self.grad.area.blank())];
+        if let Some(p) = &mut self.pending {
+            v.extend(std::mem::take(&mut p.sheets));
+        }
+        v
+    }
+
+    /// Les planches rangées : `extras[offset..]` sont celles de `take_sheets`, pages RGBA de
+    /// `rgba_page`. Lettres et dégradés repartent de zéro.
+    pub fn attach(&mut self, extras: &[AtlasImage], offset: usize, rgba_page: u32) {
+        self.text.attach(&extras[offset], rgba_page);
+        self.grad.attach(&extras[offset + 1], rgba_page);
+        if let Some(p) = self.pending.take() {
+            self.images = p.resolve(extras, offset + 2);
+        }
+    }
+
     /// Début d'une image dans une fenêtre de w × h pixels réels (`dpr` pixels réels par px) :
     /// la scène 1920 × 824 y tient entière, sans bandes (le côté en trop s'allonge).
     pub fn begin(&mut self, w: f64, h: f64, dpr: f64, input: Input, dt: f64) {
@@ -437,7 +464,8 @@ impl Ui {
         self.input.released && inside(self.input.mouse) && inside(self.press)
     }
 
-    fn draw(&mut self, name: &str, r: Rect, mul: Color, shape: u32) {
+    /// Dessine l'image chargée `name` dans `r`, couleur multipliée `mul`, forme `shape`.
+    pub fn draw_named(&mut self, name: &str, r: Rect, mul: Color, shape: u32) {
         if let Some(im) = self.images.get(name) {
             draw_image_with(&mut self.out, im, r, mul, shape);
         }
@@ -461,7 +489,7 @@ impl Ui {
                 let (adv, side) = (ARROW_ADVANCE * st.size, 0.8 * st.size);
                 let name = if c == '◀' { "arrow-left" } else { "arrow-right" };
                 let r = [pen + (adv - side) / 2.0, y - 0.75 * st.size, side, side];
-                self.draw(name, r, st.color, 0);
+                self.draw_named(name, r, st.color, 0);
                 pen += adv;
             }
         }
@@ -574,7 +602,7 @@ impl Ui {
         let hover = enabled && self.hovered(r);
         let base = format!("button-{variant}");
         // filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.7))
-        self.draw(&format!("{base}:shadow"), [r[0], r[1] + 4.0, r[2], r[3]], [0.0, 0.0, 0.0, 0.7], 0);
+        self.draw_named(&format!("{base}:shadow"), [r[0], r[1] + 4.0, r[2], r[3]], [0.0, 0.0, 0.0, 0.7], 0);
         let name = if !enabled {
             format!("{base}:off")
         } else if hover {
@@ -582,7 +610,7 @@ impl Ui {
         } else {
             base
         };
-        self.draw(&name, r, [1.0; 4], 0);
+        self.draw_named(&name, r, [1.0; 4], 0);
         // le filtre du bouton s'applique aussi au texte
         let mut color = if enabled { [0x1c, 0x14, 0x0a] } else { [0x4a, 0x42, 0x36] }.map(|v| v as f32 / 255.0);
         let filters: &[Filter] = if !enabled {
@@ -763,7 +791,7 @@ impl Ui {
 
     /// Engrenage d'acier fixe (Gear).
     pub fn gear(&mut self, r: Rect) {
-        self.draw("gear", r, [1.0; 4], 0);
+        self.draw_named("gear", r, [1.0; 4], 0);
     }
 
     /// Médaillon rond dans un engrenage ou un anneau orné (GearFrame) : `r` est sa case carrée ;
@@ -784,7 +812,7 @@ impl Ui {
         disc(&mut self.out, cx, cy, medal[2] / 2.0, alpha(ground.unwrap_or(rgb(0x0b0908)), fade));
         self.layers(medal, layers, true, fade);
         if locked {
-            self.draw("lock", [cx - 17.0, cy - 17.0, 34.0, 34.0], [1.0, 1.0, 1.0, fade], 0);
+            self.draw_named("lock", [cx - 17.0, cy - 17.0, 34.0, 34.0], [1.0, 1.0, 1.0, fade], 0);
         }
         match band {
             Some(band) => {
@@ -792,22 +820,22 @@ impl Ui {
                 if look == GearLook::Selected {
                     // drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 5px #ffb000)
                     // la seconde ombre s'applique aussi à la première : halo plus large, plus fort
-                    self.draw(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                    self.draw(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                    self.draw(&format!("{normal}:glow"), r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
+                    self.draw_named(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+                    self.draw_named(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+                    self.draw_named(&format!("{normal}:glow"), r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
                 } else {
                     // drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8))
-                    self.draw(&format!("{normal}:shadow"), [r[0], r[1] + 2.0, r[2], r[3]], [0.0, 0.0, 0.0, 0.8], 0);
+                    self.draw_named(&format!("{normal}:shadow"), [r[0], r[1] + 2.0, r[2], r[3]], [0.0, 0.0, 0.0, 0.8], 0);
                 }
-                self.draw(&band_name(band, look), r, [1.0; 4], 0);
+                self.draw_named(&band_name(band, look), r, [1.0; 4], 0);
             }
             None => {
                 let name = match look {
                     GearLook::Normal => "gear",
                     GearLook::Selected => {
-                        self.draw("gear:glow", r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                        self.draw("gear:glow", r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                        self.draw("gear:glow", r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
+                        self.draw_named("gear:glow", r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+                        self.draw_named("gear:glow", r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+                        self.draw_named("gear:glow", r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
                         "gear:selected"
                     }
                     GearLook::Off => "gear:off",
@@ -815,9 +843,9 @@ impl Ui {
                 };
                 if look != GearLook::Selected {
                     // drop-shadow(0 0 3px rgba(0, 0, 0, 0.95))
-                    self.draw("gear:shadow", r, [0.0, 0.0, 0.0, 0.95], 0);
+                    self.draw_named("gear:shadow", r, [0.0, 0.0, 0.0, 0.95], 0);
                 }
-                self.draw(name, r, [1.0; 4], 0);
+                self.draw_named(name, r, [1.0; 4], 0);
             }
         }
         medal
@@ -856,21 +884,26 @@ impl Ui {
         top += lh;
         if let Some(rule) = hd.rule {
             top += hd.rule_gap;
-            let r = [x, top, w, 4.0];
-            // box-shadow: 0 2px 0 #07080a (visible sous le filet)
-            self.fill([x, top + 4.0, w, 2.0], INK);
-            let steel = rgb(STEEL);
-            let clear = [0.0; 4];
-            let stops: Vec<Stop> = match (rule, hd.rule_color) {
-                (RuleKind::Center, _) => vec![(0.0, clear), (0.3, steel), (0.7, steel), (1.0, clear)],
-                (RuleKind::Left, Some(c)) => vec![(0.0, c), (0.45, steel), (1.0, clear)],
-                (RuleKind::Left, None) => vec![(0.0, steel), (0.4, steel), (1.0, clear)],
-            };
-            let r = snap(r, self.k);
-            self.grad.linear(&mut self.out, r, &stops, false, 1.0);
+            self.rule(x, top, w, rule, hd.rule_color);
             top += 4.0;
         }
         top - y
+    }
+
+    /// Filet d'acier d'un en-tête (4 de haut, ombre de 2 dessous), fondu vers la droite ou des
+    /// deux côtés ; `color` : couleur de son début (filet à gauche).
+    pub fn rule(&mut self, x: f64, y: f64, w: f64, rule: RuleKind, color: Option<Color>) {
+        // box-shadow: 0 2px 0 #07080a (visible sous le filet)
+        self.fill([x, y + 4.0, w, 2.0], INK);
+        let steel = rgb(STEEL);
+        let clear = [0.0; 4];
+        let stops: Vec<Stop> = match (rule, color) {
+            (RuleKind::Center, _) => vec![(0.0, clear), (0.3, steel), (0.7, steel), (1.0, clear)],
+            (RuleKind::Left, Some(c)) => vec![(0.0, c), (0.45, steel), (1.0, clear)],
+            (RuleKind::Left, None) => vec![(0.0, steel), (0.4, steel), (1.0, clear)],
+        };
+        let r = snap([x, y, w, 4.0], self.k);
+        self.grad.linear(&mut self.out, r, &stops, false, 1.0);
     }
 
     // --- Dialog, MenuScreen -----------------------------------------------------------------

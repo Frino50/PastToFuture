@@ -1,18 +1,21 @@
-//! Epic War 5 HD sur PC : une bataille dans une fenêtre (wgpu + winit).
+//! Epic War 5 HD sur PC : le jeu dans une fenêtre (wgpu + winit).
 //!
-//! `ew5 [--stage 1] [--hero heroknight] [--formation hobbit,dwarf] [--spells s_firstaid,b_wall]`
-//! (`--spells` : sorts du héros). Les résultats fermés, le programme s'arrête.
-//! `ew5 --capture image.png [--steps 600] [--size 1600x824] [--show menu|victory|defeat|banner]`
-//! : rend la bataille sans fenêtre après `steps` pas de simulation (armée envoyée à l'assaut),
-//! avec l'interface (menu ouvert, résultats, bannière de fin), et écrit l'image (vérifications).
+//! `ew5` : le jeu (`--stage N` : directement ce niveau, avec la sauvegarde).
+//! Vérifications sans fenêtre, image écrite dans un PNG (`--size 1600x824`) :
+//! `ew5 --capture image.png --screen map|area1..4[:level:N]` : un écran (fenêtre du niveau N) ;
+//! `ew5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
+//! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]` : une bataille
+//! après `steps` pas de simulation (armée envoyée à l'assaut), avec son interface.
 
 use std::sync::Arc;
 use std::time::Instant;
 
 use ew5::assets::Assets;
+use ew5::game::Game;
 use ew5::gpu::Renderer;
 use ew5::headless::{device_for, write_png, Offscreen};
 use ew5::scene::{BattleScene, GameSetup, MARCH_X};
+use ew5::screens::Nav;
 use ew5_sim::data::{parse_game_data, PlayerBonus};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, WindowEvent};
@@ -26,6 +29,10 @@ struct Args {
     steps: usize,
     /// écran de l'interface montré par la capture
     show: Option<String>,
+    /// écran du jeu montré par la capture
+    screen: Option<String>,
+    /// niveau demandé en ligne de commande
+    stage_given: bool,
     size: (u32, u32),
     seed: u32,
 }
@@ -48,6 +55,8 @@ fn parse_args() -> Result<Args, String> {
         capture: None,
         steps: 600,
         show: None,
+        screen: None,
+        stage_given: false,
         size: (1600, 824),
         seed: 1,
     };
@@ -56,7 +65,11 @@ fn parse_args() -> Result<Args, String> {
     while let Some(k) = it.next() {
         let mut v = || it.next().ok_or(format!("{k} : valeur manquante"));
         match k.as_str() {
-            "--stage" => a.setup.stage = v()?.parse().map_err(|e| format!("--stage : {e}"))?,
+            "--stage" => {
+                a.setup.stage = v()?.parse().map_err(|e| format!("--stage : {e}"))?;
+                a.stage_given = true;
+            }
+            "--screen" => a.screen = Some(v()?),
             "--hero" => {
                 a.setup.hero = v()?;
                 let spells = std::mem::take(&mut a.setup.spells).into_iter().flat_map(|(_, s)| s).collect();
@@ -90,6 +103,36 @@ fn load_scene(args: &Args) -> Result<BattleScene, String> {
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json"))?)?;
     pollster::block_on(BattleScene::load(&assets, &data, &args.setup, args.seed))
+}
+
+/// Écran demandé par `--screen`.
+fn screen_nav(name: &str) -> Result<Nav, String> {
+    match name {
+        "map" => Ok(Nav::Map(0)),
+        _ => match name.strip_prefix("area").and_then(|n| n.parse::<u8>().ok()) {
+            Some(n @ 1..=4) => Ok(Nav::Map(n)),
+            _ => Err(format!("Écran inconnu : {name}")),
+        },
+    }
+}
+
+/// Rend un écran du jeu sans fenêtre et écrit un PNG.
+fn capture_screen(args: &Args, name: &str, path: &str) -> Result<(), String> {
+    let (w, h) = args.size;
+    let mut off = Offscreen::new(w, h)?;
+    // « area1:level:1 » : l'écran, puis son état (voir Screen::dev)
+    let (name, dev) = name.split_once(':').map_or((name, None), |(n, d)| (n, Some(d)));
+    let mut game = pollster::block_on(Game::new(Assets::new(), screen_nav(name)?))?;
+    let view = off.view();
+    // première image : chargement de l'écran ; seconde : animations un peu avancées
+    game.frame(&mut off.renderer, &view, f64::from(w), f64::from(h), 1.0, 0.0);
+    if let Some(d) = dev {
+        game.dev(d);
+    }
+    game.frame(&mut off.renderer, &view, f64::from(w), f64::from(h), 1.0, 0.5);
+    write_png(path, w, h, &off.read()?)?;
+    println!("{path} : {} pièces dessinées", off.renderer.data.len());
+    Ok(())
 }
 
 /// Rend la bataille sans fenêtre et écrit un PNG.
@@ -146,7 +189,7 @@ struct Gfx {
 }
 
 struct App {
-    scene: BattleScene,
+    game: Game,
     gfx: Option<Gfx>,
     last: Instant,
 }
@@ -157,16 +200,12 @@ impl App {
         g.config.width = w.max(1);
         g.config.height = h.max(1);
         g.surface.configure(&g.renderer.device, &g.config);
-        let dpr = g.window.scale_factor();
-        self.scene
-            .fit(f64::from(g.config.width) / dpr, f64::from(g.config.height) / dpr, false);
     }
 
     fn redraw(&mut self) {
         let now = Instant::now();
         let elapsed = (now - self.last).as_secs_f64();
         self.last = now;
-        self.scene.update(elapsed);
         let Some(g) = &mut self.gfx else { return };
         let frame = match g.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -178,8 +217,14 @@ impl App {
         };
         let view = frame.texture.create_view(&Default::default());
         let dpr = g.window.scale_factor();
-        self.scene
-            .render(&mut g.renderer, &view, f64::from(g.config.width), f64::from(g.config.height), dpr);
+        self.game.frame(
+            &mut g.renderer,
+            &view,
+            f64::from(g.config.width),
+            f64::from(g.config.height),
+            dpr,
+            elapsed.min(0.25),
+        );
         g.window.pre_present_notify();
         g.renderer.queue.present(frame);
     }
@@ -220,10 +265,7 @@ impl ApplicationHandler for App {
             view_formats: vec![],
         };
         surface.configure(&device, &config);
-        let mut renderer = Renderer::new(device, queue, format);
-        self.scene.upload(&mut renderer);
-        let dpr = window.scale_factor();
-        self.scene.fit(f64::from(config.width) / dpr, f64::from(config.height) / dpr, true);
+        let renderer = Renderer::new(device, queue, format);
         window.request_redraw();
         self.gfx = Some(Gfx {
             window,
@@ -240,7 +282,7 @@ impl ApplicationHandler for App {
             WindowEvent::Resized(s) => self.resize(s.width, s.height),
             WindowEvent::RedrawRequested => {
                 self.redraw();
-                if self.scene.finished {
+                if self.game.quit {
                     el.exit();
                 }
                 if let Some(g) = &self.gfx {
@@ -252,32 +294,29 @@ impl ApplicationHandler for App {
                 if let PhysicalKey::Code(code) = event.physical_key {
                     let code = format!("{code:?}");
                     match event.state {
-                        ElementState::Pressed => self.scene.key_down(&code, event.repeat),
-                        ElementState::Released => self.scene.key_up(&code),
+                        ElementState::Pressed => self.game.key_down(&code, event.repeat),
+                        ElementState::Released => self.game.key_up(&code),
                     }
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let dpr = self.gfx.as_ref().map_or(1.0, |g| g.window.scale_factor());
-                self.scene.pointer_move(position.x / dpr, position.y / dpr);
+                self.game.pointer_move(position.x / dpr, position.y / dpr);
             }
-            WindowEvent::CursorLeft { .. } => self.scene.mouse = None,
+            WindowEvent::CursorLeft { .. } => self.game.pointer_left(),
             WindowEvent::MouseInput {
                 state,
                 button: MouseButton::Left,
                 ..
-            } => {
-                let (x, y) = self.scene.mouse.unwrap_or((0.0, 0.0));
-                match state {
-                    ElementState::Pressed => self.scene.pointer_down(x, y),
-                    ElementState::Released => self.scene.pointer_up(x),
-                }
-            }
+            } => match state {
+                ElementState::Pressed => self.game.pointer_down(),
+                ElementState::Released => self.game.pointer_up(),
+            },
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button: MouseButton::Right,
                 ..
-            } => self.scene.pointer_secondary(),
+            } => self.game.pointer_secondary(),
             _ => {}
         }
     }
@@ -293,14 +332,23 @@ fn main() {
         }
     };
     if let Some(path) = &args.capture {
-        if let Err(e) = capture(&args, path) {
+        let done = match &args.screen {
+            Some(name) => capture_screen(&args, name, path),
+            None => capture(&args, path),
+        };
+        if let Err(e) = done {
             eprintln!("{e}");
             std::process::exit(1);
         }
         return;
     }
-    let scene = match load_scene(&args) {
-        Ok(s) => s,
+    let first = if args.stage_given {
+        Nav::Battle(args.setup.stage)
+    } else {
+        Nav::Map(0)
+    };
+    let game = match pollster::block_on(Game::new(Assets::new(), first)) {
+        Ok(g) => g,
         Err(e) => {
             eprintln!("{e}");
             std::process::exit(1);
@@ -308,7 +356,7 @@ fn main() {
     };
     let event_loop = EventLoop::new().expect("boucle d'événements");
     let mut app = App {
-        scene,
+        game,
         gfx: None,
         last: Instant::now(),
     };

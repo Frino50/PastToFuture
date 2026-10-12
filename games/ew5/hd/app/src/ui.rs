@@ -31,6 +31,8 @@ pub enum Filter {
     Grayscale(f32),
     Sepia(f32),
     Saturate(f32),
+    /// angle en degrés
+    HueRotate(f32),
 }
 
 /// D'où vient l'image : un fichier de `ui/`, ou un SVG écrit par le jeu.
@@ -142,6 +144,19 @@ struct Layout {
     origins: Vec<(u32, u32)>,
 }
 
+/// Images déjà préparées (SVG dessinés, textures lues), gardées d'un écran à l'autre : un
+/// changement d'écran ne redessine que ce qui est nouveau.
+#[derive(Default)]
+pub struct ImageCache(HashMap<String, Cached>);
+
+#[derive(Clone)]
+struct Cached {
+    sheets: Vec<Sheet>,
+    size: (f64, f64),
+    pad: f64,
+    origins: Vec<(u32, u32)>,
+}
+
 /// Images de l'interface rangées dans les pages, par nom.
 #[derive(Default)]
 pub struct UiImages(HashMap<String, UiImage>);
@@ -152,13 +167,25 @@ impl UiImages {
     }
 }
 
-/// Lit les images demandées (dans l'ordre) ; `page` : taille maximale d'une tuile.
-pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32) -> Result<UiSheets, String> {
+/// Lit les images demandées (dans l'ordre) ; `page` : taille maximale d'une tuile. Celles déjà
+/// dans `cache` (même nom) n'en sont que recopiées.
+pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, cache: &mut ImageCache) -> Result<UiSheets, String> {
     let mut sheets = Vec::new();
     let mut layout = Vec::new();
     let mut files: HashMap<String, Vec<u8>> = HashMap::new();
     for r in requests {
         let first = sheets.len();
+        if let Some(c) = cache.0.get(&r.name) {
+            sheets.extend(c.sheets.iter().cloned());
+            layout.push(Layout {
+                name: r.name.clone(),
+                first,
+                size: c.size,
+                pad: c.pad,
+                origins: c.origins.clone(),
+            });
+            continue;
+        }
         let svg = match &r.source {
             Source::Svg(text) => Some(text.as_bytes().to_vec()),
             Source::File(path) if path.ends_with(".svg") => {
@@ -192,6 +219,30 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32) 
             let path = format!("ui/{}.ktx2", path.trim_end_matches(".avif").trim_end_matches(".ktx2"));
             let t = parse_ktx2(&assets.read(&path).await?).ok_or_else(|| format!("Texture illisible : {path}"))?;
             let size = (f64::from(t.width), f64::from(t.height));
+            if !r.filters.is_empty() {
+                // filtre CSS sur une texture : décodée (petites images seulement), filtrée, en RGBA
+                let mut im = decode_bc7(&t);
+                apply_filters(&mut im, &r.filters);
+                sheets.push(Sheet::Rgba(im));
+                layout.push(Layout {
+                    name: r.name.clone(),
+                    first,
+                    size,
+                    pad: 0.0,
+                    origins: vec![(0, 0)],
+                });
+                let l = layout.last().expect("image rangée");
+                cache.0.insert(
+                    r.name.clone(),
+                    Cached {
+                        sheets: sheets[first..].to_vec(),
+                        size: l.size,
+                        pad: l.pad,
+                        origins: l.origins.clone(),
+                    },
+                );
+                continue;
+            }
             let mut origins = Vec::new();
             for (x, y, tile) in split_bc7(t, page) {
                 origins.push((x, y));
@@ -205,6 +256,16 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32) 
                 origins,
             });
         }
+        let l = layout.last().expect("image rangée");
+        cache.0.insert(
+            r.name.clone(),
+            Cached {
+                sheets: sheets[first..].to_vec(),
+                size: l.size,
+                pad: l.pad,
+                origins: l.origins.clone(),
+            },
+        );
     }
     Ok(UiSheets { sheets, layout })
 }
@@ -346,6 +407,20 @@ pub fn filter_color(f: Filter, [r, g, b]: [f32; 3]) -> [f32; 3] {
                 0.131 + 0.869 * k,
             ])
         }
+        Filter::HueRotate(deg) => {
+            let (sn, c) = deg.to_radians().sin_cos();
+            m([
+                0.213 + c * 0.787 - sn * 0.213,
+                0.715 - c * 0.715 - sn * 0.715,
+                0.072 - c * 0.072 + sn * 0.928,
+                0.213 - c * 0.213 + sn * 0.143,
+                0.715 + c * 0.285 + sn * 0.140,
+                0.072 - c * 0.072 - sn * 0.283,
+                0.213 - c * 0.213 - sn * 0.787,
+                0.715 - c * 0.715 + sn * 0.715,
+                0.072 + c * 0.928 + sn * 0.072,
+            ])
+        }
         Filter::Saturate(s) => m([
             0.213 + 0.787 * s,
             0.715 - 0.715 * s,
@@ -380,6 +455,30 @@ fn silhouette(im: &RgbaImage, sigma: f32) -> (RgbaImage, u32) {
         },
         pad,
     )
+}
+
+/// Décode le premier niveau d'une texture BC7 (alpha prémultiplié) en image RGBA, à sa taille.
+fn decode_bc7(t: &Bc7Texture) -> RgbaImage {
+    let (pw, ph) = (t.pw as usize, t.ph as usize);
+    let mut full = vec![0u8; pw * ph * 4];
+    let data = &t.levels[0];
+    for by in 0..ph / 4 {
+        for bx in 0..pw / 4 {
+            let o = (by * (pw / 4) + bx) * 16;
+            let dst = (by * 4 * pw + bx * 4) * 4;
+            bcdec_rs::bc7(&data[o..o + 16], &mut full[dst..], pw * 4);
+        }
+    }
+    let (w, h) = (t.width as usize, t.height as usize);
+    let mut pixels = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        pixels.extend_from_slice(&full[y * pw * 4..y * pw * 4 + w * 4]);
+    }
+    RgbaImage {
+        width: t.width,
+        height: t.height,
+        pixels,
+    }
 }
 
 /// Découpe une texture BC7 en tuiles d'au plus `page` px (chevauchement OVERLAP), sans décodage.

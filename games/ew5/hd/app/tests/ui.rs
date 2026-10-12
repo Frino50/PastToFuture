@@ -16,7 +16,7 @@ fn world_map_tiles_and_svg() {
         UiRequest::new("backgrounds/world-map.avif"),
         UiRequest::svg("frames/gear.svg", 256, 256),
     ];
-    let Ok(mut ui) = pollster::block_on(load_ui_images(&assets, &requests, 4096)) else {
+    let Ok(mut ui) = pollster::block_on(load_ui_images(&assets, &requests, 4096, &mut Default::default())) else {
         eprintln!("assets absents : test ignoré");
         return;
     };

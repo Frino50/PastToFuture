@@ -14,6 +14,7 @@ crate-type = ["rlib", "cdylib"]
 
 [dependencies]
 ab_glyph = "0.2.32"
+bcdec_rs = "0.2.0"
 bytemuck = { version = "1.25.2", features = ["derive"] }
 env_logger = "0.11.11"
 ew5-sim = { path = "../sim" }

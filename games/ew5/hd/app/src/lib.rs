@@ -9,12 +9,16 @@ pub mod bricks;
 pub mod draw;
 pub mod fonts;
 pub mod fx;
+pub mod game;
 pub mod gpu;
 pub mod headless;
 pub mod hud;
 pub mod menu_data;
 pub mod paint;
+pub mod save;
 pub mod scene;
+pub mod screens;
+pub mod storage;
 pub mod text;
 pub mod ui;
 

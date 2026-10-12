@@ -82,6 +82,7 @@ pub struct BackgroundData {
 }
 
 /// Texture BC7 lue d'un `.ktx2` : taille de l'image, taille complétée (multiple de 4 / 64), niveaux.
+#[derive(Clone)]
 pub struct Bc7Texture {
     pub width: u32,
     pub height: u32,
@@ -91,12 +92,14 @@ pub struct Bc7Texture {
 }
 
 /// Image en RGBA (alpha prémultiplié), générée par le jeu (chiffres de dégâts, brouillard).
+#[derive(Clone)]
 pub struct RgbaImage {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
 }
 
+#[derive(Clone)]
 pub enum Sheet {
     Bc7(Bc7Texture),
     Rgba(RgbaImage),

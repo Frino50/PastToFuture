@@ -145,6 +145,12 @@ impl Default for Gradients {
 }
 
 impl Gradients {
+    /// La zone, une fois l'atlas chargé ; les dégradés seront redessinés à la demande.
+    pub fn attach(&mut self, im: &crate::atlas::AtlasImage, page: u32) {
+        self.area.attach(im, page);
+        self.cache.clear();
+    }
+
     fn place(&mut self, key: String, w: u32, h: u32, pixels: impl FnOnce() -> Vec<u8>) -> Option<(u32, u32, u32, u32)> {
         if let Some(&p) = self.cache.get(&key) {
             return Some(p);

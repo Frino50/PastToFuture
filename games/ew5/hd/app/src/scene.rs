@@ -96,6 +96,9 @@ pub struct BattleScene {
     /// fin de bataille : temps avant les résultats
     ending: Option<f64>,
     pub result: Option<ResultInfo>,
+    /// résultats demandés (victoire ?) : le jeu les compte dans la sauvegarde et remplace
+    /// `result` par ce qu'elle donne (`game.rs`)
+    pub result_request: Option<bool>,
     /// résultats fermés : la bataille est finie
     pub finished: bool,
     reward: (i64, String, i64, String),
@@ -210,6 +213,7 @@ impl BattleScene {
             drag: None,
             ending: None,
             result: None,
+            result_request: None,
             finished: false,
             reward,
             frame_dt: 0.0,
@@ -333,10 +337,12 @@ impl BattleScene {
         self.ending = Some(RESULT_DELAY);
     }
 
-    /// Résultats (BattleResult) : expérience du niveau et des ennemis vaincus, récompenses.
+    /// Résultats (BattleResult) : expérience du niveau et des ennemis vaincus, récompenses. Sans
+    /// sauvegarde (bataille lancée seule), comptés ici ; dans le jeu, `game.rs` les remplace.
     pub fn show_result(&mut self, win: bool) {
         self.banner = None;
         self.ending = Some(0.0);
+        self.result_request = Some(win);
         let kills = f64::from(self.battle.kills()[0]);
         let mut bonus = (kills * 0.3).floor();
         if !win {
