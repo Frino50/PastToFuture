@@ -75,6 +75,8 @@ Les assets de `public/assets/` sont définitifs : ils ont été produits une foi
 
 Mémoire de texture : les planches d'unités et les décors de bataille sont uniquement en **textures compressées BC7** (`.ktx2`, produits par `flash-toolkit/tools/compress-textures.py` à partir des originaux de `../art/textures/`). Elles restent compressées sur la carte graphique, 4 fois plus légères que des images décodées, sans décodage au chargement : toutes les planches du jeu tiennent en environ 300 Mo au lieu de 1,1 Go. Elles sont rangées dans des pages de 4096² (`TEXTURE_PAGE`, `src/game/battle.ts`), avec 5 niveaux de mipmap précalculés. La carte graphique doit donc lire le BC7 (tous les PC Windows et Linux avec accélération graphique) : sinon, ou en rendu logiciel (SwiftShader), le jeu affiche un message demandant d'activer l'accélération graphique. Les images générées (chiffres de dégâts, brouillard) restent dans une page RGBA à part.
 
+Images de l'interface (`public/assets/ui/`) : chaque `.avif` a son `.ktx2` (BC7) à côté, réencodé une fois par `python3 flash-toolkit/tools/compress-textures.py games/ew5/hd/public/assets/ui games/ew5/hd/public/assets/ui` (à relancer si une image change). Les écrans Vue lisent les `.avif`, la version Rust les `.ktx2` ; les `.avif` seront supprimés avec les écrans Vue. Écart avec l'AVIF invisible (PSNR médian 48 dB, 38 dB au pire sur les petites icônes de la carte). Les `.svg` sont gardés tels quels : la version Rust les dessine au chargement (`resvg`), à la taille voulue.
+
 ## Lancer
 
 À la racine du projet :
