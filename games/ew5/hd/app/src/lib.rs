@@ -1,13 +1,16 @@
 //! Epic War 5 HD en Rust : le jeu complet (rendu wgpu, fenêtre winit), pour PC et pour le web.
 //! La simulation de bataille est dans la crate `ew5-sim` (../sim).
 
+pub mod area;
 pub mod assets;
 pub mod atlas;
+pub mod bricks;
 pub mod draw;
 pub mod fonts;
 pub mod fx;
 pub mod gpu;
 pub mod headless;
+pub mod paint;
 pub mod scene;
 pub mod text;
 pub mod ui;

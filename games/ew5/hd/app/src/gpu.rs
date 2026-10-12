@@ -8,7 +8,8 @@ use bytemuck::{Pod, Zeroable};
 use crate::atlas::{PlacedSheet, Sheet};
 
 /// Une pièce : matrice Flash (a b c d tx ty), puis uv0 et uv1 (u16 × 2), couleur multipliée
-/// (RGBA8), couleur ajoutée (RGB8) et numéro de page (8 bits).
+/// (RGBA8), couleur ajoutée (RGB8) et numéro de page (6 bits) avec sa forme (2 bits, voir
+/// `SOLID` et `ELLIPSE` : formes de l'interface ; la couleur ajoutée sert alors au flou).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Pod, Zeroable)]
 pub struct Instance {
@@ -18,6 +19,11 @@ pub struct Instance {
     pub mul: u32,
     pub add: u32,
 }
+
+/// Forme : pièce d'une couleur unie (sans texture).
+pub const SOLID: u32 = 64;
+/// Forme : ellipse inscrite dans la pièce (image découpée en rond, disque).
+pub const ELLIPSE: u32 = 128;
 
 /// Monde → écran : échelle et décalage en coordonnées normalisées (−1..1).
 #[derive(Clone, Copy, Debug)]
@@ -57,6 +63,8 @@ struct Out {
   @location(1) @interpolate(flat) page: f32,
   @location(2) mul: vec4<f32>,
   @location(3) add: vec3<f32>,
+  @location(4) @interpolate(flat) shape: u32,
+  @location(5) q: vec2<f32>,
 };
 
 @vertex fn vs(i: In) -> Out {
@@ -66,9 +74,12 @@ struct Out {
   var o: Out;
   o.pos = vec4<f32>(w * u.view.xy + u.view.zw, 0.0, 1.0);
   o.uv = mix(i.uv.xy, i.uv.zw, q);
-  o.page = i.add.a * 255.0;
+  let p = u32(round(i.add.a * 255.0));
+  o.page = f32(p & 63u);
+  o.shape = p >> 6u;
   o.mul = i.mul;
   o.add = i.add.rgb;
+  o.q = q;
   return o;
 }
 
@@ -77,8 +88,29 @@ struct Out {
   let layer = i32(o.page + 0.5);
   let c = textureSample(t_bc7, samp, o.uv, max(layer, 0));
   let r = textureSample(t_rgba, samp, o.uv, max(layer - i32(u.split + 0.5), 0));
-  let t = select(r, c, o.page < u.split - 0.5);
-  let rgb = t.rgb * o.mul.rgb + o.add * t.a;
+  var t = select(r, c, o.page < u.split - 0.5);
+  // formes de l'interface : disque ou rectangle, bord net (lissé sur un pixel) ou flou (add.rg :
+  // largeur du flou, en fraction de la pièce) ; SOLID : sans texture
+  let e = length(o.q * 2.0 - 1.0);
+  let fe = fwidth(e);
+  var add = o.add;
+  if (o.shape != 0u) {
+    let soft = o.add.rg;
+    add = vec3<f32>(0.0);
+    var cov = 1.0;
+    if ((o.shape & 2u) != 0u) {
+      cov = select(clamp((1.0 - e) / max(fe, 1e-5) + 0.5, 0.0, 1.0), 1.0 - smoothstep(1.0 - soft.x, 1.0, e), soft.x > 0.0);
+    } else {
+      let ex = select(1.0, smoothstep(0.0, soft.x, o.q.x) * smoothstep(0.0, soft.x, 1.0 - o.q.x), soft.x > 0.0);
+      let ey = select(1.0, smoothstep(0.0, soft.y, o.q.y) * smoothstep(0.0, soft.y, 1.0 - o.q.y), soft.y > 0.0);
+      cov = ex * ey;
+    }
+    if ((o.shape & 1u) != 0u) {
+      t = vec4<f32>(1.0);
+    }
+    t = t * cov;
+  }
+  let rgb = t.rgb * o.mul.rgb + add * t.a;
   let a = t.a * o.mul.a;
   return vec4<f32>(rgb * o.mul.a, a);
 }
@@ -405,18 +437,7 @@ impl Renderer {
                         depth_or_array_layers: 1,
                     },
                 );
-                let (nw, nh) = (w / 2, h / 2);
-                let mut next = vec![0u8; (nw * nh * 4) as usize];
-                for y in 0..nh {
-                    for x in 0..nw {
-                        for c in 0..4 {
-                            let at = |xx: u32, yy: u32| px[((yy * w + xx) * 4 + c) as usize] as u32;
-                            let s = at(2 * x, 2 * y) + at(2 * x + 1, 2 * y) + at(2 * x, 2 * y + 1) + at(2 * x + 1, 2 * y + 1);
-                            next[((y * nw + x) * 4 + c) as usize] = (s / 4) as u8;
-                        }
-                    }
-                }
-                (w, h, px) = (nw, nh, next);
+                (w, h, px) = (w / 2, h / 2, half(&px, w, h));
             }
         }
         self.split = compressed as f32;
@@ -425,34 +446,44 @@ impl Renderer {
     }
 
     /// Écrit w × h pixels RGBA (prémultipliés) en (x, y) de la page `layer` (numéro global, après
-    /// les pages BC7), au niveau 0 seulement : pour ce qui est dessiné à sa taille réelle (texte).
+    /// les pages BC7), avec leurs niveaux de mipmap (moyennes de 2 × 2) tant que le rectangle
+    /// reste aligné : x, y, w, h multiples de 16 donnent 5 niveaux.
     pub fn write_rgba(&self, layer: u32, x: u32, y: u32, w: u32, h: u32, pixels: &[u8]) {
-        if w == 0 || h == 0 {
-            return;
-        }
-        self.queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &self.rgba,
-                mip_level: 0,
-                origin: wgpu::Origin3d {
-                    x,
-                    y,
-                    z: layer - self.split as u32,
+        let (mut x, mut y, mut w, mut h) = (x, y, w, h);
+        let mut px = pixels.to_vec();
+        for m in 0..self.rgba.mip_level_count() {
+            if w == 0 || h == 0 {
+                break;
+            }
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &self.rgba,
+                    mip_level: m,
+                    origin: wgpu::Origin3d {
+                        x,
+                        y,
+                        z: layer - self.split as u32,
+                    },
+                    aspect: wgpu::TextureAspect::All,
                 },
-                aspect: wgpu::TextureAspect::All,
-            },
-            pixels,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(w * 4),
-                rows_per_image: Some(h),
-            },
-            wgpu::Extent3d {
-                width: w,
-                height: h,
-                depth_or_array_layers: 1,
-            },
-        );
+                &px,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(w * 4),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d {
+                    width: w,
+                    height: h,
+                    depth_or_array_layers: 1,
+                },
+            );
+            if x % 2 != 0 || y % 2 != 0 || w % 2 != 0 || h % 2 != 0 {
+                break;
+            }
+            px = half(&px, w, h);
+            (x, y, w, h) = (x / 2, y / 2, w / 2, h / 2);
+        }
     }
 
     /// Efface la cible, puis dessine toutes les pièces de `data` en un seul appel.
@@ -506,4 +537,20 @@ impl Renderer {
         }
         self.queue.submit([enc.finish()]);
     }
+}
+
+/// Niveau de mipmap suivant : moyenne de chaque carré de 2 × 2 pixels.
+fn half(px: &[u8], w: u32, h: u32) -> Vec<u8> {
+    let (nw, nh) = (w / 2, h / 2);
+    let mut next = vec![0u8; (nw * nh * 4) as usize];
+    for y in 0..nh {
+        for x in 0..nw {
+            for c in 0..4 {
+                let at = |xx: u32, yy: u32| u32::from(px[((yy * w + xx) * 4 + c) as usize]);
+                let s = at(2 * x, 2 * y) + at(2 * x + 1, 2 * y) + at(2 * x, 2 * y + 1) + at(2 * x + 1, 2 * y + 1);
+                next[((y * nw + x) * 4 + c) as usize] = (s / 4) as u8;
+            }
+        }
+    }
+    next
 }

@@ -32,8 +32,16 @@ fn world_map_tiles_and_svg() {
     let r = &mut off.renderer;
     r.set_sheets(atlas.page, atlas.layers, atlas.compressed_layers, atlas.rgba_page, &atlas.sheets);
     r.data.clear();
-    draw_image(&mut r.data, &images[0], 0.0, 0.0, f64::from(w), f64::from(h), 1.0);
-    draw_image(&mut r.data, &images[1], 100.0, 100.0, 256.0, 256.0, 1.0);
+    draw_image(
+        &mut r.data,
+        images.get("backgrounds/world-map.avif").unwrap(),
+        0.0,
+        0.0,
+        f64::from(w),
+        f64::from(h),
+        1.0,
+    );
+    draw_image(&mut r.data, images.get("frames/gear.svg").unwrap(), 100.0, 100.0, 256.0, 256.0, 1.0);
     let view = View {
         sx: 2.0 / w as f32,
         sy: -2.0 / h as f32,

@@ -4,7 +4,7 @@
 
 use ew5::assets::Assets;
 use ew5::atlas::{load_unit_atlas, Sheet};
-use ew5::fonts::{glyph_area, rgb, Face, TextStyle, UiText};
+use ew5::fonts::{rgb, Face, TextStyle, UiText};
 use ew5::gpu::View;
 use ew5::headless::{write_png, Offscreen};
 
@@ -78,7 +78,7 @@ fn ui_text_sample() {
         eprintln!("pas de carte graphique lisant le BC7 : test ignoré");
         return;
     };
-    let atlas = pollster::block_on(load_unit_atlas(&assets, &[], None, vec![Sheet::Rgba(glyph_area())], 4096)).unwrap();
+    let atlas = pollster::block_on(load_unit_atlas(&assets, &[], None, vec![Sheet::Rgba(text.area.blank())], 4096)).unwrap();
     text.attach(&atlas.extras[0], atlas.rgba_page);
     let r = &mut off.renderer;
     r.set_sheets(atlas.page, atlas.layers, atlas.compressed_layers, atlas.rgba_page, &atlas.sheets);

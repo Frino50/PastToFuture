@@ -25,6 +25,9 @@ pub const I_MUL: usize = 7;
 pub const I_ADD: usize = 11;
 pub const I_NEXT: usize = 14;
 
+/// Alignement des images RGBA dans leurs pages (5 niveaux de mipmap propres).
+pub const RGBA_ALIGN: u32 = 16;
+
 /// Rectangle (x0, y0, x1, y1) dans le repère de l'unité, dessin tourné vers la gauche.
 pub type Box4 = [f64; 4];
 
@@ -413,9 +416,11 @@ pub async fn load_unit_atlas(
     // Rangement : BC7 dans leurs pages, images décodées dans des pages RGBA à part, après
     let bc7: Vec<usize> = (0..textures.len()).filter(|&i| matches!(textures[i], Sheet::Bc7(_))).collect();
     let rgba: Vec<usize> = (0..textures.len()).filter(|&i| matches!(textures[i], Sheet::Rgba(_))).collect();
+    // images RGBA rangées sur des multiples de 16 px : leurs 5 premiers niveaux de mipmap ne
+    // débordent pas sur les voisines (et les zones remplies en cours de jeu en ont aussi)
     let size = |t: &Sheet| match t {
         Sheet::Bc7(t) => (t.pw, t.ph),
-        Sheet::Rgba(t) => (t.width, t.height),
+        Sheet::Rgba(t) => (t.width.next_multiple_of(RGBA_ALIGN), t.height.next_multiple_of(RGBA_ALIGN)),
     };
     let (pos_bc7, layers_bc7) = pack_pages(&bc7.iter().map(|&i| size(&textures[i])).collect::<Vec<_>>(), page);
     let compressed_layers = if bc7.is_empty() { 0 } else { layers_bc7 };

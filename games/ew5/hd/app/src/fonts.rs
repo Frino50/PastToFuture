@@ -17,8 +17,9 @@ use std::rc::Rc;
 
 use ab_glyph::{point, Font, FontVec, GlyphId, ScaleFont, VariableFont};
 
+use crate::area::DynArea;
 use crate::assets::Assets;
-use crate::atlas::{pack_region, AtlasImage, RgbaImage};
+use crate::atlas::AtlasImage;
 use crate::draw::push_quad;
 use crate::gpu::{Instance, Renderer};
 use crate::text::{em_scale, load_font};
@@ -96,15 +97,6 @@ pub fn rgb(hex: u32) -> [f64; 4] {
     ]
 }
 
-/// Zone vide réservée aux lettres, à passer à `load_unit_atlas` avec les autres images.
-pub fn glyph_area() -> RgbaImage {
-    RgbaImage {
-        width: GLYPH_AREA,
-        height: GLYPH_AREA,
-        pixels: vec![0; (GLYPH_AREA * GLYPH_AREA * 4) as usize],
-    }
-}
-
 /// Place d'une lettre dessinée dans la zone : position (px de la zone), taille, et décalage
 /// de son coin haut-gauche par rapport au point de départ sur la ligne de base.
 #[derive(Clone, Copy)]
@@ -137,13 +129,9 @@ pub struct UiText {
     /// fichiers des polices (Cinzel, Libre Caslon), pour la mise en forme
     bytes: [Vec<u8>; 2],
     shaped: RefCell<HashMap<ShapeKey, Rc<Vec<Placed>>>>,
-    /// zone des lettres : page, coin dans la page, taille de la page
-    area: Option<(u32, u32, u32, u32)>,
+    /// zone des lettres (une image vide rangée dans les pages, voir `area`)
+    pub area: DynArea,
     cache: HashMap<Key, Option<Slot>>,
-    /// rangement en étagères : x, y, hauteur de l'étagère en cours
-    shelf: (u32, u32, u32),
-    /// lettres dessinées pas encore envoyées à la carte graphique
-    pending: Vec<(u32, u32, u32, u32, Vec<u8>)>,
 }
 
 impl UiText {
@@ -160,19 +148,15 @@ impl UiText {
             fonts: [weight(title, 800.0), weight(text, 400.0), weight(bold, 700.0)],
             bytes: [title_bytes, text_bytes],
             shaped: RefCell::new(HashMap::new()),
-            area: None,
+            area: DynArea::new(GLYPH_AREA),
             cache: HashMap::new(),
-            shelf: (0, 0, 0),
-            pending: Vec::new(),
         })
     }
 
-    /// La zone réservée, une fois l'atlas chargé (`glyph_area` parmi ses images en plus).
-    pub fn attach(&mut self, area: &AtlasImage, page: u32) {
-        let pf = f64::from(page);
-        self.area = Some((area.layer, (area.uv[0] * pf).round() as u32, (area.uv[1] * pf).round() as u32, page));
+    /// La zone réservée, une fois l'atlas chargé (`area.blank()` parmi ses images en plus).
+    pub fn attach(&mut self, im: &AtlasImage, page: u32) {
+        self.area.attach(im, page);
         self.cache.clear();
-        self.shelf = (0, 0, 0);
     }
 
     fn font(&self, face: Face) -> &FontVec {
@@ -241,6 +225,21 @@ impl UiText {
         (f64::from(sf.ascent()), f64::from(-sf.descent()))
     }
 
+    /// Boîte d'une ligne comme le navigateur (`line-height`, `None` : normal) : hauteur de la
+    /// ligne et place de la ligne de base depuis son haut. Montée, descente et interligne de la
+    /// police sont arrondis au pixel, comme Chrome.
+    pub fn line_box(&self, face: Face, size: f64, line_height: Option<f64>) -> (f64, f64) {
+        let font = self.font(face);
+        let sf = font.as_scaled(em_scale(font, size as f32));
+        let (asc, desc, gap) = (
+            f64::from(sf.ascent()).round(),
+            f64::from(-sf.descent()).round(),
+            f64::from(sf.line_gap()).round(),
+        );
+        let lh = line_height.unwrap_or(asc + desc + gap);
+        (lh, ((lh - (asc + desc)) / 2.0).floor() + asc)
+    }
+
     /// Coupe le texte en lignes d'au plus `max` unités (aux espaces ; `\n` force une ligne).
     pub fn wrap(&self, st: &TextStyle, text: &str, max: f64) -> Vec<String> {
         let mut lines = Vec::new();
@@ -286,19 +285,23 @@ impl UiText {
         blur: f64,
         color: [f64; 4],
     ) -> f64 {
-        let Some((layer, ax, ay, page)) = self.area else { return 0.0 };
+        if !self.area.attached() {
+            return 0.0;
+        }
         let px_size = ((size * k) * 4.0).round() as u32;
         let blur_q = ((blur * k) * 4.0).round() as u32;
         let base_y = (y * k).round();
         let mut pen = 0.0;
-        let pf = f64::from(page);
         for g in placed {
             if let Some(s) = self.slot((face, g.id, px_size, blur_q)) {
                 let gx = ((x + pen + g.dx) * k).round() + f64::from(s.left);
                 let gy = base_y + (g.dy * k).round() + f64::from(s.top);
-                let (u0, v0) = (f64::from(ax + s.x) / pf, f64::from(ay + s.y) / pf);
-                let (u1, v1) = (u0 + f64::from(s.w) / pf, v0 + f64::from(s.h) / pf);
-                let p = pack_region([u0, v0, u1, v1], layer, color, [0.0; 3]);
+                let Some(p) = self
+                    .area
+                    .region(f64::from(s.x), f64::from(s.y), f64::from(s.w), f64::from(s.h), color, 0)
+                else {
+                    continue;
+                };
                 push_quad(out, p, gx / k, gy / k, f64::from(s.w) / k, f64::from(s.h) / k);
             }
             pen += g.advance;
@@ -332,15 +335,14 @@ impl UiText {
         if blur > 0.0 {
             gaussian(&mut cover, w as usize, h as usize, blur / 2.0);
         }
-        let Some((sx, sy)) = self.place(w, h) else {
+        let Some((sx, sy)) = self.area.alloc(w, h) else {
             // zone pleine : on la vide, les lettres seront redessinées à la demande
             self.cache.clear();
-            self.shelf = (0, 0, 0);
+            self.area.reset();
             return self.slot(key);
         };
         let pixels = cover.iter().flat_map(|&c| [(c * 255.0).round() as u8; 4]).collect();
-        let (_, ax, ay, _) = self.area?;
-        self.pending.push((ax + sx, ay + sy, w, h, pixels));
+        self.area.write(sx, sy, w, h, pixels);
         let s = Slot {
             x: sx,
             y: sy,
@@ -353,29 +355,14 @@ impl UiText {
         Some(s)
     }
 
-    fn place(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
-        let (mut x, mut y, mut row) = self.shelf;
-        if x + w > GLYPH_AREA {
-            (x, y, row) = (0, y + row, 0);
-        }
-        if y + h > GLYPH_AREA || w > GLYPH_AREA {
-            return None;
-        }
-        self.shelf = (x + w, y, row.max(h));
-        Some((x, y))
-    }
-
     /// Envoie à la carte graphique les lettres dessinées depuis la dernière fois.
     pub fn upload(&mut self, r: &Renderer) {
-        let Some((layer, ..)) = self.area else { return };
-        for (x, y, w, h, px) in self.pending.drain(..) {
-            r.write_rgba(layer, x, y, w, h, &px);
-        }
+        self.area.upload(r);
     }
 }
 
 /// Flou gaussien d'écart type `sigma` (px), approché par trois flous en boîte.
-fn gaussian(v: &mut [f32], w: usize, h: usize, sigma: f32) {
+pub fn gaussian(v: &mut [f32], w: usize, h: usize, sigma: f32) {
     // largeur des boîtes pour trois passes (Kovesi)
     let ideal = (12.0 * sigma * sigma / 3.0 + 1.0).sqrt();
     let mut lo = ideal.floor() as i32;
