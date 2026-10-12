@@ -1,0 +1,11 @@
+[package]
+name = "ew5-sim"
+version = "0.1.0"
+edition = "2021"
+description = "Simulation de bataille d'Epic War 5 HD, portée du TypeScript (src/game/) : compilée en WebAssembly pour la version web et en natif pour le .exe"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
