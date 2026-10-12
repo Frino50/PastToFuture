@@ -45,6 +45,44 @@ pub enum GearLook {
     Dim,
 }
 
+/// Fond du médaillon d'un GearFrame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Ground {
+    Color(Color),
+    /// radial-gradient(circle at x% y%, …) : centre (fractions du médaillon), rayon jusqu'au
+    /// coin le plus loin
+    Radial(&'static [Stop], (f64, f64)),
+}
+
+/// Réglages d'un GearFrame : aspect de l'anneau, cadenas, fond et opacité du médaillon, anneau
+/// orné à la place de l'engrenage.
+#[derive(Clone, Copy, Debug)]
+pub struct GearStyle {
+    pub look: GearLook,
+    pub locked: bool,
+    pub ground: Option<Ground>,
+    pub fade: f64,
+    pub band: Option<Band>,
+}
+
+impl Default for GearStyle {
+    fn default() -> Self {
+        Self {
+            look: GearLook::Normal,
+            locked: false,
+            ground: None,
+            fade: 1.0,
+            band: None,
+        }
+    }
+}
+
+impl GearStyle {
+    pub fn look(look: GearLook) -> Self {
+        Self { look, ..Self::default() }
+    }
+}
+
 /// Anneau orné à la place de l'engrenage (écran Formation).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Band {
@@ -173,6 +211,20 @@ pub fn brick_requests() -> Vec<UiRequest> {
         );
         // drop-shadow(0 4px 3px) pour un bouton de 54 de haut : écart type 3 px × 108 / 54
         v.push(UiRequest::svg(&path, w, h).shadow(6.0).named(&format!("button-{n}:shadow")));
+        // plaques des options (190 × 58) : valeur choisie dorée (drop-shadow 4 px et 7 px),
+        // les autres assombries
+        v.push(
+            UiRequest::svg(&path, w, h)
+                .filter(Filter::Brightness(0.55))
+                .named(&format!("button-{n}:dim")),
+        );
+        for blur in [4, 7] {
+            v.push(
+                UiRequest::svg(&path, w, h)
+                    .shadow(blur as f32 * 2.0)
+                    .named(&format!("button-{n}:glow{blur}")),
+            );
+        }
     }
     let gear = |name: &str| UiRequest::svg("frames/gear.svg", GEAR_PX, GEAR_PX).named(name);
     let per_unit = GEAR_PX as f32 / GEAR_NOMINAL;
@@ -748,6 +800,28 @@ impl Ui {
             .collect()
     }
 
+    /// Plaque d'un choix (options) : la valeur choisie a un halo doré, les autres sont
+    /// assombries ; pas d'ombre ni de survol. Renvoie vrai si elle vient d'être cliquée.
+    pub fn choice_button(&mut self, r: Rect, variant: u8, text: &str, font_size: f64, on: bool) -> bool {
+        let base = format!("button-{variant}");
+        let mut color = [0x1c, 0x14, 0x0a].map(|v| f64::from(v) / 255.0);
+        if on {
+            // drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 7px #ffb000) : la seconde ombre
+            // entoure aussi la première
+            for _ in 0..2 {
+                self.draw_named(&format!("{base}:glow7"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+            }
+            self.draw_named(&format!("{base}:glow4"), r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
+            self.draw_named(&base, r, [1.0; 4], 0);
+        } else {
+            self.draw_named(&format!("{base}:dim"), r, [1.0; 4], 0);
+            color = color.map(|c| c * 0.55);
+        }
+        let st = TextStyle::new(Face::TextBold, font_size, [color[0], color[1], color[2], 1.0]);
+        self.label_centered(&st, text, r);
+        self.clicked(r)
+    }
+
     // --- Board ------------------------------------------------------------------------------
 
     /// Plaque noire cerclée d'acier (Board).
@@ -900,20 +974,30 @@ impl Ui {
 
     /// Médaillon rond dans un engrenage ou un anneau orné (GearFrame) : `r` est sa case carrée ;
     /// le médaillon en occupe les 68 % du centre. Renvoie la case du médaillon.
-    #[allow(clippy::too_many_arguments)]
-    pub fn gear_frame(
-        &mut self,
-        r: Rect,
-        layers: &Layers,
-        locked: bool,
-        look: GearLook,
-        ground: Option<Color>,
-        fade: f64,
-        band: Option<Band>,
-    ) -> Rect {
+    pub fn gear_frame(&mut self, r: Rect, layers: &Layers, style: &GearStyle) -> Rect {
+        let GearStyle {
+            look,
+            locked,
+            ground,
+            fade,
+            band,
+        } = *style;
         let medal = [r[0] + r[2] * 0.16, r[1] + r[3] * 0.16, r[2] * 0.68, r[3] * 0.68];
         let (cx, cy) = (medal[0] + medal[2] / 2.0, medal[1] + medal[3] / 2.0);
-        disc(&mut self.out, cx, cy, medal[2] / 2.0, alpha(ground.unwrap_or(rgb(0x0b0908)), fade));
+        match ground {
+            Some(Ground::Radial(stops, (fx, fy))) => {
+                let d = medal[2];
+                let c = (medal[0] + fx * d, medal[1] + fy * d);
+                let radius = (fx.max(1.0 - fx).powi(2) + fy.max(1.0 - fy).powi(2)).sqrt() * d;
+                self.grad.radial_in(&mut self.out, medal, c, radius, stops, ELLIPSE);
+                if fade < 1.0 {
+                    let n = self.out.len();
+                    self.fade_since(n - 1, fade);
+                }
+            }
+            Some(Ground::Color(c)) => disc(&mut self.out, cx, cy, medal[2] / 2.0, alpha(c, fade)),
+            None => disc(&mut self.out, cx, cy, medal[2] / 2.0, alpha(rgb(0x0b0908), fade)),
+        }
         self.layers(medal, layers, true, fade);
         if locked {
             self.draw_named("lock", [cx - 17.0, cy - 17.0, 34.0, 34.0], [1.0, 1.0, 1.0, fade], 0);

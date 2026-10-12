@@ -3,7 +3,8 @@
 //! `ew5` : le jeu, depuis l'écran titre (`--stage N` : directement ce niveau, avec la
 //! sauvegarde du héros 1).
 //! Vérifications sans fenêtre, image écrite dans un PNG (`--size 1600x824`) :
-//! `ew5 --capture image.png --screen cover|hero|map|area1..4|prologue-N|ending-N[:état]` : un
+//! `ew5 --capture image.png --screen cover|hero|map|area1..4|prologue-N|ending-N|
+//! achievements|options|credits[:état]` : un
 //! écran, dans un état donné (`level:N` : fenêtre du niveau N, voir `Screen::dev`) ;
 //! `ew5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
 //! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]` : une bataille
@@ -113,6 +114,9 @@ fn screen_nav(name: &str) -> Result<Nav, String> {
         "map" => Ok(Nav::Map(0)),
         "cover" => Ok(Nav::Cover),
         "hero" => Ok(Nav::HeroSelect),
+        "achievements" => Ok(Nav::Achievements),
+        "options" => Ok(Nav::Options),
+        "credits" => Ok(Nav::Credits),
         _ if name.starts_with("prologue-") || name.starts_with("ending-") => Ok(Nav::Cutscene(name.to_string(), Box::new(Nav::Map(0)))),
         _ => match name.strip_prefix("area").and_then(|n| n.parse::<u8>().ok()) {
             Some(n @ 1..=4) => Ok(Nav::Map(n)),

@@ -233,6 +233,26 @@ impl Gradients {
         }
     }
 
+    /// Dégradé radial en cercle de centre `c` et de rayon `radius` (t = 1 sur le cercle), dessiné
+    /// dans le rectangle `r` seulement (qui doit tenir dans le carré du cercle), forme `shape`
+    /// (`ELLIPSE` : découpé en disque).
+    pub fn radial_in(&mut self, out: &mut Vec<Instance>, r: Rect, (cx, cy): (f64, f64), radius: f64, stops: &[Stop], shape: u32) {
+        let key = format!("r{stops:?}");
+        let n = RADIAL;
+        let Some((x, y, ..)) = self.place(key, n, n, || radial_pixels(stops, n)) else {
+            return;
+        };
+        let nf = f64::from(n);
+        let to = |v: f64, c: f64| ((v - (c - radius)) / (2.0 * radius) * nf).clamp(0.5, nf - 0.5);
+        let (u0, v0, u1, v1) = (to(r[0], cx), to(r[1], cy), to(r[0] + r[2], cx), to(r[1] + r[3], cy));
+        if let Some(p) = self
+            .area
+            .region(f64::from(x) + u0, f64::from(y) + v0, u1 - u0, v1 - v0, [1.0; 4], shape)
+        {
+            push_quad(out, p, r[0], r[1], r[2], r[3]);
+        }
+    }
+
     /// Dégradé radial (radial-gradient en ellipse) de centre (cx, cy) et de rayons (rx, ry) : t
     /// = 1 sur l'ellipse ; la dernière couleur continue au-delà, jusqu'au bord du rectangle `clip`.
     pub fn radial(&mut self, out: &mut Vec<Instance>, center: (f64, f64), radii: (f64, f64), stops: &[Stop], clip: Rect) {

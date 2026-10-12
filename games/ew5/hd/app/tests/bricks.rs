@@ -5,7 +5,7 @@
 
 use ew5::assets::Assets;
 use ew5::atlas::load_unit_atlas;
-use ew5::bricks::{Band, Gauge, GearLook, Heading, Input, Layers, Ring, RuleKind, Ui, UiLoad};
+use ew5::bricks::{Band, Gauge, GearLook, GearStyle, Heading, Input, Layers, Ring, RuleKind, Ui, UiLoad};
 use ew5::fonts::{rgb, Face, TextStyle};
 use ew5::headless::{write_png, Offscreen};
 use ew5::ui::UiRequest;
@@ -64,56 +64,30 @@ fn gallery(ui: &mut Ui) {
     ui.medallion(at(1490.0, 50.0, 100.0, 100.0), &skill, false, None);
     ui.gear(at(1640.0, 40.0, 120.0, 120.0));
 
-    ui.gear_frame(at(1000.0, 230.0, 150.0, 150.0), &hero, false, GearLook::Normal, None, 1.0, None);
-    ui.gear_frame(at(1170.0, 230.0, 150.0, 150.0), &hero, false, GearLook::Selected, None, 1.0, None);
-    ui.gear_frame(
-        at(1340.0, 230.0, 150.0, 150.0),
-        &Layers::default(),
-        true,
-        GearLook::Dim,
-        None,
-        1.0,
-        None,
-    );
+    ui.gear_frame(at(1000.0, 230.0, 150.0, 150.0), &hero, &GearStyle::default());
+    ui.gear_frame(at(1170.0, 230.0, 150.0, 150.0), &hero, &GearStyle::look(GearLook::Selected));
+    let locked = GearStyle {
+        look: GearLook::Dim,
+        locked: true,
+        ..GearStyle::default()
+    };
+    ui.gear_frame(at(1340.0, 230.0, 150.0, 150.0), &Layers::default(), &locked);
     let g = at(1510.0, 230.0, 150.0, 150.0);
-    ui.gear_frame(g, &skill, false, GearLook::Off, None, 1.0, None);
+    ui.gear_frame(g, &skill, &GearStyle::look(GearLook::Off));
     ui.tag(g[0] + 75.0, g[1] + 128.0, 70.0, "MAX", 15.0);
-    ui.gear_frame(
-        at(1000.0, 420.0, 150.0, 150.0),
-        &hero,
-        false,
-        GearLook::Normal,
-        None,
-        1.0,
-        Some(Band::Crown),
-    );
-    ui.gear_frame(
-        at(1170.0, 420.0, 150.0, 150.0),
-        &hero,
-        false,
-        GearLook::Selected,
-        None,
-        1.0,
-        Some(Band::Crown),
-    );
-    ui.gear_frame(
-        at(1340.0, 420.0, 150.0, 150.0),
-        &hero,
-        false,
-        GearLook::Normal,
-        None,
-        1.0,
-        Some(Band::Studs),
-    );
-    ui.gear_frame(
-        at(1510.0, 420.0, 150.0, 150.0),
-        &skill,
-        false,
-        GearLook::Normal,
-        None,
-        1.0,
-        Some(Band::Plate),
-    );
+    for (x, layers, look, band) in [
+        (1000.0, &hero, GearLook::Normal, Band::Crown),
+        (1170.0, &hero, GearLook::Selected, Band::Crown),
+        (1340.0, &hero, GearLook::Normal, Band::Studs),
+        (1510.0, &skill, GearLook::Normal, Band::Plate),
+    ] {
+        let style = GearStyle {
+            look,
+            band: Some(band),
+            ..GearStyle::default()
+        };
+        ui.gear_frame(at(x, 420.0, 150.0, 150.0), layers, &style);
+    }
 
     let labels = ["Formation", "Options", "Start", "Erase"];
     for (i, r) in Ui::space_between(bar, &[220.0; 4], 54.0).into_iter().enumerate() {

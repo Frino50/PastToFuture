@@ -19,6 +19,7 @@ use crate::screens::cover::CoverScreen;
 use crate::screens::cutscene::{parse_cutscenes, CutsceneScreen, Page};
 use crate::screens::hero::HeroScreen;
 use crate::screens::map::MapScreen;
+use crate::screens::menus::{AchievementScreen, CreditsScreen, OptionsScreen};
 use crate::screens::{GameCtx, Nav, Screen};
 use crate::ui::ImageCache;
 
@@ -35,6 +36,8 @@ pub struct Game {
     /// l'écran affiché, ou celui à charger avant la prochaine image
     pub nav: Nav,
     pending: Option<Nav>,
+    /// carte ou zone d'où les menus de la barre ont été ouverts (et où ils reviennent)
+    map_area: u8,
     /// textes des cinématiques, lus à la première
     cutscenes: Option<HashMap<String, Vec<Page>>>,
     /// rideau noir qui s'efface (début, temps de l'interface) : l'écran titre finit sur du noir
@@ -68,6 +71,7 @@ impl Game {
             battle: None,
             finale: false,
             atlas: None,
+            map_area: 0,
             cutscenes: None,
             curtain: None,
             nav: first.clone(),
@@ -112,12 +116,18 @@ impl Game {
         }
         let screen: Box<dyn Screen> = match &nav {
             Nav::Map(area) => {
-                // GameFramework.achievementCheck : au plus un succès par passage
-                if self.ctx.save.achievement_update(&self.ctx.data) > 0 {
+                // GameFramework.achievementCheck : au plus un succès par arrivée sur la carte du
+                // monde (pas au retour d'un menu de la barre, ouvert par-dessus dans l'original)
+                let from_menu = matches!(self.nav, Nav::Achievements | Nav::Options | Nav::Credits);
+                if *area == 0 && !from_menu && self.ctx.save.achievement_update(&self.ctx.data) > 0 {
                     self.ctx.save.write();
                 }
+                self.map_area = *area;
                 Box::new(MapScreen::new(&self.ctx, *area))
             }
+            Nav::Achievements => Box::new(AchievementScreen::new(self.map_area)),
+            Nav::Options => Box::new(OptionsScreen::new(self.map_area)),
+            Nav::Credits => Box::new(CreditsScreen::new(self.map_area)),
             Nav::Cover => Box::new(CoverScreen::new((self.ui.time * 1000.0) as u64 ^ 0x2545_f491_4f6c_dd1d)),
             Nav::HeroSelect => {
                 if self.nav == Nav::Cover {

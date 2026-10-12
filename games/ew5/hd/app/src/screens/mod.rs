@@ -7,6 +7,7 @@ pub mod cover;
 pub mod cutscene;
 pub mod hero;
 pub mod map;
+pub mod menus;
 
 use ew5_sim::data::GameData;
 

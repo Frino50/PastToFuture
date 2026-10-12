@@ -9,8 +9,7 @@
 //! héros est choisi dès l'arrivée (l'original n'en choisit aucun).
 
 use super::{GameCtx, Nav, Screen};
-use crate::bricks::Gauge;
-use crate::bricks::{ink, GearLook, Heading, Layers, Ring, RuleKind, Ui};
+use crate::bricks::{ink, Gauge, GearStyle, Heading, Layers, Ring, RuleKind, Ui};
 use crate::fonts::{rgb, Face, TextStyle};
 use crate::gpu::ELLIPSE;
 use crate::menu_data::{request, skill_image, tall_portrait_of};
@@ -329,7 +328,7 @@ impl HeroScreen {
                 images: images.iter().map(String::as_str).collect(),
                 cover: false,
             };
-            ui.gear_frame(gear, &layers, false, GearLook::Normal, None, 1.0, None);
+            ui.gear_frame(gear, &layers, &GearStyle::default());
             let tx = px + g + 12.0;
             let mut ty = y + (powers_h - text_h(t)) / 2.0;
             ui.label(&kind_st, p.kind, tx, ty + kind_base);
