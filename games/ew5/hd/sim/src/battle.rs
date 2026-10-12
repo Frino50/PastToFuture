@@ -13,11 +13,11 @@ use crate::random::{fingerprint, Random};
 use crate::setup::{js_key, AttackEvent, Box4, Command, FxKind, HitParams, Kind, Setup};
 use crate::simmath::{atan2, cos, sin, DRAG_30, DRAG_98};
 
-const FLASH_FPS: f64 = 22.0;
+pub const FLASH_FPS: f64 = 22.0;
 /// Pas de simulation fixe.
 pub const DT: f64 = 1.0 / 30.0;
 /// Images Flash par pas de simulation.
-const FF: f64 = FLASH_FPS / 30.0;
+pub const FF: f64 = FLASH_FPS / 30.0;
 const LANE_DEPTH: f64 = 20.0;
 const FADE_TIME: f64 = 1.0;
 const AI_DELAY: f64 = 12.0 / FLASH_FPS;
@@ -30,12 +30,12 @@ const MAX_DECALS: u32 = 400;
 const PART_FLOOR: f64 = 230.0;
 
 // États (State) et animations (Anim) de world.ts
-const MOVE: u8 = 0;
-const IDLE: u8 = 1;
-const ATTACK: u8 = 2;
-const HIT: u8 = 3;
-const DEAD: u8 = 4;
-const FLY: u8 = 5;
+pub const MOVE: u8 = 0;
+pub const IDLE: u8 = 1;
+pub const ATTACK: u8 = 2;
+pub const HIT: u8 = 3;
+pub const DEAD: u8 = 4;
+pub const FLY: u8 = 5;
 const A_STANDBY: u8 = 0;
 const A_MOVE: u8 = 1;
 const A_ATTACK: u8 = 2;
@@ -45,20 +45,20 @@ const A_FLY: u8 = 5;
 const A_RECOVER: u8 = 6;
 const A_HIT_STUN: u8 = 7;
 // Rôles (Role)
-const R_UNIT: u8 = 0;
-const R_HERO: u8 = 1;
-const R_BOSS: u8 = 2;
-const R_STRUCTURE: u8 = 3;
+pub const R_UNIT: u8 = 0;
+pub const R_HERO: u8 = 1;
+pub const R_BOSS: u8 = 2;
+pub const R_STRUCTURE: u8 = 3;
 // Modes des effets (Mode de effects.ts)
-const M_PROJECTILE: u8 = 0;
-const M_BOMB: u8 = 1;
-const M_ANIM: u8 = 2;
-const M_METEOR: u8 = 3;
-const M_TORNADO: u8 = 4;
-const M_RAIN: u8 = 5;
-const M_VISUAL: u8 = 6;
-const M_DECAL: u8 = 7;
-const M_PART: u8 = 8;
+pub const M_PROJECTILE: u8 = 0;
+pub const M_BOMB: u8 = 1;
+pub const M_ANIM: u8 = 2;
+pub const M_METEOR: u8 = 3;
+pub const M_TORNADO: u8 = 4;
+pub const M_RAIN: u8 = 5;
+pub const M_VISUAL: u8 = 6;
+pub const M_DECAL: u8 = 7;
+pub const M_PART: u8 = 8;
 
 /// `a || b` de JavaScript pour un nombre facultatif : b si a est absent, 0 ou NaN.
 fn or_js(a: Option<f64>, b: f64) -> f64 {
@@ -93,50 +93,51 @@ fn resist_mult(r: f64) -> f64 {
 }
 
 /// Tableaux des unités (world.ts) : un tableau par propriété, de taille `capacity`.
+/// Tableaux des unités, en lecture pour le rendu (`Battle::units`).
 #[derive(Default)]
-struct Units {
-    alive: Vec<u8>,
-    team: Vec<u8>,
-    kind: Vec<u8>,
-    state: Vec<u8>,
-    anim: Vec<u8>,
-    group: Vec<u8>,
-    role: Vec<u8>,
-    dir: Vec<i8>,
-    next_event: Vec<u8>,
-    x: Vec<f32>,
-    prev_x: Vec<f32>,
-    y: Vec<f32>,
-    lift: Vec<f32>,
-    prev_lift: Vec<f32>,
-    lift_v: Vec<f32>,
-    vx: Vec<f32>,
-    hp: Vec<f32>,
-    max_hp: Vec<f32>,
-    atk: Vec<f32>,
-    scale: Vec<f32>,
-    speed: Vec<f32>,
-    post: Vec<f32>,
-    move_to: Vec<f32>,
-    action_timer: Vec<f32>,
-    anim_time: Vec<f32>,
-    t_rage: Vec<f32>,
-    t_shield: Vec<f32>,
-    t_regen: Vec<f32>,
-    t_recover: Vec<f32>,
-    t_regen2: Vec<f32>,
-    t_burn: Vec<f32>,
-    t_poison: Vec<f32>,
-    t_freeze: Vec<f32>,
-    t_shock: Vec<f32>,
-    burn_dmg: Vec<f32>,
-    poison_dmg: Vec<f32>,
-    fresh: Vec<u8>,
+pub struct Units {
+    pub alive: Vec<u8>,
+    pub team: Vec<u8>,
+    pub kind: Vec<u8>,
+    pub state: Vec<u8>,
+    pub anim: Vec<u8>,
+    pub group: Vec<u8>,
+    pub role: Vec<u8>,
+    pub dir: Vec<i8>,
+    pub next_event: Vec<u8>,
+    pub x: Vec<f32>,
+    pub prev_x: Vec<f32>,
+    pub y: Vec<f32>,
+    pub lift: Vec<f32>,
+    pub prev_lift: Vec<f32>,
+    pub lift_v: Vec<f32>,
+    pub vx: Vec<f32>,
+    pub hp: Vec<f32>,
+    pub max_hp: Vec<f32>,
+    pub atk: Vec<f32>,
+    pub scale: Vec<f32>,
+    pub speed: Vec<f32>,
+    pub post: Vec<f32>,
+    pub move_to: Vec<f32>,
+    pub action_timer: Vec<f32>,
+    pub anim_time: Vec<f32>,
+    pub t_rage: Vec<f32>,
+    pub t_shield: Vec<f32>,
+    pub t_regen: Vec<f32>,
+    pub t_recover: Vec<f32>,
+    pub t_regen2: Vec<f32>,
+    pub t_burn: Vec<f32>,
+    pub t_poison: Vec<f32>,
+    pub t_freeze: Vec<f32>,
+    pub t_shock: Vec<f32>,
+    pub burn_dmg: Vec<f32>,
+    pub poison_dmg: Vec<f32>,
+    pub fresh: Vec<u8>,
 }
 
 /// Ce qui définit un effet (le `def` de effects.ts).
 #[derive(Clone)]
-enum Def {
+pub enum Def {
     None,
     Ammo(String),
     Magic(String),
@@ -144,30 +145,31 @@ enum Def {
 }
 
 /// Tableaux des effets (effects.ts), de taille `capacity`.
+/// Tableaux des effets, en lecture pour le rendu (`Battle::effects`).
 #[derive(Default)]
-struct Effects {
-    kind: Vec<u16>,
-    mode: Vec<u8>,
-    team: Vec<u8>,
-    owner: Vec<i32>,
-    x: Vec<f32>,
-    y: Vec<f32>,
-    prev_x: Vec<f32>,
-    prev_y: Vec<f32>,
-    vx: Vec<f32>,
-    vy: Vec<f32>,
-    rot: Vec<f32>,
-    scale: Vec<f32>,
-    flip: Vec<i8>,
-    frame: Vec<f32>,
-    life: Vec<f32>,
-    atk: Vec<f32>,
-    atk_b: Vec<f32>,
-    fixed: Vec<u8>,
-    gore: Vec<u8>,
-    attack_type: Vec<String>,
-    elemental: Vec<String>,
-    def: Vec<Def>,
+pub struct Effects {
+    pub kind: Vec<u16>,
+    pub mode: Vec<u8>,
+    pub team: Vec<u8>,
+    pub owner: Vec<i32>,
+    pub x: Vec<f32>,
+    pub y: Vec<f32>,
+    pub prev_x: Vec<f32>,
+    pub prev_y: Vec<f32>,
+    pub vx: Vec<f32>,
+    pub vy: Vec<f32>,
+    pub rot: Vec<f32>,
+    pub scale: Vec<f32>,
+    pub flip: Vec<i8>,
+    pub frame: Vec<f32>,
+    pub life: Vec<f32>,
+    pub atk: Vec<f32>,
+    pub atk_b: Vec<f32>,
+    pub fixed: Vec<u8>,
+    pub gore: Vec<u8>,
+    pub attack_type: Vec<String>,
+    pub elemental: Vec<String>,
+    pub def: Vec<Def>,
 }
 
 /// Paramètres de dégâts d'un effet (`Source` de effects.ts).
@@ -773,6 +775,98 @@ impl Battle {
             200 => p!(self.group_count),
             _ => std::ptr::null(),
         }
+    }
+
+    /// Unités (de 0 à `high()`), en lecture.
+    pub fn units(&self) -> &Units {
+        &self.u
+    }
+    /// Effets (de 0 à `fx_count()`), en lecture.
+    pub fn effects(&self) -> &Effects {
+        &self.fx
+    }
+    pub fn high(&self) -> usize {
+        self.high
+    }
+    pub fn fx_count(&self) -> usize {
+        self.fx_count
+    }
+    /// Change à chaque apparition (le rendu retrie alors la profondeur).
+    pub fn spawn_version(&self) -> u32 {
+        self.spawn_version
+    }
+    pub fn kills(&self) -> [u32; 2] {
+        self.kills
+    }
+    /// Index du héros (-1 avant le départ).
+    pub fn hero(&self) -> i32 {
+        self.hero
+    }
+    pub fn setup(&self) -> &Setup {
+        &self.setup
+    }
+    /// Effectif vivant de chaque groupe (barre de bataille).
+    pub fn group_count(&self, group: u8) -> i32 {
+        self.group_count[group as usize]
+    }
+    /// Teinte d'état à afficher (TINTS de world.ts : brûlure, poison, gel, foudre, rage,
+    /// bouclier, régénération), ajout RVB sur 255.
+    pub fn tint(&self, i: usize) -> Option<[u32; 3]> {
+        let u = &self.u;
+        if u.t_burn[i] > 0.0 {
+            Some([120, 30, 0])
+        } else if u.t_poison[i] > 0.0 {
+            Some([30, 0, 120])
+        } else if u.t_freeze[i] > 0.0 {
+            Some([0, 60, 180])
+        } else if u.t_shock[i] > 0.0 {
+            Some([90, 180, 30])
+        } else if u.t_rage[i] > 0.0 {
+            Some([30, 0, 0])
+        } else if u.t_shield[i] > 0.0 {
+            Some([30, 30, 10])
+        } else if u.t_regen[i] > 0.0 {
+            Some([0, 30, 0])
+        } else {
+            None
+        }
+    }
+    /// Zone touchée par un sort autour du point visé (Effects.spellArea) : (x0, x1, allié).
+    pub fn spell_area(&self, name: &str) -> Option<(f64, f64, bool)> {
+        let s = self.setup.spells.get(name)?;
+        if s.kind == "firstaid" || s.kind == "build" {
+            return None;
+        }
+        let ally = matches!(s.kind.as_str(), "heal" | "rage" | "shield" | "regen");
+        if s.kind == "arrows" {
+            return Some((-50.0, 50.0, ally));
+        }
+        let k = self.setup.fx_kinds.get(*self.fx_index.get(&s.symbol)?)?;
+        let (mut b0, mut b1) = (f64::INFINITY, f64::NEG_INFINITY);
+        for &f in &s.frames {
+            let i = f as usize;
+            let area = i
+                .checked_sub(1)
+                .and_then(|j| k.hit_boxes.get(j).copied().flatten())
+                .or_else(|| k.hit_boxes.get(i).copied().flatten())
+                .or(k.reach);
+            if let Some(a) = area {
+                b0 = b0.min(a[0]);
+                b1 = b1.max(a[2]);
+            }
+        }
+        if b0 > b1 {
+            return None;
+        }
+        if s.kind == "meteor" {
+            return Some((b0 - 50.0, b1 + 50.0, ally));
+        }
+        let (mut x0, mut x1) = (f64::INFINITY, f64::NEG_INFINITY);
+        for p in &s.parts {
+            x0 = x0.min(p.dx + b0 * p.scale);
+            x1 = x1.max(p.dx + b1 * p.scale);
+        }
+        Some((x0, x1, ally))
     }
 
     /// Unités vivantes.
