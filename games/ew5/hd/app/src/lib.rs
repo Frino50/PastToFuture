@@ -4,8 +4,10 @@
 pub mod assets;
 pub mod atlas;
 pub mod draw;
+pub mod fx;
 pub mod gpu;
 pub mod scene;
+pub mod text;
 
 /// Animations chargées → ce que la simulation en lit.
 pub fn anim_info(a: &atlas::UnitAnimData) -> ew5_sim::data::AnimInfo {

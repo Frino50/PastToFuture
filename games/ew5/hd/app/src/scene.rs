@@ -2,14 +2,16 @@
 //! Chargement du niveau, pas de simulation fixes (DT) à la vitesse choisie, caméra (460 unités
 //! de haut au-dessus de la barre, défilement horizontal borné au terrain), ordres du joueur.
 
-use ew5_sim::battle::DT;
+use ew5_sim::battle::{Event, DT};
 use ew5_sim::data::{prepare_battle, required_assets, BattleParty, GameData, PlayerBonus, StageData};
 use ew5_sim::{Battle, Outcome};
 
 use crate::assets::Assets;
 use crate::atlas::{load_unit_atlas, UnitAtlas};
 use crate::draw::{Background, WorldArt};
+use crate::fx::{fog_image, Fog, Weather};
 use crate::gpu::{Renderer, View};
+use crate::text::{glyph_sheet, load_font, DamageTexts, DAMAGE_FONT};
 
 /// Pages des planches HD (unités ×2, décors ×2).
 pub const TEXTURE_PAGE: u32 = 4096;
@@ -52,6 +54,9 @@ pub struct BattleScene {
     pub stage: StageData,
     background: Background,
     art: WorldArt,
+    texts: DamageTexts,
+    pub fog: Fog,
+    weather: Weather,
     pub cam: Camera,
     /// taille de la fenêtre en px (logiques)
     pub win: (f64, f64),
@@ -63,12 +68,18 @@ pub struct BattleScene {
     pub keys: Vec<String>,
     scroll_accel: f64,
     pub time: f64,
+    /// pointeur (px logiques), s'il est dans la fenêtre
+    pub mouse: Option<(f64, f64)>,
+    /// glisser pour faire défiler : dernier x et distance parcourue
+    drag: Option<(f64, f64)>,
 }
 
 impl BattleScene {
     pub async fn load(assets: &Assets, data: &GameData, setup: &GameSetup, seed: u32) -> Result<Self, String> {
         let (symbols, bg) = required_assets(data, setup.stage, &setup.hero, &setup.formation, &setup.spells)?;
-        let atlas = load_unit_atlas(assets, &symbols, Some(&bg), Vec::new(), TEXTURE_PAGE).await?;
+        let font = load_font(&assets.read(DAMAGE_FONT).await?)?;
+        let (sheet, glyphs) = glyph_sheet(&font);
+        let atlas = load_unit_atlas(assets, &symbols, Some(&bg), vec![sheet, fog_image()], TEXTURE_PAGE).await?;
         let bonus = |n: &str| setup.bonus.iter().find(|(k, _)| k == n).map(|(_, b)| b.clone());
         let party = BattleParty {
             hero: &setup.hero,
@@ -80,12 +91,18 @@ impl BattleScene {
         let battle = Battle::new(prepared.setup, seed);
         let art = WorldArt::new(&atlas, kinds, &battle);
         let background = Background::new(atlas.background.as_ref().ok_or("Décor non chargé")?, atlas.page);
+        let texts = DamageTexts::new(&glyphs, &atlas.extras[0], seed);
+        let fog = Fog::new(&atlas.extras[1], atlas.rgba_page, prepared.stage.id);
+        let weather = Weather::new(prepared.stage.background_variant.unwrap_or(0.0), seed);
         Ok(Self {
             atlas,
             battle,
             stage: prepared.stage,
             background,
             art,
+            texts,
+            fog,
+            weather,
             cam: Camera { x: 0.0, y: 0.0, zoom: 1.0 },
             win: (1280.0, 640.0),
             acc: 0.0,
@@ -96,6 +113,8 @@ impl BattleScene {
             keys: Vec::new(),
             scroll_accel: 1.0,
             time: 0.0,
+            mouse: None,
+            drag: None,
         })
     }
 
@@ -157,12 +176,31 @@ impl BattleScene {
             self.acc += elapsed * self.speed;
             let mut guard = 0;
             while self.acc >= DT && guard < 40 {
-                self.battle.step();
-                self.battle.take_events();
+                self.tick();
                 self.acc -= DT;
                 guard += 1;
             }
         }
+    }
+
+    /// Un pas fixe : simulation, puis brouillard et météo.
+    pub fn tick(&mut self) {
+        self.battle.step();
+        self.texts.step();
+        for e in self.battle.take_events() {
+            if let Event::Text(text, style, x, y) = e {
+                self.texts.spawn(&text, style, x, y);
+            }
+        }
+        let u = self.battle.units();
+        for i in 0..self.battle.high() {
+            if u.alive[i] != 0 && u.team[i] == 0 {
+                self.fog.ally(f64::from(u.x[i]));
+            }
+        }
+        self.fog.step();
+        let hw = self.win.0 / self.cam.zoom / 2.0;
+        self.weather.step(self.cam.x - hw, self.cam.x + hw);
     }
 
     /// Fraction du pas en cours (interpolation du dessin).
@@ -201,6 +239,10 @@ impl BattleScene {
         self.art.draw_effects(&mut out, &self.atlas, &self.battle, alpha, true);
         self.art.draw_units(&mut out, &self.atlas, &self.battle, alpha);
         self.art.draw_effects(&mut out, &self.atlas, &self.battle, alpha, false);
+        self.texts.draw(&mut out, alpha); // contINFO
+        self.fog
+            .draw(&mut out, self.cam.x + half_w, self.cam.y - half_h, self.cam.y + half_h); // contFOG
+        self.weather.draw(&mut out, &self.atlas.units, alpha); // contFILTER, au-dessus du brouillard
         r.data = out;
         r.draw(target, view, [0.2, 0.3, 0.28]);
     }
@@ -212,8 +254,12 @@ impl BattleScene {
             .collect()
     }
 
-    /// Ordre aux unités choisies, ou sort, au point x du monde (clic, Espace).
+    /// Ordre aux unités choisies, ou sort, au point x du monde (clicEXECUTE : rien dans le
+    /// brouillard).
     pub fn click(&mut self, x: f64) {
+        if self.fog.inside(x) {
+            return;
+        }
         if let Some((name, cost)) = self.spell.take() {
             if self.battle.mana >= cost {
                 self.battle.cast_spell(&name, x, cost);
@@ -225,12 +271,39 @@ impl BattleScene {
         }
     }
 
-    /// Raccourcis de l'original (BattleSystem.update).
-    pub fn key_down(&mut self, code: &str) {
+    pub fn pointer_down(&mut self, x: f64) {
+        self.drag = Some((x, 0.0));
+    }
+
+    /// Le pointeur bouge ; bouton enfoncé, la vue suit.
+    pub fn pointer_move(&mut self, x: f64, y: f64) {
+        self.mouse = Some((x, y));
+        if let Some((last, moved)) = self.drag {
+            let dx = x - last;
+            self.cam.x -= dx / self.cam.zoom;
+            self.clamp_camera();
+            self.drag = Some((x, moved + dx.abs()));
+        }
+    }
+
+    /// Bouton relâché : un clic (sans glisser) donne l'ordre ou lance le sort.
+    pub fn pointer_up(&mut self, x: f64) {
+        if let Some((_, moved)) = self.drag.take() {
+            if moved < 6.0 && !self.paused && self.battle.result.is_none() {
+                self.click(self.screen_to_world_x(x));
+            }
+        }
+    }
+
+    /// Raccourcis de l'original (BattleSystem.update), inactifs pendant une pause :
+    /// 1 héros, 2 à 7 groupes 1 à 6 · C tous les groupes, V avec le héros · X / Z tout le monde
+    /// avance / recule · N / B la sélection avance / recule · Espace : ordre ou sort au repère ·
+    /// Échap : annule la sélection · M : vitesse suivante · S : le héros recule.
+    pub fn key_down(&mut self, code: &str, repeat: bool) {
         if !self.keys.iter().any(|k| k == code) {
             self.keys.push(code.to_string());
         }
-        if self.paused || self.battle.result.is_some() {
+        if self.paused || self.battle.result.is_some() || repeat {
             return;
         }
         let digit = code
@@ -269,7 +342,18 @@ impl BattleScene {
                     self.battle.set_flag(s, RETREAT_X);
                 }
             }
+            "KeyS" => {
+                self.selected = vec![HERO];
+                for s in std::mem::take(&mut self.selected) {
+                    self.battle.set_flag(s, RETREAT_X);
+                }
+            }
             "KeyM" => self.speed = self.speed % 3.0 + 1.0,
+            "Space" => {
+                if let Some((mx, _)) = self.mouse {
+                    self.click(self.screen_to_world_x(mx));
+                }
+            }
             _ => {}
         }
     }

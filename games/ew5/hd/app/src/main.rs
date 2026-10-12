@@ -132,8 +132,7 @@ fn capture(args: &Args, path: &str) -> Result<(), String> {
         scene.battle.set_flag(s, MARCH_X);
     }
     for _ in 0..args.steps {
-        scene.battle.step();
-        scene.battle.take_events();
+        scene.tick();
     }
     // la caméra suit le héros, comme le joueur le ferait
     if let Ok(i) = usize::try_from(scene.battle.hero()) {
@@ -221,7 +220,6 @@ struct App {
     scene: BattleScene,
     gfx: Option<Gfx>,
     last: Instant,
-    cursor: (f64, f64),
 }
 
 impl App {
@@ -322,22 +320,26 @@ impl ApplicationHandler for App {
                 if let PhysicalKey::Code(code) = event.physical_key {
                     let code = format!("{code:?}");
                     match event.state {
-                        ElementState::Pressed => self.scene.key_down(&code),
+                        ElementState::Pressed => self.scene.key_down(&code, event.repeat),
                         ElementState::Released => self.scene.key_up(&code),
                     }
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let dpr = self.gfx.as_ref().map_or(1.0, |g| g.window.scale_factor());
-                self.cursor = (position.x / dpr, position.y / dpr);
+                self.scene.pointer_move(position.x / dpr, position.y / dpr);
             }
+            WindowEvent::CursorLeft { .. } => self.scene.mouse = None,
             WindowEvent::MouseInput {
-                state: ElementState::Pressed,
+                state,
                 button: MouseButton::Left,
                 ..
             } => {
-                let x = self.scene.screen_to_world_x(self.cursor.0);
-                self.scene.click(x);
+                let x = self.scene.mouse.map_or(0.0, |m| m.0);
+                match state {
+                    ElementState::Pressed => self.scene.pointer_down(x),
+                    ElementState::Released => self.scene.pointer_up(x),
+                }
             }
             _ => {}
         }
@@ -372,7 +374,6 @@ fn main() {
         scene,
         gfx: None,
         last: Instant::now(),
-        cursor: (0.0, 0.0),
     };
     event_loop.run_app(&mut app).expect("boucle d'événements");
 }
