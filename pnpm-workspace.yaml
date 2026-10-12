@@ -1,0 +1,11 @@
+# Espace de travail pnpm : l'utilitaire et les versions de chaque jeu.
+packages:
+  - flash-toolkit
+  - games/*/faithful
+  - games/*/hd
+
+# dépendances autorisées à lancer leur script d'installation (binaires natifs)
+onlyBuiltDependencies:
+  - esbuild
+  - ffmpeg-static
+  - sharp

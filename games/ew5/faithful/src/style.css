@@ -1,0 +1,36 @@
+:root {
+  --gold: #f2cf7a;
+  --gold-dark: #8a6a2e;
+  --panel: rgba(24, 18, 12, 0.82);
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #eee; font: 14px/1.4 system-ui, sans-serif; }
+#app { user-select: none; }
+.panel { background: var(--panel); border: 1px solid var(--gold-dark); border-radius: 8px; box-shadow: 0 4px 12px #0008; }
+button, select {
+  background: #3b2e1e; color: #f3e6c8; border: 1px solid var(--gold-dark); border-radius: 5px;
+  padding: 4px 10px; font: inherit; cursor: pointer;
+}
+button:hover, select:hover { background: #4d3c26; }
+
+/* Clips de l'interface Flash d'origine (src/ui/flash.ts) : positionnés par leur matrice */
+.fl { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.fl img { user-select: none; }
+.fl.clickable, .fl.clickable .fl, .fl.clickable img { pointer-events: auto; }
+.fl.hit { opacity: 0; }
+.hud > .fl { transform-origin: 0 0; }
+
+/* Bandes de défilement de la bataille (scrollmap) */
+.scroll-band { position: fixed; top: 0; background: rgba(0, 0, 0, 0.2); z-index: 1; }
+.scroll-band.left { left: 0; }
+.scroll-band.right { right: 0; }
+
+/* Curseur d'ordre de la bataille (cursor_mc), positionné par le jeu à chaque image */
+.battle-cursor { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform-origin: 0 0; }
+
+/* Écrans Flash d'origine (src/ui/screen.ts) : scène 700 × 476 mise à l'échelle de la fenêtre */
+.screens { position: fixed; inset: 0; pointer-events: none; }
+.screen { position: fixed; inset: 0; pointer-events: auto; overflow: hidden; }
+.screen.base { background: #000; }
+.screen.dim { background: rgba(0, 0, 0, 0.35); }
+.screen.pass { pointer-events: none; }
+.screen .stage { position: absolute; left: 0; top: 0; width: 700px; height: 476px; transform-origin: 0 0; overflow: hidden; }

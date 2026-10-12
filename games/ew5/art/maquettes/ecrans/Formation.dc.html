@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Formation screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;padding:0;cursor:pointer;background:none}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+.ew-bg{background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%), url(/_blob/10351da3501306f9f2ba2718894a2d51) center / cover #17120d}
+.ew-panel{position:relative;border:22px solid transparent;border-image:url(/_blob/4da46dd088022d1c51105e57a9105947) 40 / 22px round;background:url(/_blob/f99874fa626271d1bb8080843a8df6c7) center / cover #1c1f22;background-clip:padding-box;background-origin:padding-box;filter:drop-shadow(0 8px 10px rgba(0,0,0,0.75))}
+.ew-btn{background:url(/_blob/2dca11a5f03bf38a0ae432c1ecfc1927) center / 100% 100% no-repeat;color:#1c140a;font-weight:700;filter:drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-b1{background-image:url(/_blob/b647e6854c937b529e74079ce2b631d1)}
+.ew-b2{background-image:url(/_blob/401eeb4d09ae390d458c75f41409701b)}
+.ew-b3{background-image:url(/_blob/cac1403bb2a85ba45d885bb37db8f096)}
+.ew-b4{background-image:url(/_blob/1094f53cee8df6627391a8456e0de309)}
+a.ew-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.ew-btn:hover{filter:brightness(1.12) drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-btn:disabled{color:#4a4236;filter:grayscale(0.6) brightness(0.7)}
+.ew-corner{position:absolute;width:44px;height:44px;pointer-events:none}
+.ew-ink{text-shadow:2px 2px 0 #1a0c03, -1px -1px 0 #1a0c03, 1px -1px 0 #1a0c03, -1px 1px 0 #1a0c03}
+@keyframes ew-spin{to{transform:rotate(360deg)}}
+.ew-m0{animation:ew-spin 49.4s linear infinite}
+.ew-m1{animation:ew-spin 40s linear infinite}
+.ew-m2{animation:ew-spin 40s linear infinite reverse;animation-delay:-1.43s}
+@media (prefers-reduced-motion: reduce){.ew-m0,.ew-m1,.ew-m2{animation:none}}
+.ew-cw{animation:ew-spin 60s linear infinite}
+.ew-ccw{animation:ew-spin 45s linear infinite reverse}
+@media (prefers-reduced-motion: reduce){.ew-cw,.ew-ccw{animation:none}}
+</style>
+</helmet>
+<div class="ew-bg" style="position: relative; overflow: hidden; width: 1920px; height: 824px; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; gap: 10px; font-family: 'Libre Caslon Text', 'Book Antiqua', Palatino, Georgia, serif; color: #e6dcc4">
+
+<!-- gears turning behind the panels -->
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: -110px; bottom: -130px; width: 380px; height: 380px; filter: brightness(0.8)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 215px; bottom: -150px; width: 260px; height: 260px; filter: brightness(0.5)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: -90px; top: 250px; width: 230px; height: 230px; filter: brightness(0.8)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 598px; top: -46px; width: 150px; height: 150px; filter: brightness(0.8)">
+
+<!-- Title beam -->
+<div style="position: relative; flex: none; height: 74px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 620px; height: 74px; display: flex; align-items: center; justify-content: center">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<h1 class="ew-ink" style="margin: 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 34px; letter-spacing: 3px; line-height: 1; color: #e6dcc4">FORMATION</h1>
+</div>
+</div>
+
+<!-- Formation row -->
+<div style="position: relative; flex: none; height: 168px; display: flex; align-items: center; justify-content: center">
+<div style="position: relative; display: flex; align-items: center">
+<button type="button" aria-label="Select hero" onClick="{{ hero.pick }}" style="position: relative; flex: none; width: 168px; height: 168px">
+<span style="position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; background: radial-gradient(circle at 50% 40%, #2f5a8f, #0b0908 115%); color: #d8cfba; font-size: 14px; line-height: 1.3">portrait<br>Viegraf<br>the Red</span>
+<img src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: {{hero.fx}}">
+</button>
+<sc-for list="{{ slots }}" as="sl" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; margin-left: -9px">
+<button type="button" aria-label="{{ sl.aria }}" onClick="{{ sl.pick }}" disabled="{{ sl.empty }}" style="position: relative; flex: none; width: 136px; height: 136px">
+<span style="position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; background: radial-gradient(circle at 50% 40%, {{sl.ground}}, #0b0908 115%); color: #d8cfba; font-size: 13px; line-height: 1.2"><span style="width: 78px">{{sl.name}}</span></span>
+<img src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: {{sl.fx}}">
+</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<!-- Middle: unit sheet door, roster, help door -->
+<div style="position: relative; flex-grow: 1; min-height: 0; display: flex; gap: 14px">
+
+<div class="ew-panel" style="box-sizing: border-box; flex: none; width: 300px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<div class="ew-ink" style="font-size: 23px; font-weight: 700; line-height: 1.1; text-align: center; color: #e6dcc4">{{sheet.name}}</div>
+<div style="display: flex; flex-direction: column; gap: 9px; margin-top: 4px; padding: 14px 16px; background: #08090a; box-shadow: 0 0 0 3px #07080a, 0 0 0 6px #8f959a, 0 0 0 9px #07080a">
+<sc-for list="{{ sheet.stats }}" as="s" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 128px 1fr auto; align-items: baseline; column-gap: 8px">
+<div style="font-size: 17px; font-weight: 700; color: #e6dcc4">{{s.k}}</div>
+<div style="font-size: 18px; font-weight: 700; color: #ffffff">{{s.v}}</div>
+<div style="font-size: 17px; font-weight: 700; color: #e6dcc4">{{s.x}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div class="ew-panel" style="box-sizing: border-box; flex-grow: 1; min-width: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-content: center; row-gap: 6px">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<sc-for list="{{ units }}" as="u" hint-placeholder-count="30">
+<button type="button" aria-label="{{ u.aria }}" onClick="{{ u.pick }}" disabled="{{ u.locked }}" style="position: relative; justify-self: center; width: 114px; height: 114px">
+<span style="position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; background: radial-gradient(circle at 50% 40%, {{u.ground}}, #0b0908 118%); opacity: {{u.fade}}; color: #e6dcc6; font-size: 12px; line-height: 1.15">
+<sc-if value="{{ u.open }}" hint-placeholder-val="{{ true }}">
+<span style="width: 68px">{{u.name}}</span>
+</sc-if>
+<sc-if value="{{ u.locked }}" hint-placeholder-val="{{ false }}">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="#5b5148" stroke="#0b0908" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#7a6f63" stroke-width="2.5"></path><rect x="5" y="11" width="14" height="10" rx="1"></rect></svg>
+</sc-if>
+</span>
+<img src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: {{u.fx}}">
+<sc-if value="{{ u.item }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; box-sizing: border-box; transform: rotate(45deg); background: linear-gradient(135deg, #ffffff, #7fb6e8 45%, #1f4f86); border: 3px solid #140a04"></span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+
+
+</div>
+
+<!-- Button beam -->
+<div style="position: relative; flex: none; height: 84px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 1340px; height: 84px; padding: 0 30px; display: flex; align-items: center; justify-content: space-between">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<button type="button" class="ew-btn ew-b1" onClick="{{ sheet.action }}" disabled="{{ sheet.actionOff }}" style="width: 280px; height: 54px; font-size: 22px">{{sheet.actionLabel}}</button>
+<a href="Accessory.dc.html" class="ew-btn ew-b2" style="width: 280px; height: 54px; font-size: 22px">Accessory</a>
+<a href="Skills.dc.html" class="ew-btn ew-b3" style="width: 280px; height: 54px; font-size: 22px">Skill</a>
+<a href="WorldMap.dc.html" class="ew-btn ew-b4" style="width: 280px; height: 54px; font-size: 22px">Close</a>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":824}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // sample save: 5 of 6 slots filled, titans and Death still locked
+    this.state = { sel: 14, form: [11, 12, 14, 15, 17, 0] };
+  }
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    // id, name, faction, rank, squad, health, attack, type, speed (from game.json), in game order
+    var U = [
+      [10,'Little Hobbit','H',1,8,80,15,'strike',1.5],[11,'Dwarf Defender','H',2,4,250,35,'strike',1],
+      [12,'Elf Hunter','H',2,6,120,20,'pierce',1.5],[13,'Elderly Wizard','H',3,2,90,40,'magic',1],
+      [14,'Amazon','H',4,3,350,80,'slash',2],[15,'Paladin','H',4,2,700,50,'pierce',3],
+      [16,'Centaurion','N',2,4,250,40,'pierce',2],[17,'Witch','N',3,2,80,45,'magic',1.6],
+      [18,'Vampire Warrior','N',4,5,150,50,'strike',2.5],[19,'Anubis Spawn','N',5,4,400,70,'pierce',1],
+      [20,'Goblin','U',1,10,65,20,'pierce',2],[21,'Succubus','U',3,2,95,60,'magic',1.8],
+      [22,'Troll','U',4,2,410,60,'strike',1.5],[23,'Gorilla','U',4,2,400,50,'strike',2],
+      [24,'Hell Raider','U',4,2,700,50,'magic',2.5],[25,'Dwarf Engineer','U',1,6,50,30,'pierce',1.2],
+      [26,'Bomber','U',1,4,1,30,'strike',2.5],[27,'Taurus Oxen','H',2,6,350,35,'strike',1],
+      [28,'Tank','H',2,1,500,60,'strike',0.8],[50,'Lamia','N',6,1,3200,270,'pierce',1.4],
+      [51,'Golem','N',7,1,6000,300,'strike',0],[52,'Death','N',8,1,6600,350,'slash',2],
+      [53,'White Tiger','U',7,1,7200,220,'strike',5],[54,'Legendary Phoenix','U',7,1,7500,280,'pierce',2],
+      [55,'Divine Angel','H',7,1,8000,350,'slash',1],[56,'Iron Fortress','H',9,1,13000,300,'pierce',2],
+      [57,'Earth Dragon','N',9,1,12000,400,'strike',0],[58,'Black Dragon','N',9,1,10500,400,'strike',1.2],
+      [59,'Inferno','U',9,1,8999,366,'slash',1.5],[60,'Lord Of Hell','U',9,1,18499,549,'slash',1]
+    ];
+    var F = {
+      H: { label: 'Haven', ground: '#2f5a8f' },
+      N: { label: 'Necropolis', ground: '#1f5c4e' },
+      U: { label: 'Underworld', ground: '#7a2f18' }
+    };
+    var LOCKED = { 52: 1, 56: 1, 57: 1, 58: 1, 59: 1, 60: 1 };
+    var LEARN = { 12: 1, 17: 1 };
+    var ITEM = { 14: 1, 15: 1 };
+    var GEMS = ['#3fae5a', '#d6481c', '#3f86d6', '#3fae5a', '#d6481c', '#3f86d6'];
+    // one gear image, three looks
+    var FX = 'drop-shadow(0 0 3px rgba(0,0,0,0.95))';
+    var FX_SEL = 'sepia(1) saturate(2.4) brightness(1.1) drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 4px #ffb000)';
+    var FX_OFF = 'brightness(0.4) drop-shadow(0 0 3px rgba(0,0,0,0.95))';
+    var byId = {};
+    U.forEach(function (u) { byId[u[0]] = u; });
+    var pick = function (id) { return function () { self.setState({ sel: id }); }; };
+
+    var units = U.map(function (u, n) {
+      var id = u[0], locked = !!LOCKED[id], slot = st.form.indexOf(id);
+      return {
+        name: u[1], locked: locked, open: !locked,
+        spin: n % 2 ? 'ew-cw' : 'ew-ccw',
+        aria: locked ? 'Locked unit' : u[1],
+        ground: locked ? '#0b0908' : F[u[2]].ground,
+        fade: slot >= 0 ? '0.45' : '1',
+        fx: locked ? FX_OFF : (st.sel === id ? FX_SEL : FX),
+        learn: !locked && !!LEARN[id], item: !locked && !!ITEM[id],
+        pick: pick(id)
+      };
+    });
+
+    var slots = st.form.map(function (id, i) {
+      var u = byId[id];
+      return {
+        empty: !u, name: u ? u[1] : '', spin: i % 2 ? 'ew-m1' : 'ew-m2',
+        aria: u ? 'Slot ' + (i + 1) + ', ' + u[1] : 'Slot ' + (i + 1) + ', empty',
+        ground: u ? F[u[2]].ground : '#0b0908',
+        fx: u && st.sel === id ? FX_SEL : FX,
+        pick: pick(id)
+      };
+    });
+
+    var RES = {1: [0, 1, 0, 0], 10: [0, 0, 0, 0], 11: [0, 0, 0, -1], 12: [0, 0, 0, 0], 13: [0, 0, 0, 0], 14: [0, 0, 0, 0], 15: [0, 0, 0, 0], 16: [0, 0, 0, 0], 17: [0, 0, 0, 0], 18: [0, 0, 0, 0], 19: [1, 0, 0, 0], 20: [0, 0, 0, 0], 21: [0, 0, -1, 0], 22: [0, 0, 0, -1], 23: [0, 0, -1, 0], 24: [0, 0, 0, 0], 25: [0, 0, 0, 0], 26: [0, 0, 0, 0], 27: [0, 0, 0, -1], 28: [0, 0, 0, -1], 50: [-1, 0, 0, 0], 51: [0, 0, 1, -1], 52: [-1, 0, 0, 0], 53: [0, -1, 0, 0], 54: [0, 0, 0, -1], 55: [0, 0, 0, 2], 56: [-1, -1, 2, -1], 57: [0, 0, 0, -1], 58: [-1, 0, 0, 0], 59: [0, -1, 0, 0], 60: [-1, -1, -1, -1]};
+    var RSTR = { '-2': 'vulnerable', '-1': 'weak', '0': 'normal', '1': 'strong', '2': 'block' };
+    var board = function (id, hp, atk, type, pop) {
+      var r = RES[id];
+      return [
+        { k: 'Health', v: String(hp), x: '' }, { k: 'Power', v: String(atk), x: type }, { k: 'Pop. Size', v: String(pop), x: '' },
+        { k: 'Resist Strike', v: '', x: RSTR[r[0]] }, { k: 'Resist Slash', v: '', x: RSTR[r[1]] },
+        { k: 'Resist Pierce', v: '', x: RSTR[r[2]] }, { k: 'Resist Magic', v: '', x: RSTR[r[3]] }
+      ];
+    };
+    var sheet;
+    if (st.sel === 1) {
+      sheet = {
+        name: 'Viegraf the Red', faction: 'Haven Heroes',
+        status: 'Leads the formation',
+        stats: board(1, 1700, 50, 'slash', 1),
+        actionLabel: 'Equip', actionOff: true, action: function () {}
+      };
+    } else {
+      var u = byId[st.sel], slot = st.form.indexOf(st.sel), free = st.form.indexOf(0);
+      var full = slot < 0 && free < 0;
+      sheet = {
+        name: u[1], faction: F[u[2]].label + (u[3] >= 9 ? ' titan' : ' unit'),
+        status: slot >= 0 ? 'In the formation, slot ' + (slot + 1) : 'In reserve',
+        stats: board(u[0], u[5], u[6], u[7], u[4]),
+        actionLabel: slot >= 0 ? 'Remove' : 'Equip',
+        actionOff: full,
+        action: function () {
+          var form = st.form.slice();
+          if (slot >= 0) form[slot] = 0; else if (free >= 0) form[free] = st.sel;
+          self.setState({ form: form });
+        }
+      };
+    }
+
+    return {
+      units: units, slots: slots, sheet: sheet,
+      hero: { fx: st.sel === 1 ? FX_SEL : FX, pick: pick(1) }
+    };
+  }
+}
+</script>
+</body>
+</html>

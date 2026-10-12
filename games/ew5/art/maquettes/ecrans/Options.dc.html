@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Options screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;padding:0;cursor:pointer;background:none}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+.ew-bg{background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%), url(/_blob/10351da3501306f9f2ba2718894a2d51) center / cover #17120d}
+.ew-panel{position:relative;border:22px solid transparent;border-image:url(/_blob/4da46dd088022d1c51105e57a9105947) 40 / 22px round;background:url(/_blob/f99874fa626271d1bb8080843a8df6c7) center / cover #1c1f22;background-clip:padding-box;background-origin:padding-box;filter:drop-shadow(0 8px 10px rgba(0,0,0,0.75))}
+.ew-btn{background:url(/_blob/2dca11a5f03bf38a0ae432c1ecfc1927) center / 100% 100% no-repeat;color:#1c140a;font-weight:700;filter:drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-b1{background-image:url(/_blob/b647e6854c937b529e74079ce2b631d1)}
+.ew-b2{background-image:url(/_blob/401eeb4d09ae390d458c75f41409701b)}
+.ew-b3{background-image:url(/_blob/cac1403bb2a85ba45d885bb37db8f096)}
+.ew-b4{background-image:url(/_blob/1094f53cee8df6627391a8456e0de309)}
+a.ew-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.ew-btn:hover{filter:brightness(1.12) drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-btn:disabled{color:#4a4236;filter:grayscale(0.6) brightness(0.7)}
+.ew-corner{position:absolute;width:44px;height:44px;pointer-events:none}
+.ew-ink{text-shadow:2px 2px 0 #1a0c03, -1px -1px 0 #1a0c03, 1px -1px 0 #1a0c03, -1px 1px 0 #1a0c03}
+@keyframes ew-spin{to{transform:rotate(360deg)}}
+.ew-m0{animation:ew-spin 49.4s linear infinite}
+.ew-m1{animation:ew-spin 40s linear infinite}
+.ew-m2{animation:ew-spin 40s linear infinite reverse;animation-delay:-1.43s}
+@media (prefers-reduced-motion: reduce){.ew-m0,.ew-m1,.ew-m2{animation:none}}
+.ew-cw{animation:ew-spin 60s linear infinite}
+.ew-ccw{animation:ew-spin 45s linear infinite reverse}
+@media (prefers-reduced-motion: reduce){.ew-cw,.ew-ccw{animation:none}}
+</style>
+</helmet>
+<div class="ew-bg" style="position: relative; overflow: hidden; width: 1920px; height: 824px; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; gap: 10px; font-family: 'Libre Caslon Text', 'Book Antiqua', Palatino, Georgia, serif; color: #e6dcc4">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: -130px; bottom: -120px; width: 420px; height: 420px; filter: brightness(0.6)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: 270px; bottom: -90px; width: 190px; height: 190px; filter: brightness(0.5)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 70px; top: -110px; width: 290px; height: 290px; filter: brightness(0.7)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: -60px; top: 380px; width: 190px; height: 190px; filter: brightness(0.55)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 330px; top: 150px; width: 130px; height: 130px; filter: brightness(0.5)">
+
+<div style="position: relative; flex: none; height: 74px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 520px; height: 74px; display: flex; align-items: center; justify-content: center">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+
+<h1 class="ew-ink" style="margin: 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 34px; letter-spacing: 3px; line-height: 1; color: #e6dcc4">OPTIONS</h1>
+</div>
+</div>
+
+<div style="position: relative; flex-grow: 1; min-height: 0; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 1340px; padding: 0 50px; display: flex; flex-direction: column; justify-content: space-evenly">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 30px">
+<div class="ew-ink" style="font-size: 34px; font-weight: 700; color: #ffffff">{{r.label}}</div>
+<div style="display: flex; gap: 20px; width: 820px">
+<sc-for list="{{ r.choices }}" as="o" hint-placeholder-count="4">
+<button type="button" class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="width: 190px; height: 58px; font-size: 23px; filter: {{o.fx}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="position: relative; flex: none; height: 84px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 520px; height: 84px; display: flex; align-items: center; justify-content: center">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+
+<a href="WorldMap.dc.html" class="ew-btn ew-b4" style="width: 280px; height: 54px; font-size: 22px">Back</a>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":824}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { v: [3, 2, 1, 1] };
+  }
+  renderVals() {
+    var self = this, st = this.state;
+    var VOL = ['Off', 'Low', 'Medium', 'High'], SW = ['Off', 'On'];
+    var R = [['Sound BGM', VOL], ['Sound FX', VOL], ['Blood and Gore', SW], ['Health Bar', SW]];
+    return {
+      rows: R.map(function (r, i) {
+        return {
+          label: r[0],
+          choices: r[1].map(function (name, j) {
+            var on = st.v[i] === j;
+            return {
+              label: name, on: on, cls: 'ew-btn ew-b' + ((i + j) % 4 + 1),
+              fx: on ? 'drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 7px #ffb000)' : 'brightness(0.55)',
+              pick: function () { var v = st.v.slice(); v[i] = j; self.setState({ v: v }); }
+            };
+          })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

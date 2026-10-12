@@ -1,0 +1,11 @@
+{
+  "name": "past-to-future",
+  "private": true,
+  "description": "Jeux Flash refaits pour le web : une version fidèle, puis une version HD",
+  "scripts": {
+    "ew5:dev": "pnpm --filter ew5-faithful dev --port 5173",
+    "ew5-hd:dev": "pnpm --filter ew5-hd dev --port 5174",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "packageManager": "pnpm@10.33.2"
+}

@@ -1,0 +1,43 @@
+/* Polices des écrans refaits, fournies avec le jeu (aucun accès réseau) : Cinzel pour les titres,
+   Libre Caslon Text pour le texte. Licence SIL Open Font. */
+@font-face { font-family: Cinzel; font-weight: 800; font-display: swap; src: url(/assets/ui/fonts/cinzel-800.woff2) format('woff2'); }
+@font-face { font-family: 'Libre Caslon Text'; font-weight: 400; font-display: swap; src: url(/assets/ui/fonts/libre-caslon-text-400.woff2) format('woff2'); }
+@font-face { font-family: 'Libre Caslon Text'; font-weight: 700; font-display: swap; src: url(/assets/ui/fonts/libre-caslon-text-700.woff2) format('woff2'); }
+/* Polices du jeu d'origine (extraites du SWF) : chiffres de dégâts (xscale), « Victory!!! » et
+   « Defeat!!! » (Perry Gothic et Onyx), textes des prologues et fins (Adobe Caslon Pro),
+   « CLEAR ! » des niveaux de la carte (Adobe Garamond Pro Bold). */
+@font-face { font-family: 'EW XScale'; src: url(/assets/ui/fonts/xscale.woff) format('woff'); }
+@font-face { font-family: 'EW Perry Gothic'; src: url(/assets/ui/fonts/perry-gothic.woff) format('woff'); }
+@font-face { font-family: 'EW Onyx'; src: url(/assets/ui/fonts/onyx.woff) format('woff'); }
+@font-face { font-family: 'EW Caslon'; font-display: swap; src: url(/assets/ui/fonts/adobe-caslon-pro.woff) format('woff'); }
+@font-face { font-family: 'EW Garamond'; font-display: swap; src: url(/assets/ui/fonts/adobe-garamond-pro-bold.woff) format('woff'); }
+:root {
+  --gold: #f2cf7a;
+  --gold-dark: #8a6a2e;
+  --panel: rgba(24, 18, 12, 0.82);
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #eee; font: 14px/1.4 system-ui, sans-serif; }
+#app { user-select: none; }
+.panel { background: var(--panel); border: 1px solid var(--gold-dark); border-radius: 8px; box-shadow: 0 4px 12px #0008; }
+button, select {
+  background: #3b2e1e; color: #f3e6c8; border: 1px solid var(--gold-dark); border-radius: 5px;
+  padding: 4px 10px; font: inherit; cursor: pointer;
+}
+button:hover, select:hover { background: #4d3c26; }
+
+/* Bandes de défilement de la bataille (scrollmap) */
+.scroll-band { position: fixed; top: 0; background: rgba(0, 0, 0, 0.2); z-index: 1; }
+.scroll-band.left { left: 0; }
+.scroll-band.right { right: 0; }
+
+/* Curseur d'ordre de la bataille (images de ui/battle/cursor-*), positionné par le jeu à chaque image */
+.battle-cursor { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform-origin: 0 0; }
+
+/* Zone d'effet d'un sort, au sol sous le repère (px du monde, à l'échelle de la caméra) : rouge
+   pour les sorts d'attaque, vert pour les soins et les renforts. Le repère est à 30 px au-dessus du sol. */
+.spell-area {
+  position: absolute; top: 22px; height: 44px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid rgba(255, 90, 60, 0.95); background: radial-gradient(ellipse, rgba(255, 90, 60, 0.12), rgba(255, 90, 60, 0.38));
+  box-shadow: 0 0 10px rgba(255, 90, 60, 0.6);
+}
+.spell-area.ally { border-color: rgba(120, 230, 110, 0.95); background: radial-gradient(ellipse, rgba(120, 230, 110, 0.12), rgba(120, 230, 110, 0.38)); box-shadow: 0 0 10px rgba(120, 230, 110, 0.6); }

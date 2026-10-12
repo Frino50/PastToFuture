@@ -1,0 +1,15 @@
+package
+{
+   import Game.Manager.Sound.SE;
+   
+   [Embed(source="/_assets/assets.swf", symbol="symbol3143")]
+   public dynamic class hit_arrow extends SE
+   {
+      
+      public function hit_arrow()
+      {
+         super();
+      }
+   }
+}
+

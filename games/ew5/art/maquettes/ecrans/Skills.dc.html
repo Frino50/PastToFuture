@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skills screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;padding:0;cursor:pointer;background:none}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+.ew-bg{background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%), url(/_blob/10351da3501306f9f2ba2718894a2d51) center / cover #17120d}
+.ew-panel{position:relative;border:22px solid transparent;border-image:url(/_blob/4da46dd088022d1c51105e57a9105947) 40 / 22px round;background:url(/_blob/f99874fa626271d1bb8080843a8df6c7) center / cover #1c1f22;background-clip:padding-box;background-origin:padding-box;filter:drop-shadow(0 8px 10px rgba(0,0,0,0.75))}
+.ew-btn{background:url(/_blob/2dca11a5f03bf38a0ae432c1ecfc1927) center / 100% 100% no-repeat;color:#1c140a;font-weight:700;filter:drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-b1{background-image:url(/_blob/b647e6854c937b529e74079ce2b631d1)}
+.ew-b2{background-image:url(/_blob/401eeb4d09ae390d458c75f41409701b)}
+.ew-b3{background-image:url(/_blob/cac1403bb2a85ba45d885bb37db8f096)}
+.ew-b4{background-image:url(/_blob/1094f53cee8df6627391a8456e0de309)}
+a.ew-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.ew-btn:hover{filter:brightness(1.12) drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-btn:disabled{color:#4a4236;filter:grayscale(0.6) brightness(0.7)}
+.ew-corner{position:absolute;width:44px;height:44px;pointer-events:none}
+.ew-ink{text-shadow:2px 2px 0 #1a0c03, -1px -1px 0 #1a0c03, 1px -1px 0 #1a0c03, -1px 1px 0 #1a0c03}
+@keyframes ew-spin{to{transform:rotate(360deg)}}
+.ew-m0{animation:ew-spin 49.4s linear infinite}
+.ew-m1{animation:ew-spin 40s linear infinite}
+.ew-m2{animation:ew-spin 40s linear infinite reverse;animation-delay:-1.43s}
+@media (prefers-reduced-motion: reduce){.ew-m0,.ew-m1,.ew-m2{animation:none}}
+.ew-cw{animation:ew-spin 60s linear infinite}
+.ew-ccw{animation:ew-spin 45s linear infinite reverse}
+@media (prefers-reduced-motion: reduce){.ew-cw,.ew-ccw{animation:none}}
+</style>
+</helmet>
+<div class="ew-bg" style="position: relative; overflow: hidden; width: 1920px; height: 824px; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; gap: 10px; font-family: 'Libre Caslon Text', 'Book Antiqua', Palatino, Georgia, serif; color: #e6dcc4">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: -150px; bottom: -160px; width: 420px; height: 420px; filter: brightness(0.6)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 232px; bottom: -118px; width: 210px; height: 210px; filter: brightness(0.5)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: 250px; top: -100px; width: 250px; height: 250px; filter: brightness(0.7)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: -70px; top: 330px; width: 170px; height: 170px; filter: brightness(0.55)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 520px; top: -60px; width: 130px; height: 130px; filter: brightness(0.5)">
+
+<div style="position: relative; flex: none; height: 74px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 620px; height: 74px; display: flex; align-items: center; justify-content: center">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<h1 class="ew-ink" style="margin: 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 34px; letter-spacing: 3px; line-height: 1; color: #e6dcc4">SKILLS</h1>
+</div>
+</div>
+
+<div style="position: relative; flex-grow: 1; min-height: 0; display: flex; gap: 14px">
+
+<div class="ew-panel" style="box-sizing: border-box; flex: none; width: 430px; padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 12px">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<div style="display: flex; align-items: center; gap: 4px">
+<div style="position: relative; flex: none; width: 176px; height: 176px">
+<span style="position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; background: radial-gradient(circle at 50% 40%, #2f5a8f, #0b0908 115%); color: #d8cfba; font-size: 14px; line-height: 1.3">portrait<br>Amazon</span>
+<img src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 3px rgba(0,0,0,0.95))">
+</div>
+<div class="ew-b2" style="flex-grow: 1; height: 58px; display: flex; align-items: center; justify-content: flex-end; padding-right: 36px; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; font-size: 22px; font-weight: 700; color: #1c140a; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.7))">[EXP] exp</div>
+</div>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 11px; padding: 16px 20px; background: #08090a; box-shadow: 0 0 0 3px #07080a, 0 0 0 6px #8f959a, 0 0 0 9px #07080a">
+<div style="font-size: 25px; font-weight: 700; color: #ffffff; margin-bottom: 4px">Amazon</div>
+<sc-for list="{{ stats }}" as="s" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 160px 1fr auto; align-items: baseline; column-gap: 8px">
+<div style="font-size: 20px; font-weight: 700; color: #e6dcc4">{{s.k}}</div>
+<div style="font-size: 21px; font-weight: 700; color: #ffffff">{{s.v}}</div>
+<div style="font-size: 20px; font-weight: 700; color: #e6dcc4">{{s.x}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div class="ew-panel" style="box-sizing: border-box; flex-grow: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="3">
+<div style="display: flex; align-items: flex-start">
+<sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="3">
+<div style="display: flex; align-items: flex-start">
+<sc-if value="{{ c.link }}" hint-placeholder-val="{{ true }}">
+<span style="flex: none; width: 150px; height: 16px; margin: 54px -10px 0; background: linear-gradient(180deg, #e3e6e8 0%, #e3e6e8 22%, #8f959a 22%, #8f959a 64%, #4b5055 64%, #4b5055 100%); box-shadow: 0 0 0 3px #07080a; opacity: {{c.linkFade}}"></span>
+</sc-if>
+<button type="button" aria-label="{{ c.aria }}" onClick="{{ c.pick }}" disabled="{{ c.locked }}" style="position: relative; flex: none; width: 190px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<span style="position: relative; width: 124px; height: 124px; display: block">
+<span style="position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #0b0908">
+<sc-if value="{{ c.is_atk10 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/c7be7aa9ffba26814402842e36742fa7" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_pop1 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/e85af71fa6dcc45d8945464359367fd6" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_atk20 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/2b8e5f513c84350b115c4bf03bf30acb" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_hp50 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/bf09e0c66489cf30cbd26fa4ed5c493b" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_pop2 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/338a2d044cd929d08ba70d3af4f9f4c8" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_hp100 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/6d20af4e5dcd005549640c035c649fc4" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_atk50 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/daae1bc2a29bd8a42a8d4004f563acfd" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.is_heal2 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/c8ab3c478bdc0eee1c8b7d0116b03731" alt="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover">
+</sc-if>
+<sc-if value="{{ c.locked }}" hint-placeholder-val="{{ false }}">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="#5b5148" stroke="#0b0908" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#7a6f63" stroke-width="2.5"></path><rect x="5" y="11" width="14" height="10" rx="1"></rect></svg>
+</sc-if>
+</span>
+<img src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: {{c.fx}}">
+<sc-if value="{{ c.max }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; left: 50%; bottom: -8px; width: 74px; margin-left: -37px; padding: 2px 0; background: #08090a; box-shadow: 0 0 0 2px #8f959a, 0 0 0 5px #07080a; color: #ffffff; font-size: 17px; font-weight: 700; text-align: center">MAX</span>
+</sc-if>
+</span>
+</button>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+</div>
+
+<div style="position: relative; flex: none; height: 84px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 1340px; height: 84px; padding: 0 30px; display: flex; align-items: center; justify-content: space-between">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+<div class="ew-ink" style="font-size: 21px; font-weight: 700; color: #e6dcc4">{{selName}}</div>
+<div style="display: flex; gap: 40px">
+<button type="button" class="ew-btn ew-b1" onClick="{{ learn }}" disabled="{{ learnOff }}" style="width: 280px; height: 54px; font-size: 22px">Learn</button>
+<a href="Main.dc.html" class="ew-btn ew-b4" style="width: 280px; height: 54px; font-size: 22px">Close</a>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":824}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // sample save: each row is a chain of three; learned counts per row
+    this.state = { sel: 2, learned: [2, 1, 0] };
+  }
+  renderVals() {
+    var self = this, st = this.state;
+    // Amazon's nine skills, in order, from game.json
+    var S = ['Attack + 10', 'Max Pop + 1', 'Attack + 20', 'Max Pop + 1', 'Health + 50', 'Max Pop + 2', 'Health + 100', 'Attack + 50', 'Mega Heal'];
+    var K = ['atk10', 'pop1', 'atk20', 'pop1', 'hp50', 'pop2', 'hp100', 'atk50', 'heal2'];
+    var T = ['a', 'p', 'a', 'p', 'h', 'p', 'h', 'a', 's'];
+    var G = ['+10', '1', '+20', '1', '+50', '2', '+100', '+50', ''];
+    var FX = 'drop-shadow(0 0 3px rgba(0,0,0,0.95))';
+    var FX_SEL = 'sepia(1) saturate(2.4) brightness(1.1) drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 4px #ffb000)';
+    var cells = S.map(function (name, i) {
+      var row = Math.floor(i / 3), col = i % 3, n = st.learned[row];
+      var spell = T[i] === 's', got = col < n, next = col === n, locked = col > n;
+      var show = function (t) { return !locked && T[i] === t; };
+      return {
+        name: name, aria: locked ? 'Locked skill' : name, glyph: locked ? '' : G[i], locked: locked,
+        is_atk10: !locked && K[i] === 'atk10', is_pop1: !locked && K[i] === 'pop1', is_atk20: !locked && K[i] === 'atk20', is_hp50: !locked && K[i] === 'hp50', is_pop2: !locked && K[i] === 'pop2', is_hp100: !locked && K[i] === 'hp100', is_atk50: !locked && K[i] === 'atk50', is_heal2: !locked && K[i] === 'heal2',
+        link: col !== 0, linkFade: col <= n ? '1' : '0.4',
+        hi: locked ? '#1c1f22' : (spell ? '#ffb84a' : '#56b862'), lo: locked ? '#0b0908' : (spell ? '#c9761a' : '#1f7a33'),
+        fx: st.sel === i ? FX_SEL : (locked ? 'brightness(0.4) ' + FX : FX),
+        max: got, next: next,
+        pick: function () { self.setState({ sel: i }); }
+      };
+    });
+    var cur = cells[st.sel];
+    return {
+      rows: [{ cells: cells.slice(0, 3) }, { cells: cells.slice(3, 6) }, { cells: cells.slice(6, 9) }],
+      selName: S[st.sel], learnOff: !cur.next,
+      learn: function () {
+        if (!cur.next) return;
+        var l = st.learned.slice(); l[Math.floor(st.sel / 3)] += 1;
+        self.setState({ learned: l });
+      },
+      stats: [
+        { k: 'Health', v: '350', x: '' }, { k: 'Power', v: '80', x: 'slash' }, { k: 'Pop. Size', v: '3', x: '' },
+        { k: 'Resist Strike', v: '', x: 'normal' }, { k: 'Resist Slash', v: '', x: 'normal' },
+        { k: 'Resist Pierce', v: '', x: 'normal' }, { k: 'Resist Magic', v: '', x: 'normal' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

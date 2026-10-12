@@ -1,0 +1,5 @@
+node_modules
+dist
+# Assets extraits du jeu original (© Rudy Sudarto) : usage perso uniquement
+public/assets
+.claude

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero selection screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Libre+Caslon+Text:wght@400;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;border:0;padding:0;cursor:pointer;background:none}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+.ew-bg{background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%), url(/_blob/10351da3501306f9f2ba2718894a2d51) center / cover #17120d}
+.ew-panel{position:relative;border:22px solid transparent;border-image:url(/_blob/4da46dd088022d1c51105e57a9105947) 40 / 22px round;background:url(/_blob/f99874fa626271d1bb8080843a8df6c7) center / cover #1c1f22;background-clip:padding-box;background-origin:padding-box;filter:drop-shadow(0 8px 10px rgba(0,0,0,0.75))}
+.ew-btn{background:url(/_blob/2dca11a5f03bf38a0ae432c1ecfc1927) center / 100% 100% no-repeat;color:#1c140a;font-weight:700;filter:drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-b1{background-image:url(/_blob/b647e6854c937b529e74079ce2b631d1)}
+.ew-b2{background-image:url(/_blob/401eeb4d09ae390d458c75f41409701b)}
+.ew-b3{background-image:url(/_blob/cac1403bb2a85ba45d885bb37db8f096)}
+.ew-b4{background-image:url(/_blob/1094f53cee8df6627391a8456e0de309)}
+a.ew-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.ew-btn:hover{filter:brightness(1.12) drop-shadow(0 4px 3px rgba(0,0,0,0.7))}
+.ew-btn:disabled{color:#4a4236;filter:grayscale(0.6) brightness(0.7)}
+.ew-corner{position:absolute;width:44px;height:44px;pointer-events:none}
+.ew-ink{text-shadow:2px 2px 0 #1a0c03, -1px -1px 0 #1a0c03, 1px -1px 0 #1a0c03, -1px 1px 0 #1a0c03}
+@keyframes ew-spin{to{transform:rotate(360deg)}}
+.ew-m0{animation:ew-spin 49.4s linear infinite}
+.ew-m1{animation:ew-spin 40s linear infinite}
+.ew-m2{animation:ew-spin 40s linear infinite reverse;animation-delay:-1.43s}
+@media (prefers-reduced-motion: reduce){.ew-m0,.ew-m1,.ew-m2{animation:none}}
+.ew-cw{animation:ew-spin 60s linear infinite}
+.ew-ccw{animation:ew-spin 45s linear infinite reverse}
+@media (prefers-reduced-motion: reduce){.ew-cw,.ew-ccw{animation:none}}
+</style>
+</helmet>
+<div class="ew-bg" style="position: relative; overflow: hidden; width: 1920px; height: 824px; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; gap: 10px; font-family: 'Libre Caslon Text', 'Book Antiqua', Palatino, Georgia, serif; color: #e6dcc4">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: -170px; top: 120px; width: 440px; height: 440px; filter: brightness(0.6)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 196px; top: 470px; width: 200px; height: 200px; filter: brightness(0.5)">
+<img class="ew-ccw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: 120px; top: -110px; width: 280px; height: 280px; filter: brightness(0.7)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: -60px; bottom: 60px; width: 190px; height: 190px; filter: brightness(0.55)">
+<img class="ew-cw" src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; right: 330px; bottom: -90px; width: 150px; height: 150px; filter: brightness(0.5)">
+
+<div style="position: relative; flex: none; height: 74px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 520px; height: 74px; display: flex; align-items: center; justify-content: center">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+
+<h1 class="ew-ink" style="margin: 0; font-family: Cinzel, 'Libre Caslon Text', Georgia, serif; font-weight: 800; font-size: 34px; letter-spacing: 3px; line-height: 1; color: #e6dcc4">HERO</h1>
+</div>
+</div>
+
+<div style="position: relative; flex-grow: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 64px">
+<sc-for list="{{ heroes }}" as="h" hint-placeholder-count="3">
+<button type="button" aria-label="{{ h.name }}" onClick="{{ h.pick }}" style="position: relative; flex: none; width: 400px; height: 560px; text-align: left; color: #f0e6cc">
+<img src="/_blob/44237c146f53da5b76d7ff7b4b4c39f3" alt="" style="position: absolute; left: 150px; top: -42px; width: 100px; height: 100px; filter: {{h.gearFx}}">
+<span class="ew-panel" style="position: absolute; left: 0; top: 0; box-sizing: border-box; width: 400px; height: 560px; display: flex; flex-direction: column; filter: {{h.fx}}">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+
+<span style="position: relative; flex-grow: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 35%, {{h.ground}}, #0b0908 120%); color: #d8cfba; font-size: 16px">portrait {{h.name}}
+<span class="ew-ink" style="position: absolute; left: 0; right: 0; top: 12px; text-align: center; font-size: 22px; font-weight: 700; color: #ffffff">{{h.progress}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 18px; background: #08090a; box-shadow: 0 -3px 0 #07080a, 0 -6px 0 #8f959a, 0 -9px 0 #07080a">
+<span style="font-size: 26px; font-weight: 700; color: #ffffff">{{h.name}}</span>
+<span style="font-size: 18px; line-height: 1.45; font-weight: 700; color: #e6dcc4; min-height: 130px">{{h.desc}}</span>
+</span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<div style="position: relative; flex: none; height: 84px; display: flex; justify-content: center">
+<div class="ew-panel" style="box-sizing: border-box; width: 1340px; height: 84px; padding: 0 60px; display: flex; align-items: center; justify-content: space-between">
+<img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; top: -26px"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; top: -26px; transform: rotate(90deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="right: -26px; bottom: -26px; transform: rotate(180deg)"><img class="ew-corner" src="/_blob/a22d10bc1fa3ae6915a6f43606617c36" alt="" style="left: -26px; bottom: -26px; transform: rotate(270deg)">
+
+<button type="button" class="ew-btn ew-b1" style="width: 280px; height: 54px; font-size: 22px">Back</button>
+<button type="button" class="ew-btn ew-b2" style="width: 280px; height: 54px; font-size: 22px">Erase</button>
+<a href="WorldMap.dc.html" class="ew-btn ew-b3" style="width: 280px; height: 54px; font-size: 22px">Start</a>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":824}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 0 };
+  }
+  renderVals() {
+    var self = this, st = this.state;
+    // names from game.json; descriptions come from the game's own text
+    var H = [
+      ['Viegraf the Red', '#2f5a8f', 'Progress 100 %'],
+      ['Queen Etheriea', '#5a2f7a', ''],
+      ['Skull Knight', '#7a2f18', '']
+    ];
+    var FX = 'drop-shadow(0 8px 10px rgba(0,0,0,0.75))';
+    var FX_SEL = 'drop-shadow(0 0 5px #ffd24a) drop-shadow(0 0 12px #ffb000)';
+    return {
+      heroes: H.map(function (h, i) {
+        return {
+          name: h[0], ground: h[1], progress: h[2], desc: '[hero description, from the game text]',
+          fx: st.sel === i ? FX_SEL : FX,
+          gearFx: st.sel === i ? 'sepia(1) saturate(2.4) brightness(1.1)' : 'none',
+          pick: function () { self.setState({ sel: i }); }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
