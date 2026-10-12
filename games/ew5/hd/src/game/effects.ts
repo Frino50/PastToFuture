@@ -9,6 +9,7 @@
 import type { AnimRange, Box, UnitAnimData, UnitAtlas } from 'flash-toolkit/runtime/unitData';
 import { FLASH_FPS } from './gameData';
 import { Random, random } from './random';
+import { atan2, cos, DRAG_98, sin } from './simMath';
 import type { World } from './world';
 
 /** Images Flash par pas de simulation. */
@@ -265,9 +266,9 @@ export class Effects {
     if (i < 0) return;
     const dx = tx - x, dyy = ty - y;
     const sp = speed + Math.abs(dx / 20);
-    const a = Math.atan2(dyy, dx);
-    this.vx[i] = Math.cos(a) * sp;
-    this.vy[i] = Math.sin(a) * sp;
+    const a = atan2(dyy, dx);
+    this.vx[i] = cos(a) * sp;
+    this.vy[i] = sin(a) * sp;
   }
 
   /** castMagic : animation de l'élément du lanceur sur sa cible (ou 250 px devant). */
@@ -391,8 +392,8 @@ export class Effects {
         const sx = px - 300 + random.next() * 600, sy = -320 - 200;
         const i = this.add(s.symbol, Mode.Meteor, sx, sy, src, s);
         if (i < 0) return false;
-        const a = Math.atan2(0 - sy, px - sx), sp = 10 + random.next() * 20;
-        this.vx[i] = Math.cos(a) * sp; this.vy[i] = Math.sin(a) * sp;
+        const a = atan2(0 - sy, px - sx), sp = 10 + random.next() * 20;
+        this.vx[i] = cos(a) * sp; this.vy[i] = sin(a) * sp;
         this.frame[i] = -p.delay;
         continue;
       }
@@ -419,7 +420,7 @@ export class Effects {
       if (mode === Mode.Part) {
         // BodyPart.frameHandle : frottement 0,98, gravité 0,3, rotation qui ralentit
         if (this.y[i] > PART_FLOOR) { this.remove(i--); continue; }
-        const fr = Math.pow(0.98, FF);
+        const fr = DRAG_98;
         this.vx[i] *= fr; this.vy[i] += 0.3 * FF; this.life[i] *= fr;
         this.x[i] += this.vx[i] * FF; this.y[i] += this.vy[i] * FF;
         this.rot[i] += this.life[i] * FF;
@@ -433,9 +434,9 @@ export class Effects {
       if (mode === Mode.Projectile) {
         const ammo = this.def[i] as AmmoDef;
         if (this.y[i] > 0 || this.x[i] < -300 || this.x[i] > w.length + 300) { this.remove(i--); continue; }
-        this.rot[i] = Math.atan2(this.vy[i], this.vx[i]);
+        this.rot[i] = atan2(this.vy[i], this.vx[i]);
         this.x[i] += this.vx[i] * FF; this.y[i] += this.vy[i] * FF;
-        this.vx[i] *= Math.pow(0.98, FF); this.vy[i] += ammo.gravity * FF;
+        this.vx[i] *= DRAG_98; this.vy[i] += ammo.gravity * FF;
         const n = this.hitTest(i, ammo.hit.maxTargets, buf);
         if (n > 0) {
           for (let j = 0; j < n; j++) this.applyHit(i, buf[j], ammo.hit);
@@ -450,9 +451,9 @@ export class Effects {
         if (this.life[i] === 0) {
           // en vol jusqu'au sol, puis explosion (étiquette « destroy »)
           if (this.y[i] >= 0) { this.life[i] = 1; this.y[i] = 0; this.rot[i] = 0; this.frame[i] = k.boom ? k.boom.start : 0; continue; }
-          this.rot[i] = Math.atan2(this.vy[i], this.vx[i]);
+          this.rot[i] = atan2(this.vy[i], this.vx[i]);
           this.x[i] += this.vx[i] * FF; this.y[i] += this.vy[i] * FF;
-          this.vx[i] *= Math.pow(0.98, FF); this.vy[i] += ammo.gravity * FF;
+          this.vx[i] *= DRAG_98; this.vy[i] += ammo.gravity * FF;
           this.frame[i] = (this.frame[i] + FF) % (k.boom ? k.boom.start : 1);
           continue;
         }
@@ -470,9 +471,9 @@ export class Effects {
         // flèche de la pluie : ligne droite freinée, se plante au sol
         if (this.y[i] > -20) { this.life[i] -= FF; if (this.life[i] <= 0) this.remove(i--); continue; }
         this.x[i] += this.vx[i] * FF; this.y[i] += this.vy[i] * FF;
-        const f = Math.pow(0.98, FF);
+        const f = DRAG_98;
         this.vx[i] *= f; this.vy[i] *= f;
-        this.rot[i] = Math.atan2(this.vy[i], this.vx[i]);
+        this.rot[i] = atan2(this.vy[i], this.vx[i]);
         const s = this.def[i] as SpellDef;
         const n = this.hitTest(i, 1, buf);
         if (n > 0) { this.applyHit(i, buf[0], s.hit); this.remove(i--); continue; }
@@ -484,10 +485,10 @@ export class Effects {
         if (this.frame[i] < boom) {
           if (this.y[i] > -20) { this.frame[i] = boom; this.rot[i] = 0; }
           else {
-            const f = Math.pow(0.98, FF);
+            const f = DRAG_98;
             this.vx[i] *= f; this.vy[i] *= f;
             this.x[i] += this.vx[i] * FF; this.y[i] += this.vy[i] * FF;
-            this.rot[i] = Math.atan2(this.vy[i], this.vx[i]);
+            this.rot[i] = atan2(this.vy[i], this.vx[i]);
             this.frame[i] = (this.frame[i] + FF) % boom;
             continue;
           }
@@ -495,7 +496,7 @@ export class Effects {
       }
       if (mode === Mode.Tornado) {
         // avance à partir de l'image 19, durée de vie 120 images, puis « destroy »
-        if (this.frame[i] >= 18) { this.x[i] += this.vx[i] * FF; this.vx[i] *= Math.pow(0.98, FF); }
+        if (this.frame[i] >= 18) { this.x[i] += this.vx[i] * FF; this.vx[i] *= DRAG_98; }
         this.life[i] -= FF;
         const boom = k.boom?.start ?? k.all.length;
         if (this.life[i] > 0 && this.frame[i] + FF >= boom) this.frame[i] = 18; // boucle tant qu'il vit
@@ -546,7 +547,7 @@ export class Effects {
     let bx0 = x0, bx1 = x1, by0 = y0, by1 = y1;
     const r = this.rot[i];
     if (r) {
-      const c = Math.cos(r), sn = Math.sin(r);
+      const c = cos(r), sn = sin(r);
       const xs = [x0, x1, x0, x1], ys = [y0, y0, y1, y1];
       bx0 = by0 = Infinity; bx1 = by1 = -Infinity;
       for (let q = 0; q < 4; q++) {

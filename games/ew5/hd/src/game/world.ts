@@ -18,6 +18,7 @@ import type { AnimRange, Box, UnitAnimData, UnitAtlas } from 'flash-toolkit/runt
 import { FF, type Effects, type HitParams } from './effects';
 import { FLASH_FPS, type UnitType } from './gameData';
 import { random } from './random';
+import { DRAG_30 } from './simMath';
 
 /** Pas de simulation fixe ; le rendu interpole entre deux pas. */
 export const DT = 1 / 30;
@@ -674,7 +675,7 @@ export class World {
         continue;
       }
       // Recul pendant la réaction (frottement 0,3 par image)
-      if (this.vx[i]) { x[i] += this.vx[i] * FF; this.vx[i] *= Math.pow(0.3, FF); if (Math.abs(this.vx[i]) < 0.05) this.vx[i] = 0; }
+      if (this.vx[i]) { x[i] += this.vx[i] * FF; this.vx[i] *= DRAG_30; if (Math.abs(this.vx[i]) < 0.05) this.vx[i] = 0; }
 
       // Gel / foudre : paralysé
       if (this.tFreeze[i] > 0 || this.tShock[i] > 0) {

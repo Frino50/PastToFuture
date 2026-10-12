@@ -7,5 +7,6 @@
 //! Fait : le hasard à graine (`random`) et l'empreinte (`fingerprint`).
 
 pub mod random;
+pub mod simmath;
 
 pub use random::{fingerprint, Random};
