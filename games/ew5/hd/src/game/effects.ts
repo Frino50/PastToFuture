@@ -203,6 +203,11 @@ export class Effects {
     this.grow(256);
   }
 
+  /** Au moins n effets possibles (version Rust : l'état est recopié ici à chaque pas). */
+  reserve(n: number) {
+    if (n > this.cap) this.grow(n);
+  }
+
   private grow(n: number) {
     let cap = Math.max(this.cap, 256);
     while (cap < n) cap *= 2;

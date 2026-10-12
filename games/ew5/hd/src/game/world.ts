@@ -194,6 +194,11 @@ export class World {
     this.grow(1024);
   }
 
+  /** Au moins n unités possibles (version Rust : l'état est recopié ici à chaque pas). */
+  reserve(n: number) {
+    if (n > this.capacity) this.grow(n);
+  }
+
   private grow(min: number) {
     let cap = Math.max(this.capacity, 1024);
     while (cap < min) cap *= 2;

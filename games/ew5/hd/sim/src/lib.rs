@@ -5,12 +5,14 @@
 //! Compilée en WebAssembly pour le jeu web, et en natif pour la version PC.
 //!
 //! Modules : `setup` (données d'une bataille, JSON de simSetup.ts), `battle` (unités, effets,
-//! règles du niveau), `random` (hasard à graine, empreinte), `simmath` (sin, cos, atan2).
+//! règles du niveau), `random` (hasard à graine, empreinte), `simmath` (sin, cos, atan2), `wasm`
+//! (interface pour le jeu web).
 
 pub mod battle;
 pub mod random;
 pub mod setup;
 pub mod simmath;
+pub mod wasm;
 
 pub use battle::{Battle, Outcome};
 pub use random::{fingerprint, Random};

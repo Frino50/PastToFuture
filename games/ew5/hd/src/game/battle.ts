@@ -15,6 +15,7 @@ import type { Save } from './save';
 import { armyAssets, requiredAssets, StageBattle } from './stage';
 import { DT } from './world';
 import { random } from './random';
+import { chooseRust, loadRustSim, rustChosen, RustBattle, type SimEngine } from './rustSim';
 import { simSetup } from './simSetup';
 
 export interface AppContext {
@@ -118,6 +119,11 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
   uploaded = null;
   const battle = new StageBattle(data, atlas, setup.stage, setup.hero, setup.formation, (n) => setup.bonus?.[n]);
   const world = battle.world;
+  // simulation : Rust (WebAssembly) par défaut, TypeScript si choisi ou si le module manque
+  const wasm = rustChosen() ? await loadRustSim() : null;
+  const engine: SimEngine = wasm
+    ? new RustBattle(wasm, battle)
+    : { step: () => battle.step(), setFlag: (s, x) => battle.setFlag(s, x), castSpell: (n, x, c) => battle.castSpell(n, x, c), dispose: () => {} };
   const background = new Background(atlas);
   const texts = new DamageTexts(glyphSheet.glyphs, atlas.extras[0]);
   const fog = new Fog(atlas.extras[1], atlas.rgbaPage, battle.stage.id);
@@ -173,19 +179,19 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
     refreshSelection();
   }
   function command(x: number) {
-    for (const s of selected) battle.setFlag(s, x);
+    for (const s of selected) engine.setFlag(s, x);
     selected.clear();
     refreshSelection();
   }
   function castSpell(x: number) {
     if (!spellSel || battle.mana < spellSel.cost) return;
-    battle.castSpell(spellSel.name, x, spellSel.cost);
+    engine.castSpell(spellSel.name, x, spellSel.cost);
     spellSel = null;
     refreshSelection();
   }
 
   const all = () => [HERO, ...battle.slots.map((_, n) => n)];
-  const moveSelected = (x: number) => { selected.forEach((s) => battle.setFlag(s, x)); selected.clear(); spellSel = null; refreshSelection(); };
+  const moveSelected = (x: number) => { selected.forEach((s) => engine.setFlag(s, x)); selected.clear(); spellSel = null; refreshSelection(); };
   menus.hud = {
     toggle: (sel) => { if (sel === HERO || battle.slots[sel]) toggle(sel); },
     spell: (n) => {
@@ -194,8 +200,8 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
       spellSel = spellSel?.name === sp.name ? null : sp;
       refreshSelection();
     },
-    allForward: () => all().forEach((s) => battle.setFlag(s, MARCH_X)),
-    allRetreat: () => all().forEach((s) => battle.setFlag(s, RETREAT_X)),
+    allForward: () => all().forEach((s) => engine.setFlag(s, MARCH_X)),
+    allRetreat: () => all().forEach((s) => engine.setFlag(s, RETREAT_X)),
     selForward: () => moveSelected(MARCH_X),
     selRetreat: () => moveSelected(RETREAT_X),
     menu: () => openMenu(),
@@ -372,8 +378,8 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
     }
     switch (e.code) {
       case 'Escape': selected.clear(); spellSel = null; refreshSelection(); break;
-      case 'KeyX': all().forEach((s) => battle.setFlag(s, MARCH_X)); break;
-      case 'KeyZ': all().forEach((s) => battle.setFlag(s, RETREAT_X)); break;
+      case 'KeyX': all().forEach((s) => engine.setFlag(s, MARCH_X)); break;
+      case 'KeyZ': all().forEach((s) => engine.setFlag(s, RETREAT_X)); break;
       case 'KeyC': selectOnly(battle.slots.map((_, n) => n)); break;
       case 'KeyV': selectOnly(all()); break;
       case 'KeyN': moveSelected(MARCH_X); break;
@@ -473,7 +479,7 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
       let guard = 0;
       while (acc >= DT && guard++ < 40) {
         const s0 = performance.now();
-        battle.step();
+        engine.step();
         texts.step();
         for (let i = 0; i < world.high; i++) if (world.alive[i] && world.team[i] === 0) fog.ally(world.x[i]);
         fog.step();
@@ -591,9 +597,17 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
       for (let s = 0; s < steps; s++) tick(last + DT * 1000);
       last = performance.now();
     },
+    /** Simulation Rust (true, par défaut) ou TypeScript (false), à partir de la prochaine bataille. */
+    __useRust(on = true) {
+      chooseRust(on);
+      console.info(`simulation ${on ? 'Rust (WebAssembly)' : 'TypeScript'} à partir de la prochaine bataille`);
+    },
+    /** Simulation de la bataille en cours. */
+    __sim: wasm ? 'Rust (WebAssembly)' : 'TypeScript',
     /**
      * Déterminisme : rejoue la bataille en cours dans une copie (même graine, mêmes ordres,
-     * même nombre de pas) et compare les empreintes. true si elles sont identiques.
+     * même nombre de pas) et compare les empreintes. true si elles sont identiques. La copie est
+     * en TypeScript : avec la simulation Rust, c'est aussi la comparaison des deux versions.
      */
     __replayCheck() {
       const saved = random.state;
@@ -634,6 +648,7 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
   function dispose() {
     if (!running) return;
     running = false;
+    engine.dispose();
     abort.abort();
     hud.active = false;
     menus.hud = null;

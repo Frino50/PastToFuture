@@ -120,7 +120,8 @@ export class StageBattle {
   readonly manaMax = 100;
   time = 0;
   result: BattleResult = null;
-  private manaTimer = 0;
+  /** temps écoulé vers le prochain point de mana (s) */
+  manaTimer = 0;
   private waves: { pool: string; level: number; delay: number; timer: number }[] = [];
   private portals = new Map<number, { spawn: string; level: number; group: number }>();
   private boss = new Set<number>();

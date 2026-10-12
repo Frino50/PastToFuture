@@ -278,6 +278,8 @@ pub struct Battle {
     capacity: usize,
     high: usize,
     alive_count: u32,
+    /// incrémenté à chaque apparition (le rendu ne retrie la profondeur que s'il change)
+    spawn_version: u32,
     kills: [u32; 2],
     group_count: Vec<i32>,
     u: Units,
@@ -334,6 +336,7 @@ impl Battle {
             capacity: 0,
             high: 0,
             alive_count: 0,
+            spawn_version: 0,
             kills: [0, 0],
             group_count: vec![0; 256],
             u: Units::default(),
@@ -675,6 +678,103 @@ impl Battle {
         self.events.push(Event::Text(text, style, self.u.x[e] as f64, y));
     }
 
+    /// Valeur n° `id` de l'état, pour le jeu web (wasm.rs) : voir `SCALARS` dans src/game/rustSim.ts.
+    pub fn scalar(&self, id: u32) -> f64 {
+        match id {
+            0 => self.steps as f64,
+            1 => self.time,
+            2 => self.mana,
+            3 => self.mana_timer,
+            4 => match self.result {
+                None => 0.0,
+                Some(Outcome::Win) => 1.0,
+                Some(Outcome::Lose) => 2.0,
+            },
+            5 => self.high as f64,
+            6 => self.fx_count as f64,
+            7 => self.alive_count as f64,
+            8 => self.kills[0] as f64,
+            9 => self.kills[1] as f64,
+            10 => self.spawn_version as f64,
+            11 => self.random.state as f64,
+            12 => self.hero as f64,
+            _ => f64::NAN,
+        }
+    }
+
+    /// Adresse du tableau n° `id` (unités, puis effets, puis effectifs des groupes), pour que le
+    /// jeu web le lise dans la mémoire du module : voir `UNIT_ARRAYS` et `FX_ARRAYS` dans
+    /// src/game/rustSim.ts. Valable jusqu'au prochain pas (les tableaux peuvent grandir).
+    pub fn array_ptr(&self, id: u32) -> *const u8 {
+        let u = &self.u;
+        let f = &self.fx;
+        macro_rules! p {
+            ($v:expr) => {
+                $v.as_ptr() as *const u8
+            };
+        }
+        match id {
+            0 => p!(u.alive),
+            1 => p!(u.team),
+            2 => p!(u.kind),
+            3 => p!(u.state),
+            4 => p!(u.anim),
+            5 => p!(u.group),
+            6 => p!(u.role),
+            7 => p!(u.dir),
+            8 => p!(u.next_event),
+            9 => p!(u.x),
+            10 => p!(u.prev_x),
+            11 => p!(u.y),
+            12 => p!(u.lift),
+            13 => p!(u.prev_lift),
+            14 => p!(u.lift_v),
+            15 => p!(u.vx),
+            16 => p!(u.hp),
+            17 => p!(u.max_hp),
+            18 => p!(u.atk),
+            19 => p!(u.scale),
+            20 => p!(u.speed),
+            21 => p!(u.post),
+            22 => p!(u.move_to),
+            23 => p!(u.action_timer),
+            24 => p!(u.anim_time),
+            25 => p!(u.t_rage),
+            26 => p!(u.t_shield),
+            27 => p!(u.t_regen),
+            28 => p!(u.t_recover),
+            29 => p!(u.t_regen2),
+            30 => p!(u.t_burn),
+            31 => p!(u.t_poison),
+            32 => p!(u.t_freeze),
+            33 => p!(u.t_shock),
+            34 => p!(u.burn_dmg),
+            35 => p!(u.poison_dmg),
+            36 => p!(u.fresh),
+            100 => p!(f.kind),
+            101 => p!(f.mode),
+            102 => p!(f.team),
+            103 => p!(f.owner),
+            104 => p!(f.x),
+            105 => p!(f.y),
+            106 => p!(f.prev_x),
+            107 => p!(f.prev_y),
+            108 => p!(f.vx),
+            109 => p!(f.vy),
+            110 => p!(f.rot),
+            111 => p!(f.scale),
+            112 => p!(f.flip),
+            113 => p!(f.frame),
+            114 => p!(f.life),
+            115 => p!(f.atk),
+            116 => p!(f.atk_b),
+            117 => p!(f.fixed),
+            118 => p!(f.gore),
+            200 => p!(self.group_count),
+            _ => std::ptr::null(),
+        }
+    }
+
     /// Unités vivantes.
     pub fn alive(&self) -> u32 {
         self.alive_count
@@ -829,6 +929,7 @@ impl Battle {
         self.set_anim(i, IDLE, A_STANDBY);
         self.u.anim_time[i] = self.random.next() as f32;
         self.alive_count += 1;
+        self.spawn_version = self.spawn_version.wrapping_add(1);
         self.u.fresh[i] = 1;
         self.pending.push(i);
         i
@@ -840,6 +941,7 @@ impl Battle {
         self.high = 0;
         self.alive_count = 0;
         self.kills = [0, 0];
+        self.spawn_version = self.spawn_version.wrapping_add(1);
         self.u.fresh.iter_mut().for_each(|v| *v = 0);
         self.pending.clear();
         self.sorted_count = [0, 0];

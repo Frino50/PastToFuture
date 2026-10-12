@@ -55,6 +55,7 @@ Tous les écrans sont des composants Vue (`src/ui/`), avec les images HD : la ve
 - Déplacements entre deux attaques : une unité au corps à corps continue d'avancer vers sa cible pendant son délai d'attaque ; une unité à distance (tirs, magie) reste sur place tant qu'un ennemi est à sa portée (`World.step`, `src/game/world.ts`).
 - Brouillard de guerre, bandes de défilement et quantité de météo recalculés pour la largeur réelle (dans l'original, ils sont calés sur 700 px).
 - Décors étendus aux nouveaux bords si besoin.
+- Simulation calculée par le module Rust (`sim/`, WebAssembly) ; la version TypeScript (`src/game/world.ts`, `effects.ts`, `stage.ts`) reste la référence, en secours si le module ne se charge pas.
 - Simulation déterministe : hasard à graine (`src/game/random.ts`) ; la graine et les ordres du joueur suffisent à rejouer une bataille à l'identique (`StageBattle.replay`). Les écarts des météores autour du point visé sont fixes (tirés une fois avec une graine fixe). Le sang est toujours simulé ; l'option « Blood and Gore » ne fait que le cacher.
 
 ### 3. Assets HD
@@ -103,8 +104,8 @@ Identiques à l'original : voir le [README de la version fidèle](../faithful/RE
 | `src/ui/navigation.ts`, `store.ts` | Enchaînement des écrans, et état partagé entre le jeu et les composants |
 | `src/ui/cover/`, `hero/`, `map/`, `formation/`, `menus/`, `battle/`, `cutscene/` | Un dossier par partie du jeu, avec ses écrans Vue |
 | `src/ui/common/` | Les briques d'interface dont tous les écrans sont faits (voir ci-dessous), base commune des écrans (`screen.css`), noms des images (`menuData.ts`), message qui s'efface (`menuState.ts`) |
-| `sim/` | Simulation de bataille en Rust (étape 2 de la feuille de route, en cours) : crate `ew5-sim`. `cargo test` y rejoue les batailles de référence de la version TypeScript (`tools/dist/reference*.json`) et vérifie qu'elles sont identiques au bit près |
-| `tools/` | Outils hors du jeu : `sim-check.ts` (`pnpm --filter ew5-hd check:sim`) vérifie le déterminisme de la simulation et écrit les batailles de référence pour la version Rust |
+| `sim/` | Simulation de bataille en Rust (crate `ew5-sim`), compilée en WebAssembly (`src/game/ew5_sim.wasm`, reconstruit par `pnpm --filter ew5-hd build:sim`) : c'est elle qui calcule les batailles du jeu (`src/game/rustSim.ts`). `cargo test` y rejoue les batailles de référence de la version TypeScript (`tools/dist/reference*.json`) et vérifie qu'elles sont identiques au bit près, sons et textes compris |
+| `tools/` | Outils hors du jeu : `sim-check.ts` (`pnpm --filter ew5-hd check:sim`) vérifie le déterminisme de la simulation, que le module WebAssembly donne la même bataille que le TypeScript, et écrit les batailles de référence pour `cargo test` |
 | `public/assets/` | Assets définitifs, nommés en anglais et rangés par usage : voir le [README du jeu](../README.md#assets-de-la-version-hd-hdpublicassets) |
 
 ## Briques d'interface
@@ -132,6 +133,7 @@ Hors dessin, `useScene.ts` regroupe ce que les écrans recopiaient chacun : `use
 - `__save` : la sauvegarde ; `__battle`, `__cam`, `__hud`, `__fog` : jeu et interface.
 - `__advance(secondes)` : fait avancer le jeu, même si l'onglet est en arrière-plan.
 - `__replayCheck()` : rejoue la bataille en cours depuis sa graine et ses ordres, et vérifie qu'on retombe sur le même état.
+- `__sim` : simulation de la bataille en cours (Rust ou TypeScript) ; `__useRust(false)` passe à la simulation TypeScript (retenu par le navigateur), `__useRust()` revient au Rust.
 - `__simReference()` : télécharge la bataille en cours comme bataille de référence (`reference-<niveau>.json`) ; copiée dans `tools/dist/`, `cargo test` (dans `sim/`) vérifie que la version Rust la rejoue à l'identique.
 - `F3` : statistiques de performance.
 
@@ -147,7 +149,7 @@ Le même code Rust, compilé en WebAssembly pour la version web et en `.exe` pou
 |---|---|---|
 | ✅ | ~~**Un seul jeu de briques d'interface**~~ : voir [Briques d'interface](#briques-dinterface) | Il n'y a qu'elles à réécrire en Rust, au lieu de chaque écran |
 | ✅ 1 | ~~**Simulation de bataille déterministe**~~ : hasard à graine (`src/game/random.ts`), journal des ordres du joueur et empreinte de l'état (`StageBattle.commands`, `replay`, `checksum`, `src/game/stage.ts`), sang toujours simulé (l'option ne fait que le cacher) ; vérifié par `pnpm --filter ew5-hd check:sim` et, en jeu, `__replayCheck()` | Mêmes graine et ordres → même bataille, pas à pas : base des replays et du multijoueur, et référence pour vérifier la simulation Rust |
-| 2 (en cours) | **Simulation en Rust, compilée en WebAssembly** (`world.ts`, `effects.ts`, `stage.ts`), appelée par le jeu web actuel à la place du TypeScript. Fait dans `sim/` : toute la simulation (unités, effets, règles du niveau), qui reçoit les données de la bataille préparées par `src/game/simSetup.ts` ; 5 batailles de référence identiques au bit près (animations factices). Reste : comparer sur de vraies batailles (`__simReference()`), compiler en WebAssembly et brancher le jeu web dessus | La partie la plus risquée, vérifiée en comparant les empreintes avec la version TypeScript pour les mêmes graines et ordres. Mêmes calculs en `f32` là où le TypeScript range dans des `Float32Array` ; `sin`, `cos`, `atan2` de la simulation écrits à la main dans les deux langages (`src/game/simMath.ts`, `sim/src/simmath.rs`), car ceux de V8 et de Rust diffèrent parfois d'un bit |
+| ✅ 2 | ~~**Simulation en Rust, compilée en WebAssembly**~~ (`world.ts`, `effects.ts`, `stage.ts`), appelée par le jeu web actuel à la place du TypeScript. Fait dans `sim/` : toute la simulation (unités, effets, règles du niveau), qui reçoit les données de la bataille préparées par `src/game/simSetup.ts`, compilée en WebAssembly et branchée sur le jeu (`src/game/rustSim.ts` : l'état est recopié après chaque pas dans les tableaux que le rendu lit) ; 5 batailles de référence identiques au bit près, sons et textes compris (animations factices). Simulation TypeScript gardée comme référence et en secours (`__useRust(false)`) | La partie la plus risquée, vérifiée en comparant les empreintes avec la version TypeScript pour les mêmes graines et ordres. Mêmes calculs en `f32` là où le TypeScript range dans des `Float32Array` ; `sin`, `cos`, `atan2` de la simulation écrits à la main dans les deux langages (`src/game/simMath.ts`, `sim/src/simmath.rs`), car ceux de V8 et de Rust diffèrent parfois d'un bit |
 | 3 | **Rendu de la bataille en Rust avec `wgpu`**, à la place de `flash-toolkit/runtime/renderer.ts` | Même principe (quads instanciés, un appel de dessin, textures BC7 `.ktx2` que `wgpu` lit) ; un seul moteur de rendu sur web et sur PC |
 | 4 | **Sons uniquement en OGG**, lus par `kira` | Un seul format, lu par Rust sur PC comme dans le navigateur |
 | 5 | **Interface en Rust** : les briques d'interface dessinées par `wgpu` (ou `egui`), puis les écrans par-dessus | Dernière étape : plus de Vue ni de DOM, le même jeu en WebAssembly et en `.exe` |

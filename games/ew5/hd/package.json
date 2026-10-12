@@ -8,7 +8,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
-    "check:sim": "vite build --config tools/sim-check.config.mjs && node tools/dist/sim-check.mjs"
+    "check:sim": "vite build --config tools/sim-check.config.mjs && node tools/dist/sim-check.mjs",
+    "build:sim": "cargo build --release --target wasm32-unknown-unknown --manifest-path sim/Cargo.toml && node -e \"require('fs').copyFileSync('sim/target/wasm32-unknown-unknown/release/ew5_sim.wasm', 'src/game/ew5_sim.wasm')\""
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.9",

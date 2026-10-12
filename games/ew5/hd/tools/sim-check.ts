@@ -6,6 +6,7 @@
 // Servira de référence pour comparer la version Rust.
 import fs from 'node:fs';
 import type { GameData } from '../src/game/gameData';
+import { RustBattle } from '../src/game/rustSim';
 import { simSetup } from '../src/game/simSetup';
 import { fingerprint, Random } from '../src/game/random';
 import { StageBattle } from '../src/game/stage';
@@ -116,4 +117,35 @@ const references = SCENARIOS.map(([stage, hero, formation], n) => {
 });
 fs.writeFileSync('tools/dist/reference.json', JSON.stringify(references));
 console.log('références pour Rust : tools/dist/reference.json');
+// La version WebAssembly (sim/, ew5_sim.wasm) branchée comme dans le jeu (RustBattle) : même
+// bataille, pas après pas, que le TypeScript seul, sons et textes compris.
+{
+  const wasm = await WebAssembly.instantiate(fs.readFileSync('src/game/ew5_sim.wasm'), {});
+  const exports = wasm.instance.exports as unknown as ConstructorParameters<typeof RustBattle>[0];
+  const [stage, hero, formation] = SCENARIOS[2];
+  const run = (rust: boolean) => {
+    const b = new StageBattle(data, atlas, stage, hero, formation, () => undefined, 4321);
+    const log = new EventLog();
+    b.world.onSound = (name, volume, x) => log.sound(name, volume, x);
+    b.world.onText = (text, style, x, y) => log.text(text, style, x, y);
+    const engine = rust ? new RustBattle(exports, b) : { step: () => b.step(), setFlag: b.setFlag.bind(b), castSpell: b.castSpell.bind(b), dispose: () => {} };
+    const orders = new Random(5), sums: number[] = [];
+    while (b.steps < 3000) {
+      if (b.steps % 45 === 0) {
+        const x = orders.next() * b.length;
+        if (orders.next() < 0.6) engine.setFlag(Math.floor(orders.next() * 7) - 1, x);
+        else engine.castSpell(SPELL_NAMES[Math.floor(orders.next() * SPELL_NAMES.length)], x, 0);
+      }
+      engine.step();
+      sums.push(b.checksum(), log.take());
+    }
+    engine.dispose();
+    return sums;
+  };
+  const t0 = performance.now(); const ts = run(false); const t1 = performance.now(); const rs = run(true); const t2 = performance.now();
+  const ok = same(ts, rs);
+  checks.push(['la version WebAssembly donne la même bataille, pas après pas', ok]);
+  console.log(`${ok ? 'ok  ' : 'ÉCHEC'} la version WebAssembly donne la même bataille, pas après pas (TypeScript ${(t1 - t0).toFixed(0)} ms, WebAssembly ${(t2 - t1).toFixed(0)} ms pour 3000 pas)`);
+}
+
 if (checks.some(([, ok]) => !ok)) process.exit(1);

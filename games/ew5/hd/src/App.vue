@@ -20,6 +20,7 @@ import LoadingBar from './ui/battle/LoadingBar.vue';
 import WorldMapScreen from './ui/map/WorldMapScreen.vue';
 import CutsceneScreen from './ui/cutscene/CutsceneScreen.vue';
 import BattleEndBanner from './ui/battle/BattleEndBanner.vue';
+import { loadRustSim } from './game/rustSim';
 import { preloadMenuArt } from './ui/common/menuData';
 import { startApp } from './ui/navigation';
 import { hud, menu, ui } from './ui/store';
@@ -54,6 +55,8 @@ onMounted(async () => {
     ui.loading = false;
     // médaillons et portraits de la formation, chargés en fond dès le démarrage
     void preloadMenuArt();
+    // simulation de bataille en Rust (WebAssembly), chargée en fond
+    void loadRustSim();
     startApp({ canvas: canvas.value!, renderer, hudHost: hudHost.value!, data, save });
   } catch (e) {
     console.error(e);
