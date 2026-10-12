@@ -22,14 +22,21 @@ withDefaults(defineProps<{
 </template>
 
 <style>
+/* Le parchemin (--ew-btn-image) est redonné au survol par une règle plus spécifique que la remise
+   à zéro des boutons de screen.css (.ew-screen button:hover) : il reste visible quel que soit
+   l'ordre de chargement des feuilles de style. */
 .ew-screen button.ew-btn {
-  background: url(/assets/ui/frames/button-1.svg) center / 100% 100% no-repeat;
+  --ew-btn-image: url(/assets/ui/frames/button-1.svg);
+  background: var(--ew-btn-image) center / 100% 100% no-repeat;
   color: #1c140a; font-weight: 700;
   filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.7));
 }
-.ew-screen button.ew-b2 { background-image: url(/assets/ui/frames/button-2.svg); }
-.ew-screen button.ew-b3 { background-image: url(/assets/ui/frames/button-3.svg); }
-.ew-screen button.ew-b4 { background-image: url(/assets/ui/frames/button-4.svg); }
-.ew-screen button.ew-btn:hover { filter: brightness(1.12) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.7)); }
+.ew-screen button.ew-b2 { --ew-btn-image: url(/assets/ui/frames/button-2.svg); }
+.ew-screen button.ew-b3 { --ew-btn-image: url(/assets/ui/frames/button-3.svg); }
+.ew-screen button.ew-b4 { --ew-btn-image: url(/assets/ui/frames/button-4.svg); }
+.ew-screen button.ew-btn:hover {
+  background: var(--ew-btn-image) center / 100% 100% no-repeat;
+  filter: brightness(1.12) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.7));
+}
 .ew-screen button.ew-btn:disabled { color: #4a4236; filter: grayscale(0.6) brightness(0.7); }
 </style>
