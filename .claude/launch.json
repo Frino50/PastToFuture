@@ -15,10 +15,10 @@
       "port": 5173
     },
     {
-      "name": "ew5-hd-dev",
+      "name": "ew5-rust-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
-        "ew5-hd:dev"
+        "ew5-rust:dev"
       ],
       "port": 5174
     }

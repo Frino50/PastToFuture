@@ -1,5 +1,5 @@
 //! `ew5-pack <ew5.exe> <dossier des assets> <sortie.exe>` : le jeu en un seul fichier, les assets
-//! rangés à la fin du `.exe` (voir `assets.rs`). Lancé par `pnpm ew5-hd:exe`.
+//! rangés à la fin du `.exe` (voir `assets.rs`). Lancé par `pnpm ew5-rust:exe`.
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

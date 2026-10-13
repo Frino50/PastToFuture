@@ -5,7 +5,7 @@
 //! vont lire (`prefetch`), téléchargé en même temps, puis le lisent dans l'ordre comme sur PC.
 //!
 //! Sur PC, les assets peuvent être rangés à la fin du `.exe` lui-même (`pack_assets`, commande
-//! `pnpm ew5-hd:exe`) : un seul fichier à copier n'importe où. Windows ne lit que le début du
+//! `pnpm ew5-rust:exe`) : un seul fichier à copier n'importe où. Windows ne lit que le début du
 //! fichier pour lancer le programme ; le jeu retrouve ses fichiers par l'index de la fin.
 
 #[cfg(not(target_arch = "wasm32"))]

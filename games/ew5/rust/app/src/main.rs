@@ -12,7 +12,7 @@
 //! envoyée à l'assaut), avec son interface ; le héros choisi, souris en x = `mouse` (px) pour
 //! voir le curseur d'ordre, sort `cast` choisi.
 //!
-//! Le `.exe` à distribuer (option `windowed`, `pnpm ew5-hd:exe`) n'ouvre pas de console : ses
+//! Le `.exe` à distribuer (option `windowed`, `pnpm ew5-rust:exe`) n'ouvre pas de console : ses
 //! erreurs s'affichent dans une fenêtre de message.
 
 #![cfg_attr(feature = "windowed", windows_subsystem = "windows")]

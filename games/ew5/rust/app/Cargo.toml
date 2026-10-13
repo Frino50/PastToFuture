@@ -6,7 +6,7 @@ description = "Epic War 5 HD en Rust : rendu wgpu, fenêtre winit, pour PC (.exe
 publish = false
 
 # le programme du .exe (main.rs) ; la version web (Trunk) compile sans lui, la bibliothèque seule.
-# `windowed` : le .exe à distribuer (`pnpm ew5-hd:exe`), sans fenêtre de console, ses erreurs
+# `windowed` : le .exe à distribuer (`pnpm ew5-rust:exe`), sans fenêtre de console, ses erreurs
 # dans une fenêtre de message
 [features]
 default = ["exe"]
@@ -18,7 +18,7 @@ name = "ew5"
 path = "src/main.rs"
 required-features = ["exe"]
 
-# range les assets à la fin du .exe (`pnpm ew5-hd:exe`)
+# range les assets à la fin du .exe (`pnpm ew5-rust:exe`)
 [[bin]]
 name = "ew5-pack"
 path = "src/pack.rs"

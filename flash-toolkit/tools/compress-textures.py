@@ -15,8 +15,8 @@ clé/valeur (« ew5.size » = « largeur hauteur »).
     destination : le .ktx2 à écrire, ou le dossier où recréer la même arborescence en .ktx2
 
   Epic War 5 HD : les originaux sont dans games/ew5/art/textures/ (sprites/, backgrounds/),
-  le jeu lit les .ktx2 de games/ew5/hd/public/assets/ :
-    python3 flash-toolkit/tools/compress-textures.py games/ew5/art/textures games/ew5/hd/public/assets
+  le jeu lit les .ktx2 de games/ew5/rust/public/assets/ :
+    python3 flash-toolkit/tools/compress-textures.py games/ew5/art/textures games/ew5/rust/public/assets
   (dépendances : pip install pillow pillow-avif-plugin etcpak numpy)
 """
 import struct, sys, zlib

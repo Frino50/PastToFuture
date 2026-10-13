@@ -1,6 +1,6 @@
 //! Stockage des sauvegardes : sur PC, un fichier `<clé>.json` par clé, dans le dossier des
 //! données de l'utilisateur (`%APPDATA%\EpicWar5HD` sous Windows, `~/Library/Application
-//! Support/EpicWar5HD` sous macOS, `$XDG_DATA_HOME/ew5-hd` ou `~/.local/share/ew5-hd` sous
+//! Support/EpicWar5HD` sous macOS, `$XDG_DATA_HOME/ew5-rust` ou `~/.local/share/ew5-rust` sous
 //! Linux ; `EW5_SAVE_DIR` le remplace) ; sur le web, le stockage du navigateur (localStorage),
 //! avec les mêmes clés que la version web actuelle : ses sauvegardes se reprennent telles quelles.
 
@@ -22,7 +22,7 @@ fn dir() -> std::path::PathBuf {
         std::env::var("XDG_DATA_HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|_| home().join(".local/share"))
-            .join("ew5-hd")
+            .join("ew5-rust")
     }
 }
 

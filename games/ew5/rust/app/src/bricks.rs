@@ -1,7 +1,13 @@
 //! Briques d'interface, portage de `src/ui/common/` : les écrans ne sont qu'un assemblage de ces
-//! briques (README, « Briques d'interface »). Mêmes images, mêmes tailles et mêmes couleurs que
-//! les composants Vue ; les effets CSS sont refaits par les formes du shader (`paint.rs`), des
-//! SVG calculés au chargement (filtres, ombres : `ui.rs`) et des dégradés.
+//! briques. Mêmes images, mêmes tailles et mêmes couleurs que les composants Vue ; les effets CSS
+//! sont refaits par les formes du shader (`paint.rs`), des SVG calculés au chargement (filtres,
+//! ombres : `ui.rs`) et des dégradés.
+//!
+//! Les briques (méthodes de `Ui`) : `menu_screen` (gabarit des écrans plein écran : fond bois,
+//! poutres du titre et des boutons), `dialog` (fenêtre par-dessus l'écran), `panel` (panneau de
+//! tôle bordé d'acier), `button` (bouton parchemin), `gear` et `gear_frame` (engrenages,
+//! médaillons ronds), `medallion` (image en couches dans un anneau), `heading` (en-tête d'un
+//! panneau), `board` et `tag` (plaques et étiquettes), `progress` (jauges).
 //!
 //! Interface « immédiate » : chaque image, l'écran appelle les briques avec leur place (en px de
 //! la scène 1920 × 824, voir `Ui::begin`) ; un bouton dit s'il a été cliqué.
