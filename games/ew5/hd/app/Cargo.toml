@@ -5,14 +5,23 @@ edition = "2021"
 description = "Epic War 5 HD en Rust : rendu wgpu, fenêtre winit, pour PC (.exe) et pour le web (WebAssembly)"
 publish = false
 
-# le programme du .exe (main.rs) ; la version web (Trunk) compile sans lui, la bibliothèque seule
+# le programme du .exe (main.rs) ; la version web (Trunk) compile sans lui, la bibliothèque seule.
+# `windowed` : le .exe à distribuer (`pnpm ew5-hd:exe`), sans fenêtre de console, ses erreurs
+# dans une fenêtre de message
 [features]
 default = ["exe"]
 exe = []
+windowed = ["exe", "dep:windows-sys"]
 
 [[bin]]
 name = "ew5"
 path = "src/main.rs"
+required-features = ["exe"]
+
+# range les assets à la fin du .exe (`pnpm ew5-hd:exe`)
+[[bin]]
+name = "ew5-pack"
+path = "src/pack.rs"
 required-features = ["exe"]
 
 [lib]
@@ -37,6 +46,13 @@ winit = "0.30.13"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 env_logger = "0.11.11"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", optional = true, features = ["Win32_UI_WindowsAndMessaging"] }
+
+# icône du .exe (build.rs)
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 # version web (`trunk serve`, `trunk build`) : WebGPU, sinon WebGL2
 [target.'cfg(target_arch = "wasm32")'.dependencies]

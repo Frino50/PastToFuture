@@ -45,6 +45,7 @@ Le jeu s'ouvre sur http://localhost:5174 (`trunk serve`, dans ce dossier) ; il e
 | `cargo run --release -p ew5` (dans `games/ew5/hd`) | Le jeu sur PC, dans une fenêtre (`-- --stage 3` : directement ce niveau) |
 | `cargo test` (dans `games/ew5/hd`) | Toutes les vérifications (voir [Vérifier](#vérifier)) |
 | `pnpm ew5-hd:build` (ou `trunk build` dans `games/ew5/hd`) | Le site à publier, dans `dist/` : la page, le jeu en WebAssembly et les assets |
+| `pnpm ew5-hd:exe` | Le jeu pour PC en un seul fichier, à copier n'importe où : `exe/EpicWar5HD.exe` (environ 250 Mo, pas dans git). Les assets sont rangés à la fin du `.exe` (`ew5-pack`, `assets.rs`) ; pas de fenêtre de console (option `windowed`), les erreurs de démarrage dans une fenêtre de message ; icône du jeu (`app/icon.ico`, `build.rs`). Sauvegardes dans `%APPDATA%\EpicWar5HD` |
 
 Si Trunk répond `invalid value '1' for '--no-color'`, c'est que la variable d'environnement `NO_COLOR` vaut `1`, ce qu'il ne sait pas lire : la retirer (ou lui donner `true`).
 
@@ -178,7 +179,7 @@ Fait pas à pas, chaque étape laissant un jeu qui marche, la simulation vérifi
 | ✅ 7 | ~~**Son**~~ (`kira`) : musique de chaque écran en boucle avec fondu enchaîné, bruitages de la bataille (plus bas hors de l'écran, au plus 4 fois le même son), volumes à 4 crans |
 | ✅ 8 | ~~**Version web du jeu Rust**~~ : voir [Version web](#version-web) |
 | ✅ 9 | ~~**Fin de la version Vue/TypeScript**~~ : batailles de référence figées dans git (`references/`), jeu Rust en page principale, puis suppression du jeu Vue/TypeScript (`src/`), de ses outils (`tools/`) et des images `.avif` de l'interface (le jeu lit les `.ktx2`) |
-| 10 | **`.exe` Windows avec ses assets** : un dossier à distribuer (le `.exe` et `assets/` à côté, que `assets.rs` cherche déjà) |
+| ✅ 10 | ~~**`.exe` Windows avec ses assets**~~ : un seul fichier à distribuer, `pnpm ew5-hd:exe` (voir [Lancer](#lancer)) |
 
 ### Pas repris de l'ancienne version Vue
 
@@ -196,6 +197,7 @@ Fait pas à pas, chaque étape laissant un jeu qui marche, la simulation vérifi
 |---|---|
 | **Import de la sauvegarde du navigateur** | La sauvegarde du jeu web est dans le stockage du navigateur ; le `.exe` la range dans un fichier, il faut pouvoir la reprendre |
 | **Préchargement des planches dès l'écran titre** | Les batailles démarrent sans attente, le temps que le joueur choisisse son héros |
+| Signature du `.exe` (certificat de signature de code) | Téléchargé, un `.exe` non signé déclenche l'avertissement de Windows SmartScreen (« Informations complémentaires » puis « Exécuter quand même ») |
 
 ### Graphismes
 

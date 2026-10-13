@@ -367,9 +367,24 @@ impl Layout {
     }
 }
 
+/// PNG → RGBA 8 bits (non prémultiplié), largeur, hauteur.
+pub fn decode_png(png_bytes: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
+    let mut reader = decoder.read_info().map_err(|e| log::warn!("PNG : {e}")).ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()?];
+    let info = reader.next_frame(&mut buf).map_err(|e| log::warn!("PNG : {e}")).ok()?;
+    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
+        log::warn!("PNG RGBA 8 bits attendu");
+        return None;
+    }
+    buf.truncate(info.buffer_size());
+    Some((buf, info.width, info.height))
+}
+
 /// PNG → image RGBA prémultipliée, à sa taille propre.
 fn png_image(bytes: &[u8]) -> Option<RgbaImage> {
-    let (mut pixels, width, height) = crate::cursor::decode(bytes)?;
+    let (mut pixels, width, height) = decode_png(bytes)?;
     for p in pixels.chunks_exact_mut(4) {
         let a = u16::from(p[3]);
         for c in &mut p[..3] {

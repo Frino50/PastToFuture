@@ -39,6 +39,7 @@ pnpm ew5:dev
 |---|---|
 | `pnpm ew5:dev` | Version fidèle d'EW5 sur http://localhost:5173 |
 | `pnpm ew5-hd:dev` | Version HD d'EW5 (en Rust, servie par Trunk) sur http://localhost:5174, recompilée à chaque changement |
+| `pnpm ew5-hd:exe` | La version HD pour PC en un seul fichier, à copier n'importe où : `games/ew5/hd/exe/EpicWar5HD.exe` |
 | `pnpm ew5-hd:build` | Le site de la version HD à publier, dans `games/ew5/hd/dist/` (demande Rust et Trunk, voir le [README de la version HD](games/ew5/hd/README.md#lancer)) |
 | `pnpm typecheck` | Vérification TypeScript de tous les jeux |
 

@@ -6,6 +6,7 @@
     "ew5:dev": "pnpm --filter ew5-faithful dev --port 5173",
     "ew5-hd:dev": "cd games/ew5/hd && trunk serve",
     "ew5-hd:build": "cd games/ew5/hd && trunk build",
+    "ew5-hd:exe": "cd games/ew5/hd && cargo build --release -p ew5 --features windowed --bins && target\\release\\ew5-pack.exe target/release/ew5.exe public/assets exe/EpicWar5HD.exe",
     "typecheck": "pnpm -r typecheck"
   },
   "packageManager": "pnpm@10.33.2"

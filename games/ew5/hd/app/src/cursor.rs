@@ -66,7 +66,7 @@ impl Pointer {
     pub fn new(el: &ActiveEventLoop, scale: f64) -> Option<Self> {
         let px = (SIZE * scale).round().max(1.0) as u32;
         let make = |png: &[u8]| -> Option<CustomCursor> {
-            let (rgba, w, h) = decode(png)?;
+            let (rgba, w, h) = crate::ui::decode_png(png)?;
             let small = shrink(&rgba, w, h, px);
             let tip = (TIP / SOURCE * f64::from(px)).round() as u16;
             let source = CustomCursor::from_rgba(small, px as u16, px as u16, tip, tip)
@@ -104,21 +104,6 @@ impl Pointer {
             }
         }
     }
-}
-
-/// PNG → RGBA 8 bits (non prémultiplié), largeur, hauteur.
-pub(crate) fn decode(png_bytes: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
-    let mut decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
-    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
-    let mut reader = decoder.read_info().map_err(|e| log::warn!("Curseur : {e}")).ok()?;
-    let mut buf = vec![0; reader.output_buffer_size()?];
-    let info = reader.next_frame(&mut buf).map_err(|e| log::warn!("Curseur : {e}")).ok()?;
-    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
-        log::warn!("Curseur : PNG RGBA 8 bits attendu");
-        return None;
-    }
-    buf.truncate(info.buffer_size());
-    Some((buf, info.width, info.height))
 }
 
 /// Réduit une image RGBA carrée de w × h à n × n : moyenne des pixels couverts par chaque pixel
@@ -164,7 +149,7 @@ mod tests {
     #[test]
     fn images_decode_and_shrink() {
         for png in [NORMAL, HOT] {
-            let (rgba, w, h) = decode(png).expect("PNG lisible");
+            let (rgba, w, h) = crate::ui::decode_png(png).expect("PNG lisible");
             assert_eq!((w, h), (144, 144));
             let small = shrink(&rgba, w, h, 45);
             assert_eq!(small.len(), 45 * 45 * 4);

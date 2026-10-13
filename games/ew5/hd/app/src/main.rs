@@ -11,6 +11,11 @@
 //! [--mouse 900] [--cast s_firstaid]` : une bataille après `steps` pas de simulation (armée
 //! envoyée à l'assaut), avec son interface ; le héros choisi, souris en x = `mouse` (px) pour
 //! voir le curseur d'ordre, sort `cast` choisi.
+//!
+//! Le `.exe` à distribuer (option `windowed`, `pnpm ew5-hd:exe`) n'ouvre pas de console : ses
+//! erreurs s'affichent dans une fenêtre de message.
+
+#![cfg_attr(feature = "windowed", windows_subsystem = "windows")]
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -264,6 +269,7 @@ impl ApplicationHandler for App {
         }
         let attrs = Window::default_attributes()
             .with_title("Epic War 5 HD")
+            .with_window_icon(window_icon())
             .with_inner_size(winit::dpi::LogicalSize::new(1600.0, 824.0));
         let window = Arc::new(el.create_window(attrs).expect("fenêtre"));
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
@@ -271,7 +277,7 @@ impl ApplicationHandler for App {
         let (adapter, device, queue) = match pollster::block_on(device_for(&instance, Some(&surface))) {
             Ok(d) => d,
             Err(e) => {
-                eprintln!("{e}");
+                report(&e);
                 el.exit();
                 return;
             }
@@ -321,6 +327,29 @@ impl ApplicationHandler for App {
     }
 }
 
+/// Icône de la fenêtre et de la barre des tâches (celle du fichier est dans ses ressources,
+/// `build.rs`).
+fn window_icon() -> Option<winit::window::Icon> {
+    let (rgba, w, h) = ew5::ui::decode_png(include_bytes!("../../public/icon-192.png"))?;
+    winit::window::Icon::from_rgba(rgba, w, h).ok()
+}
+
+/// Ce qui empêche le jeu de tourner : dans la console et, pour le `.exe` sans console, dans une
+/// fenêtre de message.
+fn report(msg: &str) {
+    eprintln!("{msg}");
+    #[cfg(all(windows, feature = "windowed"))]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+        let (text, title) = (wide(msg), wide("Epic War 5 HD"));
+        // SAFETY : deux chaînes UTF-16 terminées par 0, vivantes pendant l'appel
+        unsafe {
+            MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR);
+        }
+    }
+}
+
 fn main() {
     env_logger::init();
     let args = match parse_args() {
@@ -349,7 +378,7 @@ fn main() {
     let game = match pollster::block_on(Game::new(Assets::new(), first)) {
         Ok(g) => g,
         Err(e) => {
-            eprintln!("{e}");
+            report(&e);
             std::process::exit(1);
         }
     };
