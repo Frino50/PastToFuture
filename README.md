@@ -26,7 +26,7 @@ pnpm install
 |---|---|
 | `pnpm ew5:dev` | Version fidèle sur http://localhost:5173 |
 | `pnpm ew5-rust:dev` | Version Rust sur http://localhost:5174, recompilée à chaque changement |
-| `pnpm ew5-rust:exe` | Version Rust pour PC en un seul fichier : `games/ew5/rust/exe/EpicWar5HD.exe` |
+| `pnpm ew5-rust:exe` | Version Rust pour PC en un seul fichier : `games/ew5/rust/exe/EpicWar5Rust.exe` |
 | `pnpm ew5-rust:build` | Site de la version Rust à publier, dans `games/ew5/rust/dist/` |
 | `pnpm typecheck` | Vérification TypeScript |
 

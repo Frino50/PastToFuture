@@ -26,7 +26,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 |---|---|
 | `pnpm ew5-rust:dev` (à la racine) | Le jeu dans le navigateur sur http://localhost:5174, recompilé à chaque changement |
 | `cargo run --release -p ew5` (dans `games/ew5/rust`) | Le jeu sur PC, dans une fenêtre (`-- --stage 3` : directement ce niveau) |
-| `pnpm ew5-rust:exe` | Le jeu pour PC en un seul fichier à copier n'importe où : `exe/EpicWar5HD.exe` (environ 250 Mo, pas dans git). Il contient ses images : à refaire après chaque changement d'asset. Sauvegardes dans `%APPDATA%\EpicWar5HD` |
+| `pnpm ew5-rust:exe` | Le jeu pour PC en un seul fichier à copier n'importe où : `exe/EpicWar5Rust.exe` (environ 250 Mo, pas dans git). Il contient ses images : à refaire après chaque changement d'asset. Sauvegardes dans `%APPDATA%\EpicWar5Rust` |
 | `pnpm ew5-rust:build` | Le site à publier, dans `dist/` |
 | `cargo test` (dans `games/ew5/rust`) | Toutes les vérifications |
 
