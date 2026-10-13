@@ -22,6 +22,8 @@ pub mod screens;
 pub mod storage;
 pub mod text;
 pub mod ui;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 
 /// Animations chargées → ce que la simulation en lit.
 pub fn anim_info(a: &atlas::UnitAnimData) -> ew5_sim::data::AnimInfo {

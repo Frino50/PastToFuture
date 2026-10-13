@@ -41,8 +41,14 @@ impl Assets {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            crate::web::fetch_bytes(&format!("{}/{}", self.root, path)).await
+            crate::web::fetch_bytes(&self.url(path)).await
         }
+    }
+
+    /// Adresse d'un fichier (web : ce que le navigateur lit lui-même, comme les musiques).
+    #[cfg(target_arch = "wasm32")]
+    pub fn url(&self, path: &str) -> String {
+        format!("{}/{}", self.root, path)
     }
 
     /// Fichier JSON lu dans le type demandé.

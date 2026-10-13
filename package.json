@@ -5,6 +5,7 @@
   "scripts": {
     "ew5:dev": "pnpm --filter ew5-faithful dev --port 5173",
     "ew5-hd:dev": "pnpm --filter ew5-hd dev --port 5174",
+    "ew5-hd:web": "pnpm --filter ew5-hd build:web",
     "typecheck": "pnpm -r typecheck"
   },
   "packageManager": "pnpm@10.33.2"

@@ -263,13 +263,23 @@ impl Renderer {
         })
     }
 
+    /// Pages d'un tableau de textures. WebGL2 devine la forme d'une texture à sa création : une
+    /// seule page en ferait une texture simple, que le shader ne lirait pas comme un tableau.
+    fn array_layers(device: &wgpu::Device, layers: u32) -> u32 {
+        if device.adapter_info().backend == wgpu::Backend::Gl {
+            layers.max(2)
+        } else {
+            layers
+        }
+    }
+
     fn empty_texture(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> wgpu::Texture {
         let t = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("ew5 vide"),
             size: wgpu::Extent3d {
                 width: 1,
                 height: 1,
-                depth_or_array_layers: 1,
+                depth_or_array_layers: Self::array_layers(device, 1),
             },
             mip_level_count: 1,
             sample_count: 1,
@@ -345,7 +355,7 @@ impl Renderer {
                 size: wgpu::Extent3d {
                     width: page,
                     height: page,
-                    depth_or_array_layers: compressed,
+                    depth_or_array_layers: Self::array_layers(device, compressed),
                 },
                 mip_level_count: levels,
                 sample_count: 1,
@@ -397,7 +407,7 @@ impl Renderer {
             size: wgpu::Extent3d {
                 width: rgba_page,
                 height: rgba_page,
-                depth_or_array_layers: rgba_layers,
+                depth_or_array_layers: Self::array_layers(device, rgba_layers),
             },
             mip_level_count: rgba_levels,
             sample_count: 1,

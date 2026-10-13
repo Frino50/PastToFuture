@@ -16,7 +16,6 @@ crate-type = ["rlib", "cdylib"]
 ab_glyph = "0.2.32"
 bcdec_rs = "0.2.0"
 bytemuck = { version = "1.25.2", features = ["derive"] }
-env_logger = "0.11.11"
 ew5-sim = { path = "../sim" }
 kira = { version = "0.12.5", default-features = false, features = ["cpal", "ogg", "vorbis"] }
 log = "0.4.34"
@@ -29,3 +28,27 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 wgpu = "30.0.1"
 winit = "0.30.13"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+env_logger = "0.11.11"
+
+# version web (`pnpm --filter ew5-hd build:web`) : WebGPU, sinon WebGL2
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3.106"
+wasm-bindgen = "0.2.129"
+wasm-bindgen-futures = "0.4.79"
+web-sys = { version = "0.3.106", features = [
+    "console",
+    "Document",
+    "Element",
+    "HtmlAudioElement",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlMediaElement",
+    "Location",
+    "Performance",
+    "Response",
+    "Storage",
+    "Window",
+] }
+wgpu = { version = "30.0.1", features = ["webgl"] }

@@ -23,11 +23,17 @@ pub async fn device_for(
             adapter.get_info().name
         ));
     }
+    // WebGL2 (navigateur sans WebGPU) : limites plus basses, ce que le rendu demande y tient
+    let limits = if adapter.get_info().backend == wgpu::Backend::Gl {
+        wgpu::Limits::downlevel_webgl2_defaults()
+    } else {
+        wgpu::Limits::default()
+    };
     let (device, queue) = adapter
         .request_device(&wgpu::DeviceDescriptor {
             label: Some("ew5"),
             required_features: features,
-            required_limits: wgpu::Limits::default().using_resolution(adapter.limits()),
+            required_limits: limits.using_resolution(adapter.limits()),
             experimental_features: wgpu::ExperimentalFeatures::disabled(),
             memory_hints: wgpu::MemoryHints::Performance,
             trace: wgpu::Trace::Off,
@@ -35,6 +41,24 @@ pub async fn device_for(
         .await
         .map_err(|e| format!("Carte graphique indisponible : {e}"))?;
     Ok((adapter, device, queue))
+}
+
+/// Réglages de la surface d'une fenêtre (PC) ou d'un canvas (web). Le dessin écrit des couleurs
+/// déjà « écran » (comme le canvas WebGL) : format non sRGB.
+pub fn surface_config(surface: &wgpu::Surface<'_>, adapter: &wgpu::Adapter, width: u32, height: u32) -> wgpu::SurfaceConfiguration {
+    let caps = surface.get_capabilities(adapter);
+    let format = caps.formats.iter().copied().find(|f| !f.is_srgb()).unwrap_or(caps.formats[0]);
+    wgpu::SurfaceConfiguration {
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        format,
+        color_space: wgpu::SurfaceColorSpace::Auto,
+        width: width.max(1),
+        height: height.max(1),
+        present_mode: wgpu::PresentMode::AutoVsync,
+        desired_maximum_frame_latency: 2,
+        alpha_mode: caps.alpha_modes[0],
+        view_formats: vec![],
+    }
 }
 
 /// Une cible de rendu hors écran (RGBA 8 bits) et son moteur de rendu.

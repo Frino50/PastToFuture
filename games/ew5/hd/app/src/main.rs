@@ -16,14 +16,13 @@ use std::time::Instant;
 use ew5::assets::Assets;
 use ew5::game::Game;
 use ew5::gpu::Renderer;
-use ew5::headless::{device_for, write_png, Offscreen};
+use ew5::headless::{device_for, surface_config, write_png, Offscreen};
 use ew5::scene::{BattleScene, GameSetup, MARCH_X};
 use ew5::screens::Nav;
 use ew5_sim::data::{parse_game_data, PlayerBonus};
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoop};
-use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
 
 struct Args {
@@ -259,23 +258,10 @@ impl ApplicationHandler for App {
                 return;
             }
         };
-        // le dessin écrit des couleurs déjà « écran » (comme le canvas WebGL) : format non sRGB
-        let caps = surface.get_capabilities(&adapter);
-        let format = caps.formats.iter().copied().find(|f| !f.is_srgb()).unwrap_or(caps.formats[0]);
         let size = window.inner_size();
-        let config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-            format,
-            color_space: wgpu::SurfaceColorSpace::Auto,
-            width: size.width.max(1),
-            height: size.height.max(1),
-            present_mode: wgpu::PresentMode::AutoVsync,
-            desired_maximum_frame_latency: 2,
-            alpha_mode: caps.alpha_modes[0],
-            view_formats: vec![],
-        };
+        let config = surface_config(&surface, &adapter, size.width, size.height);
         surface.configure(&device, &config);
-        let renderer = Renderer::new(device, queue, format);
+        let renderer = Renderer::new(device, queue, config.format);
         window.request_redraw();
         self.gfx = Some(Gfx {
             window,
@@ -299,35 +285,10 @@ impl ApplicationHandler for App {
                     g.window.request_redraw();
                 }
             }
-            WindowEvent::KeyboardInput { event, .. } => {
-                // les noms winit (ArrowLeft, KeyX, Digit1…) sont ceux de KeyboardEvent.code
-                if let PhysicalKey::Code(code) = event.physical_key {
-                    let code = format!("{code:?}");
-                    match event.state {
-                        ElementState::Pressed => self.game.key_down(&code, event.repeat),
-                        ElementState::Released => self.game.key_up(&code),
-                    }
-                }
-            }
-            WindowEvent::CursorMoved { position, .. } => {
+            _ => {
                 let dpr = self.gfx.as_ref().map_or(1.0, |g| g.window.scale_factor());
-                self.game.pointer_move(position.x / dpr, position.y / dpr);
+                self.game.window_event(&event, dpr);
             }
-            WindowEvent::CursorLeft { .. } => self.game.pointer_left(),
-            WindowEvent::MouseInput {
-                state,
-                button: MouseButton::Left,
-                ..
-            } => match state {
-                ElementState::Pressed => self.game.pointer_down(),
-                ElementState::Released => self.game.pointer_up(),
-            },
-            WindowEvent::MouseInput {
-                state: ElementState::Pressed,
-                button: MouseButton::Right,
-                ..
-            } => self.game.pointer_secondary(),
-            _ => {}
         }
     }
 }

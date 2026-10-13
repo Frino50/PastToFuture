@@ -7,6 +7,9 @@
 
 use std::collections::HashMap;
 
+use winit::event::{ElementState, MouseButton, TouchPhase, WindowEvent};
+use winit::keyboard::PhysicalKey;
+
 use crate::assets::Assets;
 use crate::atlas::{load_unit_atlas, UnitAtlas};
 use crate::audio::Audio;
@@ -38,6 +41,8 @@ pub struct Game {
     /// l'écran affiché, ou celui à charger avant la prochaine image
     pub nav: Nav,
     pending: Option<Nav>,
+    /// bataille tout juste chargée : ses planches sont à envoyer à la carte graphique
+    fresh: bool,
     /// carte ou zone d'où les menus de la barre ont été ouverts (et où ils reviennent)
     map_area: u8,
     /// textes des cinématiques, lus à la première
@@ -79,6 +84,7 @@ impl Game {
             curtain: None,
             nav: first.clone(),
             pending: Some(first),
+            fresh: false,
             win: (1280.0, 720.0),
             mouse: None,
             down: false,
@@ -103,8 +109,24 @@ impl Game {
         }
     }
 
+    /// Un écran est demandé : il se charge avant la prochaine image (`load`).
+    pub fn loading(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    /// Charge l'écran demandé. Sur PC, `frame` l'attend lui-même ; sur le web, la page attend
+    /// ce chargement entre deux images (les fichiers arrivent par le réseau).
+    pub async fn load(&mut self) {
+        if let Some(nav) = self.pending.take() {
+            if let Err(e) = self.go(nav).await {
+                log::error!("{e}");
+            }
+            self.fresh = true;
+        }
+    }
+
     /// Va à un écran : le construit et charge ses images (ou la bataille et ses planches).
-    fn go(&mut self, nav: Nav) -> Result<(), String> {
+    async fn go(&mut self, nav: Nav) -> Result<(), String> {
         self.battle = None;
         self.screen = None;
         self.ui.clear_toast();
@@ -113,7 +135,7 @@ impl Game {
             self.finale = stage == 12 && self.ctx.save.stage_value(12) == 0;
             let setup = self.setup_of(stage);
             let seed = (self.ui.time * 1000.0) as u32 ^ 0x9e37_79b9;
-            let mut b = pollster::block_on(BattleScene::load(&self.ctx.assets, &self.ctx.data, &setup, seed))?;
+            let mut b = BattleScene::load(&self.ctx.assets, &self.ctx.data, &setup, seed).await?;
             b.fit(self.win.0, self.win.1, true);
             self.nav = nav;
             self.battle = Some(b);
@@ -143,7 +165,7 @@ impl Game {
             }
             Nav::Cutscene(name, then) => {
                 if self.cutscenes.is_none() {
-                    let json = pollster::block_on(self.ctx.assets.read("data/cutscenes.json"))?;
+                    let json = self.ctx.assets.read("data/cutscenes.json").await?;
                     self.cutscenes = Some(parse_cutscenes(&json)?);
                 }
                 let pages = self.cutscenes.as_ref().and_then(|c| c.get(name)).cloned().unwrap_or_default();
@@ -154,11 +176,11 @@ impl Game {
                 return Ok(());
             }
             // écrans pas encore portés : la carte
-            _ => return self.go(Nav::Map(0)),
+            _ => return Box::pin(self.go(Nav::Map(0))).await,
         };
         let requests = screen.requests(&self.ctx);
-        pollster::block_on(self.ui.reload(&self.ctx.assets, requests, TEXTURE_PAGE, &mut self.cache))?;
-        let atlas = pollster::block_on(load_unit_atlas(&self.ctx.assets, &[], None, self.ui.take_sheets(), TEXTURE_PAGE))?;
+        self.ui.reload(&self.ctx.assets, requests, TEXTURE_PAGE, &mut self.cache).await?;
+        let atlas = load_unit_atlas(&self.ctx.assets, &[], None, self.ui.take_sheets(), TEXTURE_PAGE).await?;
         self.ui.attach(&atlas.extras, 0, atlas.rgba_page);
         self.atlas = Some(atlas);
         self.screen = Some(screen);
@@ -197,10 +219,9 @@ impl Game {
                 b.fit(lw, lh, false);
             }
         }
-        if let Some(nav) = self.pending.take() {
-            if let Err(e) = self.go(nav) {
-                log::error!("{e}");
-            }
+        #[cfg(not(target_arch = "wasm32"))]
+        pollster::block_on(self.load());
+        if std::mem::take(&mut self.fresh) {
             if let Some(b) = &self.battle {
                 b.upload(r);
             }
@@ -298,6 +319,7 @@ impl Game {
     }
 
     pub fn pointer_down(&mut self) {
+        self.ctx.audio.unlock();
         let (x, y) = self.mouse.unwrap_or((0.0, 0.0));
         (self.down, self.pressed) = (true, true);
         if let Some(b) = &mut self.battle {
@@ -320,6 +342,7 @@ impl Game {
     }
 
     pub fn key_down(&mut self, code: &str, repeat: bool) {
+        self.ctx.audio.unlock();
         if let Some(b) = &mut self.battle {
             b.key_down(code, repeat);
         } else if !repeat {
@@ -332,6 +355,51 @@ impl Game {
     pub fn key_up(&mut self, code: &str) {
         if let Some(b) = &mut self.battle {
             b.key_up(code);
+        }
+    }
+
+    /// Clavier et souris de la fenêtre (PC) ou du canvas (web) ; `dpr` : pixels de l'écran par
+    /// px logique.
+    pub fn window_event(&mut self, event: &WindowEvent, dpr: f64) {
+        match event {
+            WindowEvent::KeyboardInput { event, .. } => {
+                // les noms winit (ArrowLeft, KeyX, Digit1…) sont ceux de KeyboardEvent.code
+                if let PhysicalKey::Code(code) = event.physical_key {
+                    let code = format!("{code:?}");
+                    match event.state {
+                        ElementState::Pressed => self.key_down(&code, event.repeat),
+                        ElementState::Released => self.key_up(&code),
+                    }
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => self.pointer_move(position.x / dpr, position.y / dpr),
+            WindowEvent::CursorLeft { .. } => self.pointer_left(),
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => match state {
+                ElementState::Pressed => self.pointer_down(),
+                ElementState::Released => self.pointer_up(),
+            },
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Right,
+                ..
+            } => self.pointer_secondary(),
+            // écran tactile : le doigt fait la souris (et ne laisse pas de survol en partant)
+            WindowEvent::Touch(t) => {
+                self.pointer_move(t.location.x / dpr, t.location.y / dpr);
+                match t.phase {
+                    TouchPhase::Started => self.pointer_down(),
+                    TouchPhase::Moved => {}
+                    TouchPhase::Ended | TouchPhase::Cancelled => {
+                        self.pointer_up();
+                        self.pointer_left();
+                    }
+                }
+            }
+            _ => {}
         }
     }
 }

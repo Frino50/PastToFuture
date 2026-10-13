@@ -1,0 +1,288 @@
+//! Version web : le même jeu que le `.exe`, dans le canvas `#ew5` de la page (`rust/index.html`),
+//! dessiné avec WebGPU, sinon WebGL2 (le même rendu `wgpu`). Les assets sont lus par `fetch`
+//! (`assets.rs`), les sauvegardes rangées dans le stockage du navigateur (`storage.rs`), avec les
+//! mêmes clés que la version Vue.
+//!
+//! Le navigateur ne sait pas attendre : un écran demandé se charge entre deux images
+//! (`Game::load`), la dernière image restant affichée ; les clics et les touches arrivés pendant
+//! ce temps sont ignorés.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use wasm_bindgen::prelude::*;
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::{spawn_local, JsFuture};
+use winit::application::ApplicationHandler;
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::platform::web::{EventLoopExtWebSys, WindowAttributesExtWebSys, WindowExtWebSys};
+use winit::window::{Window, WindowId};
+
+use crate::assets::Assets;
+use crate::game::Game;
+use crate::gpu::Renderer;
+use crate::headless::{device_for, surface_config};
+use crate::screens::Nav;
+
+fn window() -> web_sys::Window {
+    web_sys::window().expect("window")
+}
+
+/// Instant présent (ms).
+fn now() -> f64 {
+    window().performance().map_or(0.0, |p| p.now())
+}
+
+fn js_error(e: &JsValue) -> String {
+    e.as_string()
+        .or_else(|| e.dyn_ref::<js_sys::Error>().map(|e| String::from(e.message())))
+        .unwrap_or_else(|| format!("{e:?}"))
+}
+
+/// Octets d'un fichier du site.
+pub async fn fetch_bytes(url: &str) -> Result<Vec<u8>, String> {
+    let err = |e: JsValue| format!("{url} : {}", js_error(&e));
+    let resp: web_sys::Response = JsFuture::from(window().fetch_with_str(url)).await.map_err(err)?.unchecked_into();
+    if !resp.ok() {
+        return Err(format!("{url} : {} {}", resp.status(), resp.status_text()));
+    }
+    let buf = JsFuture::from(resp.array_buffer().map_err(err)?).await.map_err(err)?;
+    Ok(js_sys::Uint8Array::new(&buf).to_vec())
+}
+
+fn local_storage() -> Option<web_sys::Storage> {
+    window().local_storage().ok().flatten()
+}
+
+pub fn storage_get(key: &str) -> Option<String> {
+    local_storage()?.get_item(key).ok().flatten()
+}
+
+pub fn storage_set(key: &str, value: &str) {
+    if let Some(s) = local_storage() {
+        if let Err(e) = s.set_item(key, value) {
+            log::warn!("Sauvegarde impossible ({key}) : {}", js_error(&e));
+        }
+    }
+}
+
+pub fn storage_remove(key: &str) {
+    if let Some(s) = local_storage() {
+        let _ = s.remove_item(key);
+    }
+}
+
+/// Message de la page (`#status`) : chargement, ou ce qui empêche le jeu de tourner ; `None`
+/// l'enlève.
+fn status(text: Option<&str>) {
+    if let Some(el) = window().document().and_then(|d| d.get_element_by_id("status")) {
+        match text {
+            Some(t) => el.set_text_content(Some(t)),
+            None => el.remove(),
+        }
+    }
+}
+
+/// Journal dans la console du navigateur : les avertissements de tous, les informations du jeu.
+struct ConsoleLog;
+
+impl log::Log for ConsoleLog {
+    fn enabled(&self, m: &log::Metadata) -> bool {
+        m.level() <= log::Level::Warn || (m.level() <= log::Level::Info && m.target().starts_with("ew5"))
+    }
+
+    fn log(&self, r: &log::Record) {
+        if !self.enabled(r.metadata()) {
+            return;
+        }
+        let msg = JsValue::from(format!("{}", r.args()));
+        match r.level() {
+            log::Level::Error => web_sys::console::error_1(&msg),
+            log::Level::Warn => web_sys::console::warn_1(&msg),
+            _ => web_sys::console::log_1(&msg),
+        }
+    }
+
+    fn flush(&self) {}
+}
+
+/// Lancé par la page, une fois le module chargé.
+#[wasm_bindgen(start)]
+pub fn start() {
+    std::panic::set_hook(Box::new(|info| {
+        let msg = info.to_string();
+        web_sys::console::error_1(&JsValue::from(&msg));
+        status(Some(&format!("Le jeu s'est arrêté : {msg}")));
+    }));
+    if log::set_logger(&ConsoleLog).is_ok() {
+        log::set_max_level(log::LevelFilter::Info);
+    }
+    let event_loop = EventLoop::new().expect("boucle d'événements");
+    event_loop.spawn_app(WebApp::default());
+}
+
+/// Le jeu et sa surface de dessin.
+struct Running {
+    game: Game,
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    renderer: Renderer,
+    /// instant de la dernière image (ms)
+    last: f64,
+}
+
+#[derive(Default)]
+struct WebApp {
+    window: Option<Arc<Window>>,
+    /// le jeu, une fois la carte graphique et les données prêtes ; emprunté pendant un chargement
+    run: Rc<RefCell<Option<Running>>>,
+    /// première image affichée (le message de chargement est enlevé)
+    shown: bool,
+}
+
+fn descriptor(backends: wgpu::Backends) -> wgpu::InstanceDescriptor {
+    let mut d = wgpu::InstanceDescriptor::new_without_display_handle();
+    d.backends = backends;
+    d
+}
+
+/// Carte graphique (WebGPU s'il lit le BC7, sinon WebGL2 ; `?webgl` dans l'adresse force
+/// WebGL2), surface du canvas et données du jeu.
+async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Running, String> {
+    let force_gl = window().location().search().is_ok_and(|s| s.contains("webgl"));
+    // un canvas ne sert qu'à WebGPU ou qu'à WebGL2 : WebGPU est essayé d'abord sans canvas
+    let webgpu = !force_gl && wgpu::util::is_browser_webgpu_supported().await && {
+        let instance = wgpu::Instance::new(descriptor(wgpu::Backends::BROWSER_WEBGPU));
+        instance
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                force_fallback_adapter: false,
+                compatible_surface: None,
+                apply_limit_buckets: false,
+            })
+            .await
+            .is_ok_and(|a| a.features().contains(Renderer::required_features()))
+    };
+    let backends = if webgpu { wgpu::Backends::BROWSER_WEBGPU } else { wgpu::Backends::GL };
+    let instance = wgpu::Instance::new(descriptor(backends));
+    let surface = instance
+        .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
+        .map_err(|e| format!("Ce navigateur ne dessine ni en WebGPU ni en WebGL2 : {e}"))?;
+    let (adapter, device, queue) = device_for(&instance, Some(&surface)).await?;
+    log::info!("Carte graphique : {:?}", adapter.get_info());
+    let size = win.inner_size();
+    let config = surface_config(&surface, &adapter, size.width, size.height);
+    surface.configure(&device, &config);
+    let renderer = Renderer::new(device, queue, config.format);
+    let game = Game::new(Assets::new(), Nav::Cover).await?;
+    Ok(Running {
+        game,
+        surface,
+        config,
+        renderer,
+        last: now(),
+    })
+}
+
+impl WebApp {
+    fn redraw(&mut self, window: &Arc<Window>) {
+        let Ok(mut slot) = self.run.try_borrow_mut() else { return };
+        let Some(r) = slot.as_mut() else { return };
+        if r.game.loading() {
+            // l'écran demandé se charge ; l'image suivante est demandée une fois qu'il est prêt
+            drop(slot);
+            let (run, window) = (self.run.clone(), window.clone());
+            spawn_local(async move {
+                if let Some(r) = run.borrow_mut().as_mut() {
+                    r.game.load().await;
+                    r.last = now();
+                }
+                window.request_redraw();
+            });
+            return;
+        }
+        // canvas redimensionné (aussi pendant un chargement, où l'événement a été ignoré)
+        let size = window.inner_size();
+        if size.width > 0 && size.height > 0 && (size.width, size.height) != (r.config.width, r.config.height) {
+            r.config.width = size.width;
+            r.config.height = size.height;
+            r.surface.configure(&r.renderer.device, &r.config);
+        }
+        let t = now();
+        let elapsed = (t - r.last) / 1000.0;
+        r.last = t;
+        let frame = match r.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                r.surface.configure(&r.renderer.device, &r.config);
+                window.request_redraw();
+                return;
+            }
+            _ => {
+                window.request_redraw();
+                return;
+            }
+        };
+        let view = frame.texture.create_view(&Default::default());
+        r.game.frame(
+            &mut r.renderer,
+            &view,
+            f64::from(r.config.width),
+            f64::from(r.config.height),
+            window.scale_factor(),
+            elapsed.min(0.25),
+        );
+        window.pre_present_notify();
+        r.renderer.queue.present(frame);
+        if !std::mem::replace(&mut self.shown, true) {
+            status(None);
+        }
+        window.request_redraw();
+    }
+}
+
+impl ApplicationHandler for WebApp {
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let canvas = window()
+            .document()
+            .and_then(|d| d.get_element_by_id("ew5"))
+            .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok());
+        let attrs = Window::default_attributes()
+            .with_title("Epic War 5 HD")
+            .with_append(canvas.is_none())
+            .with_canvas(canvas);
+        let window = Arc::new(el.create_window(attrs).expect("canvas"));
+        let canvas = window.canvas().expect("canvas");
+        self.window = Some(window.clone());
+        let run = self.run.clone();
+        spawn_local(async move {
+            match init(&window, canvas).await {
+                Ok(r) => {
+                    *run.borrow_mut() = Some(r);
+                    window.request_redraw();
+                }
+                Err(e) => {
+                    log::error!("{e}");
+                    status(Some(&e));
+                }
+            }
+        });
+    }
+
+    fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        let Some(window) = self.window.clone() else { return };
+        if let WindowEvent::RedrawRequested = event {
+            return self.redraw(&window);
+        }
+        // pendant un chargement, le jeu est emprunté : l'événement est ignoré
+        let Ok(mut slot) = self.run.try_borrow_mut() else { return };
+        if let Some(r) = slot.as_mut() {
+            r.game.window_event(&event, window.scale_factor());
+        }
+    }
+}
