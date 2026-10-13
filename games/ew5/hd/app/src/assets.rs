@@ -1,5 +1,11 @@
 //! Lecture des assets (`public/assets/`) : sur PC depuis le disque, sur le web par `fetch`.
 //! Les chemins sont relatifs au dossier des assets (ex. `sprites/index.json`).
+//!
+//! Sur le web, un fichier lu attend le réseau : les chargements annoncent d'abord tout ce qu'ils
+//! vont lire (`prefetch`), téléchargé en même temps, puis le lisent dans l'ordre comme sur PC.
+
+#[cfg(target_arch = "wasm32")]
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use serde::de::DeserializeOwned;
 
@@ -9,6 +15,9 @@ pub struct Assets {
     root: std::path::PathBuf,
     #[cfg(target_arch = "wasm32")]
     root: String,
+    /// fichiers téléchargés d'avance (`prefetch`), rendus une fois par `read`
+    #[cfg(target_arch = "wasm32")]
+    fetched: Rc<RefCell<HashMap<String, Result<Vec<u8>, String>>>>,
 }
 
 impl Assets {
@@ -30,7 +39,10 @@ impl Assets {
             Self { root }
         }
         #[cfg(target_arch = "wasm32")]
-        Self { root: "/assets".into() }
+        Self {
+            root: "/assets".into(),
+            fetched: Rc::default(),
+        }
     }
 
     /// Octets d'un fichier.
@@ -41,8 +53,31 @@ impl Assets {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            crate::web::fetch_bytes(&self.url(path)).await
+            let early = self.fetched.borrow_mut().remove(path);
+            match early {
+                Some(r) => r,
+                None => crate::web::fetch_bytes(&self.url(path)).await,
+            }
         }
+    }
+
+    /// Télécharge ces fichiers tous en même temps, pour les `read` qui suivent (web ; sur PC, le
+    /// disque répond tout de suite : rien à faire).
+    pub async fn prefetch(&self, paths: &[String]) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let mut wanted: Vec<&String> = Vec::new();
+            for p in paths {
+                if !wanted.contains(&p) && !self.fetched.borrow().contains_key(p) {
+                    wanted.push(p);
+                }
+            }
+            let urls: Vec<String> = wanted.iter().map(|p| self.url(p)).collect();
+            let results = futures_util::future::join_all(urls.iter().map(|u| crate::web::fetch_bytes(u))).await;
+            self.fetched.borrow_mut().extend(wanted.into_iter().cloned().zip(results));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _ = paths;
     }
 
     /// Adresse d'un fichier (web : ce que le navigateur lit lui-même, comme les musiques).

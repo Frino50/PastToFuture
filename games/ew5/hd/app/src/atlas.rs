@@ -354,6 +354,14 @@ pub async fn load_unit_atlas(
             })
         }
     };
+    // fiches des symboles et du décor, téléchargées ensemble (web)
+    let unit_json = |name: &str| format!("sprites/{}{name}.json", folder(name));
+    let early: Vec<String> = names
+        .iter()
+        .map(|n| unit_json(n))
+        .chain(background.map(|b| format!("backgrounds/{b}.json")))
+        .collect();
+    assets.prefetch(&early).await;
     let mut jsons = Vec::new();
     for n in &names {
         let u = load_unit(n.clone()).await;
@@ -367,6 +375,14 @@ pub async fn load_unit_atlas(
         None => None,
     };
     if let Some(bg) = &bg {
+        let decor: Vec<String> = bg
+            .decor
+            .iter()
+            .chain(&bg.back_decor)
+            .filter(|d| !names.contains(&d.symbol))
+            .map(|d| unit_json(&d.symbol))
+            .collect();
+        assets.prefetch(&decor).await;
         for d in bg.decor.iter().chain(&bg.back_decor) {
             if !names.contains(&d.symbol) {
                 names.push(d.symbol.clone());
@@ -407,6 +423,7 @@ pub async fn load_unit_atlas(
             files.len() - 1
         })
         .collect();
+    assets.prefetch(&files).await;
     let mut textures: Vec<Sheet> = Vec::new();
     for f in &files {
         let bytes = assets.read(f).await?;

@@ -1,15 +1,66 @@
 <!doctype html>
+<!-- Le jeu (crate app/, compilé en WebAssembly dans pkg/ par `pnpm ew5-hd:web`). La version Vue,
+     gardée le temps de comparer les écrans, est sur /vue/. -->
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Epic War 5 Remake</title>
+    <title>Epic War 5 HD</title>
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      #ew5 {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        outline: none;
+      }
+      /* chargement (body.loading, montré après 0,4 s pour ne pas clignoter) ou erreur (body.error) */
+      #status {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        max-width: calc(100vw - 4em);
+        margin: 0;
+        padding: 0.6em 1.4em;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.7);
+        color: #c9b48a;
+        font: 18px Georgia, serif;
+        text-align: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      body.loading #status {
+        opacity: 1;
+        transition-delay: 0.4s;
+      }
+      body.error #status {
+        opacity: 1;
+        border-radius: 0.6em;
+      }
+    </style>
   </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+  <body class="loading">
+    <canvas id="ew5"></canvas>
+    <p id="status">Chargement…</p>
+    <script type="module">
+      import init from './pkg/ew5.js';
+
+      init().catch((e) => {
+        document.body.className = 'error';
+        document.getElementById('status').textContent = `Le jeu n'a pas pu démarrer : ${e}`;
+      });
+    </script>
   </body>
 </html>

@@ -131,6 +131,13 @@ impl Audio {
             time: 0.0,
         };
         if audio.out.is_some() || cfg!(target_arch = "wasm32") {
+            let files: Vec<String> = audio
+                .names
+                .iter()
+                .filter(|n| !n.starts_with("bgm_"))
+                .map(|n| format!("audio/{n}.ogg"))
+                .collect();
+            assets.prefetch(&files).await;
             for name in audio.names.clone() {
                 if name.starts_with("bgm_") {
                     continue;

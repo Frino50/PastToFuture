@@ -1,11 +1,12 @@
-//! Version web : le même jeu que le `.exe`, dans le canvas `#ew5` de la page (`rust/index.html`),
+//! Version web : le même jeu que le `.exe`, dans le canvas `#ew5` de la page (`index.html`),
 //! dessiné avec WebGPU, sinon WebGL2 (le même rendu `wgpu`). Les assets sont lus par `fetch`
 //! (`assets.rs`), les sauvegardes rangées dans le stockage du navigateur (`storage.rs`), avec les
 //! mêmes clés que la version Vue.
 //!
 //! Le navigateur ne sait pas attendre : un écran demandé se charge entre deux images
-//! (`Game::load`), la dernière image restant affichée ; les clics et les touches arrivés pendant
-//! ce temps sont ignorés.
+//! (`Game::load`), tout de suite (même page cachée, où il n'y a plus d'images), la dernière image
+//! restant affichée avec « Chargement… » par-dessus ; les clics et les touches arrivés pendant ce
+//! temps sont ignorés.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -74,15 +75,19 @@ pub fn storage_remove(key: &str) {
     }
 }
 
-/// Message de la page (`#status`) : chargement, ou ce qui empêche le jeu de tourner ; `None`
-/// l'enlève.
-fn status(text: Option<&str>) {
-    if let Some(el) = window().document().and_then(|d| d.get_element_by_id("status")) {
-        match text {
-            Some(t) => el.set_text_content(Some(t)),
-            None => el.remove(),
-        }
+/// État montré par la page (`body.loading` : « Chargement… », `body.error` : le message `#status`).
+fn page_state(class: &str) {
+    if let Some(body) = window().document().and_then(|d| d.body()) {
+        body.set_class_name(class);
     }
+}
+
+/// Ce qui empêche le jeu de tourner, à la place du message de chargement.
+fn show_error(text: &str) {
+    if let Some(el) = window().document().and_then(|d| d.get_element_by_id("status")) {
+        el.set_text_content(Some(text));
+    }
+    page_state("error");
 }
 
 /// Journal dans la console du navigateur : les avertissements de tous, les informations du jeu.
@@ -114,7 +119,7 @@ pub fn start() {
     std::panic::set_hook(Box::new(|info| {
         let msg = info.to_string();
         web_sys::console::error_1(&JsValue::from(&msg));
-        status(Some(&format!("Le jeu s'est arrêté : {msg}")));
+        show_error(&format!("Le jeu s'est arrêté : {msg}"));
     }));
     if log::set_logger(&ConsoleLog).is_ok() {
         log::set_max_level(log::LevelFilter::Info);
@@ -138,8 +143,6 @@ struct WebApp {
     window: Option<Arc<Window>>,
     /// le jeu, une fois la carte graphique et les données prêtes ; emprunté pendant un chargement
     run: Rc<RefCell<Option<Running>>>,
-    /// première image affichée (le message de chargement est enlevé)
-    shown: bool,
 }
 
 fn descriptor(backends: wgpu::Backends) -> wgpu::InstanceDescriptor {
@@ -186,6 +189,23 @@ async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Runnin
     })
 }
 
+/// Charge l'écran demandé tout de suite, sans attendre la prochaine image (qui ne vient pas tant
+/// que la page est cachée), puis demande une image.
+fn spawn_load(run: Rc<RefCell<Option<Running>>>, window: Arc<Window>) {
+    spawn_local(async move {
+        // déjà en cours (demandé deux fois) : le premier chargement suffit
+        let Ok(mut slot) = run.try_borrow_mut() else { return };
+        if let Some(r) = slot.as_mut() {
+            page_state("loading");
+            r.game.load().await;
+            page_state("");
+            r.last = now();
+        }
+        drop(slot);
+        window.request_redraw();
+    });
+}
+
 impl WebApp {
     fn redraw(&mut self, window: &Arc<Window>) {
         let Ok(mut slot) = self.run.try_borrow_mut() else { return };
@@ -193,15 +213,7 @@ impl WebApp {
         if r.game.loading() {
             // l'écran demandé se charge ; l'image suivante est demandée une fois qu'il est prêt
             drop(slot);
-            let (run, window) = (self.run.clone(), window.clone());
-            spawn_local(async move {
-                if let Some(r) = run.borrow_mut().as_mut() {
-                    r.game.load().await;
-                    r.last = now();
-                }
-                window.request_redraw();
-            });
-            return;
+            return spawn_load(self.run.clone(), window.clone());
         }
         // canvas redimensionné (aussi pendant un chargement, où l'événement a été ignoré)
         let size = window.inner_size();
@@ -236,8 +248,10 @@ impl WebApp {
         );
         window.pre_present_notify();
         r.renderer.queue.present(frame);
-        if !std::mem::replace(&mut self.shown, true) {
-            status(None);
+        // écran suivant demandé pendant cette image : il se charge sans attendre
+        if r.game.loading() {
+            drop(slot);
+            return spawn_load(self.run.clone(), window.clone());
         }
         window.request_redraw();
     }
@@ -264,11 +278,12 @@ impl ApplicationHandler for WebApp {
             match init(&window, canvas).await {
                 Ok(r) => {
                     *run.borrow_mut() = Some(r);
-                    window.request_redraw();
+                    // premier écran : chargé tout de suite
+                    spawn_load(run, window);
                 }
                 Err(e) => {
                     log::error!("{e}");
-                    status(Some(&e));
+                    show_error(&e);
                 }
             }
         });

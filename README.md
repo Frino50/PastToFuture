@@ -38,7 +38,7 @@ pnpm ew5:dev
 | Commande (à la racine) | Effet |
 |---|---|
 | `pnpm ew5:dev` | Version fidèle d'EW5 sur http://localhost:5173 |
-| `pnpm ew5-hd:dev` | Version HD d'EW5 sur http://localhost:5174 (et le jeu Rust sur http://localhost:5174/rust/) |
+| `pnpm ew5-hd:dev` | Version HD d'EW5 sur http://localhost:5174 (la version Vue, gardée pour comparer, sur /vue/) |
 | `pnpm ew5-hd:web` | Compile le jeu Rust de la version HD pour le navigateur (demande Rust, voir le [README de la version HD](games/ew5/hd/README.md#lancer)) |
 | `pnpm typecheck` | Vérification TypeScript de tous les jeux |
 

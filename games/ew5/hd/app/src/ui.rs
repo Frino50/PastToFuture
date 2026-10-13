@@ -173,6 +173,17 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, 
     let mut sheets = Vec::new();
     let mut layout = Vec::new();
     let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+    // les fichiers à lire, téléchargés ensemble (web)
+    let paths: Vec<String> = requests
+        .iter()
+        .filter(|r| !cache.0.contains_key(&r.name))
+        .filter_map(|r| match &r.source {
+            Source::File(path) if path.ends_with(".svg") => Some(format!("ui/{path}")),
+            Source::File(path) => Some(format!("ui/{}.ktx2", path.trim_end_matches(".avif").trim_end_matches(".ktx2"))),
+            Source::Svg(_) => None,
+        })
+        .collect();
+    assets.prefetch(&paths).await;
     for r in requests {
         let first = sheets.len();
         if let Some(c) = cache.0.get(&r.name) {
