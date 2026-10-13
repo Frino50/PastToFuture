@@ -5,9 +5,15 @@ edition = "2021"
 description = "Epic War 5 HD en Rust : rendu wgpu, fenêtre winit, pour PC (.exe) et pour le web (WebAssembly)"
 publish = false
 
+# le programme du .exe (main.rs) ; la version web (Trunk) compile sans lui, la bibliothèque seule
+[features]
+default = ["exe"]
+exe = []
+
 [[bin]]
 name = "ew5"
 path = "src/main.rs"
+required-features = ["exe"]
 
 [lib]
 crate-type = ["rlib", "cdylib"]
@@ -32,7 +38,7 @@ winit = "0.30.13"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 env_logger = "0.11.11"
 
-# version web (`pnpm --filter ew5-hd build:web`) : WebGPU, sinon WebGL2
+# version web (`trunk serve`, `trunk build`) : WebGPU, sinon WebGL2
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 js-sys = "0.3.106"

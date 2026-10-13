@@ -1,8 +1,8 @@
-# Espace de travail pnpm : l'utilitaire et les versions de chaque jeu.
+# Espace de travail pnpm : l'utilitaire et les versions fidèles des jeux (les versions HD sont en
+# Rust, servies par Trunk).
 packages:
   - flash-toolkit
   - games/*/faithful
-  - games/*/hd
 
 # dépendances autorisées à lancer leur script d'installation (binaires natifs)
 onlyBuiltDependencies:

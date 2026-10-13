@@ -1,0 +1,25 @@
+# Le jeu dans le navigateur, avec Trunk (`cargo install trunk --locked`), dans ce dossier :
+#   trunk serve : http://localhost:5174, recompilé et rechargé à chaque changement du Rust
+#   trunk build : le site à publier, dans dist/
+# Ce qui est compilé et copié est dans index.html (balises data-trunk).
+
+[build]
+target = "index.html"
+dist = "dist"
+# le jeu est trop lent en mode debug (simulation, décodage des images et des sons)
+release = true
+# la bibliothèque seule : le programme du .exe demande l'option `exe` (app/Cargo.toml)
+no_default_features = true
+
+[serve]
+port = 5174
+# fichier absent : une vraie erreur 404, pas la page du jeu à sa place
+no_spa = true
+
+[watch]
+# le code du jeu et la page ; pas les assets (copiés à chaque compilation) ni les références
+watch = ["app", "sim", "index.html", "Cargo.toml", "Cargo.lock"]
+
+[tools]
+# la version de Cargo.lock, déjà installée (`cargo install wasm-bindgen-cli --version 0.2.129`)
+wasm_bindgen = "0.2.129"

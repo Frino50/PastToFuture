@@ -38,8 +38,8 @@ pnpm ew5:dev
 | Commande (à la racine) | Effet |
 |---|---|
 | `pnpm ew5:dev` | Version fidèle d'EW5 sur http://localhost:5173 |
-| `pnpm ew5-hd:dev` | Version HD d'EW5 (en Rust) sur http://localhost:5174, une fois compilée par `pnpm ew5-hd:web` |
-| `pnpm ew5-hd:web` | Compile la version HD pour le navigateur (demande Rust, voir le [README de la version HD](games/ew5/hd/README.md#lancer)) |
+| `pnpm ew5-hd:dev` | Version HD d'EW5 (en Rust, servie par Trunk) sur http://localhost:5174, recompilée à chaque changement |
+| `pnpm ew5-hd:build` | Le site de la version HD à publier, dans `games/ew5/hd/dist/` (demande Rust et Trunk, voir le [README de la version HD](games/ew5/hd/README.md#lancer)) |
 | `pnpm typecheck` | Vérification TypeScript de tous les jeux |
 
 ## Ajouter un jeu

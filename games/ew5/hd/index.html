@@ -1,10 +1,19 @@
 <!doctype html>
-<!-- Le jeu (crate app/, compilé en WebAssembly dans pkg/ par `pnpm ew5-hd:web`). -->
+<!-- La page du jeu, faite par Trunk (Trunk.toml) : les balises data-trunk disent quoi compiler
+     (le jeu, crate app/, en WebAssembly ; Trunk ajoute le script qui le lance) et quoi copier
+     dans le site. -->
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Epic War 5 HD</title>
+    <!-- sans wasm-opt (outil à part, que Trunk téléchargerait) : le jeu est déjà compilé optimisé -->
+    <link data-trunk rel="rust" href="app/Cargo.toml" data-wasm-opt="0" />
+    <link data-trunk rel="copy-dir" href="public/assets" />
+    <link data-trunk rel="copy-file" href="public/favicon.ico" />
+    <link data-trunk rel="copy-file" href="public/icon-192.png" />
+    <link data-trunk rel="copy-file" href="public/icon-512.png" />
+    <link data-trunk rel="copy-file" href="public/apple-touch-icon.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -53,13 +62,5 @@
   <body class="loading">
     <canvas id="ew5"></canvas>
     <p id="status">Chargement…</p>
-    <script type="module">
-      import init from './pkg/ew5.js';
-
-      init().catch((e) => {
-        document.body.className = 'error';
-        document.getElementById('status').textContent = `Le jeu n'a pas pu démarrer : ${e}`;
-      });
-    </script>
   </body>
 </html>

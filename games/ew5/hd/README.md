@@ -18,27 +18,35 @@ Refonte complète d'Epic War 5 **en HD et en 21:9**, propre de bout en bout, en 
 
 ## Lancer
 
-Il faut [Rust](https://rustup.rs) avec la cible WebAssembly (`rustup target add wasm32-unknown-unknown`) et `wasm-bindgen` (`cargo install wasm-bindgen-cli --version 0.2.129`, la version de `Cargo.lock`). À la racine du projet :
+Il faut [Rust](https://rustup.rs), sa cible WebAssembly et [Trunk](https://trunkrs.dev), qui compile le jeu pour le navigateur et le sert (une seule fois, environ 15 min pour Trunk) :
 
 ```bash
-pnpm install
+rustup target add wasm32-unknown-unknown
 ```
 
 ```bash
-pnpm ew5-hd:web
+cargo install trunk --locked
 ```
+
+```bash
+cargo install wasm-bindgen-cli --version 0.2.129
+```
+
+(`wasm-bindgen` à la version de `Cargo.lock`, indiquée dans `Trunk.toml` : sans lui, Trunk le téléchargerait.) Puis, à la racine du projet :
 
 ```bash
 pnpm ew5-hd:dev
 ```
 
-`pnpm ew5-hd:web` compile le jeu pour le navigateur (dans `pkg/`, environ 1 min la première fois), à relancer après chaque changement du Rust. Le jeu s'ouvre ensuite sur http://localhost:5174. La version fidèle (`pnpm ew5:dev`, port 5173) peut tourner en même temps.
+Le jeu s'ouvre sur http://localhost:5174 (`trunk serve`, dans ce dossier) ; il est recompilé et la page rechargée à chaque changement du Rust (une vingtaine de secondes). La version fidèle (`pnpm ew5:dev`, port 5173) peut tourner en même temps.
 
 | Commande | Effet |
 |---|---|
 | `cargo run --release -p ew5` (dans `games/ew5/hd`) | Le jeu sur PC, dans une fenêtre (`-- --stage 3` : directement ce niveau) |
 | `cargo test` (dans `games/ew5/hd`) | Toutes les vérifications (voir [Vérifier](#vérifier)) |
-| `pnpm --filter ew5-hd build` | Le site à publier, dans `dist/` : le jeu (compilé d'abord) et les assets ; `pnpm --filter ew5-hd preview` le sert tel quel pour l'essayer |
+| `pnpm ew5-hd:build` (ou `trunk build` dans `games/ew5/hd`) | Le site à publier, dans `dist/` : la page, le jeu en WebAssembly et les assets |
+
+Si Trunk répond `invalid value '1' for '--no-color'`, c'est que la variable d'environnement `NO_COLOR` vaut `1`, ce qu'il ne sait pas lire : la retirer (ou lui donner `true`).
 
 ## Règles et commandes
 
@@ -58,7 +66,7 @@ Identiques à l'original : voir le [README de la version fidèle](../faithful/RE
 | `app/src/assets.rs`, `storage.rs`, `save.rs`, `audio.rs` | Fichiers du jeu (disque ou `fetch`), stockage et sauvegarde, sons |
 | `sim/` | La simulation de bataille (crate `ew5-sim`) : unités, IA, projectiles, sorts, états, règles du niveau ; données du jeu et préparation d'une bataille (`data.rs`) |
 | `references/` | Batailles de référence, figées dans git (voir [Vérifier](#vérifier)) |
-| `index.html`, `pkg/` | La page du jeu ; `pkg/`, le jeu compilé en WebAssembly, est fait par `pnpm ew5-hd:web` (pas dans git) |
+| `index.html`, `Trunk.toml` | La page du jeu et ce que Trunk en fait : le jeu compilé en WebAssembly (sans le programme du `.exe`, option `exe` de `app/Cargo.toml`), les assets copiés, le site dans `dist/` (pas dans git) |
 | `public/assets/` | Assets définitifs, nommés en anglais et rangés par usage : voir le [README du jeu](../README.md#assets-de-la-version-hd-hdpublicassets) |
 
 Les commentaires « portage de `….vue` / `….ts` » des fichiers Rust renvoient à l'ancienne version Vue/TypeScript dont ils viennent, supprimée depuis : elle reste lisible dans l'historique git (avant le commit qui l'a supprimée).

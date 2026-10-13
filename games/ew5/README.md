@@ -27,7 +27,7 @@ pnpm ew5:dev
 pnpm ew5-hd:dev
 ```
 
-La version fidèle tourne sur http://localhost:5173, la version HD sur http://localhost:5174 (les deux en même temps pour comparer). La version HD est en Rust : elle se compile d'abord avec `pnpm ew5-hd:web` (voir son [README](hd/README.md#lancer)).
+La version fidèle tourne sur http://localhost:5173, la version HD sur http://localhost:5174 (les deux en même temps pour comparer). La version HD est en Rust, servie par Trunk (à installer : voir son [README](hd/README.md#lancer)).
 
 ## Images faites à la main
 

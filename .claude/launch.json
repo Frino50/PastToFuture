@@ -18,12 +18,7 @@
       "name": "ew5-hd-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
-        "--filter",
-        "ew5-hd",
-        "dev",
-        "--port",
-        "5174",
-        "--strictPort"
+        "ew5-hd:dev"
       ],
       "port": 5174
     }
