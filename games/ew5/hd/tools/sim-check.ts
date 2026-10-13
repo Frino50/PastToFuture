@@ -116,8 +116,8 @@ const references = SCENARIOS.map(([stage, hero, formation], n) => {
   console.log(`référence ${n + 1} : niveau ${stage}, ${hero}, ${b.world.kills[0]} + ${b.world.kills[1]} morts, ${b.world.fx.count} effets, résultat ${b.result}`);
   return { setup: simSetup(b), seed: b.seed, steps, commands: b.commands, checksums: sums, events: eventSums };
 });
-fs.writeFileSync('tools/dist/reference.json', JSON.stringify(references));
-console.log('références pour Rust : tools/dist/reference.json');
+fs.writeFileSync('references/reference.json', JSON.stringify(references));
+console.log('références pour Rust : references/reference.json');
 // La version WebAssembly (sim/, ew5_sim.wasm) branchée comme dans le jeu (RustBattle) : même
 // bataille, pas après pas, que le TypeScript seul, sons et textes compris.
 {
@@ -193,9 +193,9 @@ if (fs.existsSync('public/assets/sprites/index.json')) {
     console.log(`vraies planches ${n + 1} : niveau ${r.stage}, ${r.hero}, ${b.world.kills[0]} + ${b.world.kills[1]} morts, résultat ${b.result}`);
     realRefs.push({ setup: simSetup(b), seed: b.seed, steps: 6000, commands: b.commands, checksums: sums, events: eventSums });
   }
-  fs.writeFileSync('tools/dist/setups-real.json', JSON.stringify(setups));
-  fs.writeFileSync('tools/dist/reference-real.json', JSON.stringify(realRefs));
-  console.log('vraies planches : tools/dist/setups-real.json, tools/dist/reference-real.json');
+  fs.writeFileSync('references/setups-real.json', JSON.stringify(setups));
+  fs.writeFileSync('references/reference-real.json', JSON.stringify(realRefs));
+  console.log('vraies planches : references/setups-real.json, references/reference-real.json');
 }
 
 if (checks.some(([, ok]) => !ok)) process.exit(1);

@@ -1,6 +1,6 @@
 //! La préparation d'une bataille en Rust (symboles à charger, données de la simulation) doit
-//! donner exactement celle du TypeScript, écrite par `pnpm --filter ew5-hd check:sim` dans
-//! tools/dist/setups-real.json avec les vraies planches (test ignoré sans elle).
+//! donner exactement celle du TypeScript, écrite par `pnpm --filter ew5-hd check:sim` avec les
+//! vraies planches dans references/setups-real.json (gardée dans git).
 
 use std::collections::HashMap;
 
@@ -30,10 +30,7 @@ struct Dump {
 
 #[test]
 fn same_setup_as_typescript() {
-    let Ok(text) = std::fs::read_to_string("../tools/dist/setups-real.json") else {
-        eprintln!("setups-real.json absent : lancer `pnpm --filter ew5-hd check:sim` (avec les assets)");
-        return;
-    };
+    let text = std::fs::read_to_string("../references/setups-real.json").expect("references/setups-real.json absent");
     let dumps: Vec<Dump> = serde_json::from_str(&text).unwrap();
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json")).unwrap()).unwrap();

@@ -621,7 +621,7 @@ export async function startBattle(ctx: AppContext, setup: GameSetup, onExit: () 
     /**
      * Bataille de référence pour la version Rust : rejoue la bataille en cours (vraies
      * animations) et télécharge reference-<niveau>.json (données, graine, ordres, empreinte
-     * tous les 100 pas). À copier dans tools/dist/ : `cargo test` (sim/) la rejoue.
+     * tous les 100 pas). À copier dans references/ : `cargo test` (sim/) la rejoue.
      */
     __simReference() {
       const saved = random.state;
