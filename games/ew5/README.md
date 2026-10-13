@@ -44,6 +44,7 @@ Sans cette étape, le jeu garde l'ancienne image. L'outil ne lit que le PNG ; il
 | `fonds/accueil-21x9.png`, `accueil-21x9-peint.png`, `bois-21x9.png`, `carte-du-monde-hd.png` | `ui/backgrounds/` : `title-screen`, `title-screen-painted`, `wood`, `world-map` |
 | `fonds/foret-sol.png`, `foret-brume.png`, `foret-eau.png` | Décor de forêt : `backgrounds/forest-ground`, `forest-backdrop`, et l'eau animée `sprites/decor/decor_5208_0` |
 | `fonds/ruine-sol.png`, `ruine-fond.png` | Décor des ruines : `backgrounds/ruin-ground`, `ruin-backdrop` |
+| `fonds/sable-sol.png`, `sable-fond.png` | Décor du désert : `backgrounds/sand-ground`, `sand-backdrop` |
 | `accueil/play.png`, `play-survol.png` | `ui/buttons/play`, `play-hover` |
 | `curseur/curseur.png`, `curseur-survol.png` | `rust/app/cursors/pointer.png`, `pointer-hot.png` (réduits à 144 px) |
 | `sprites/<unité>.png` | Planches des unités redessinées (voir [Redessiner une unité](#redessiner-une-unité)) |
@@ -60,7 +61,31 @@ Un décor est fait d'une image de devant (le sol, transparente en haut) et d'une
 - pour le sol : le haut transparent, et le bas dégagé et plat (les unités y marchent) ;
 - pour le fond : un ciel uni tout en haut (le jeu prolonge la première ligne de l'image vers le haut).
 
-Certains décors portent des animations (l'eau de la forêt, le corbeau des ruines) qui se répètent à la largeur du sol : cette largeur ne doit pas changer, et les éléments doivent rester à peu près à leur place. Les IA raccordent rarement les bords parfaitement : la jonction se reprend ensuite, en la recousant là où les deux bords se ressemblent le plus.
+Certains décors portent des animations (l'eau de la forêt, le corbeau des ruines) placées sur un élément du sol (`decor` du `.json`), espacées de la largeur du sol. Si cette largeur change, recaler leur `x` sur le même élément de chaque répétition (le corbeau des ruines se pose sur le petit rocher pointu au pied du gros rocher moussu). Les IA raccordent rarement les bords parfaitement : la jonction se reprend ensuite, en la recousant là où les deux bords se ressemblent le plus.
+
+### Style des décors
+
+Modèle : `art/fonds/ruine-sol.png` (et `ruine-fond.png` pour un fond). **Style jeu Flash** : formes **lissées**, **contour sombre marqué** autour de chaque élément, ombres peintes en dégradés doux, texture simplifiée (fissures, mousse, touffes d'herbe dessinées, pas détaillées au brin près), couleurs riches, lumière en haut à gauche. Plus lisse qu'une illustration détaillée, plus dessiné qu'une peinture. Le fond suit le même style, en plus clair et moins contrasté pour rester lointain.
+
+**Jamais le mot « pixel » dans le prompt, même en négation** (« no pixel art ») : il attire ChatGPT vers de faux gros pixels irréguliers, qui deviennent des pavés baveux une fois agrandis à l'écran. Décrire seulement le rendu voulu. Pour refaire un décor trop pixelisé, ne pas le joindre (ChatGPT garde le rendu des images qu'il redessine) : décrire son contenu en texte et ne joindre que le modèle de style.
+
+Pour en faire un : joindre l'image actuelle du décor si son rendu est déjà lisse (sinon décrire son contenu), le modèle ci-dessus en référence de style et, pour un sol, le fond du même niveau (ambiance). Décrire le thème et l'ambiance du niveau, puis ajouter au prompt, pour un sol :
+
+```
+Art style: same as the attached reference ("ruine-sol.png"): a classic Adobe Flash game, vector-style illustration. Smooth, clean, rounded shapes with bold dark outlines around each element, flat colour areas with soft smooth gradients for shading, crisp anti-aliased edges, very little texture: only a few drawn cracks, ripples, moss patches and grass tufts. Rich colours, light from the upper left. Clean cel-shaded cartoon look. No noise, no grain, no stippling, no tiny repeated details, no photorealism, no 3D render.
+Layout: a dense skyline band of scenery at the top; the bottom ~60% is a wide, mostly flat walkable ground where units march left to right, calm and readable in the middle.
+Everything above the skyline fully TRANSPARENT (PNG with alpha), clean edge, no halo or colour fringe. Left and right edges tile seamlessly (same ground level and skyline height on both sides). Wide panoramic strip (about 3:1), flat orthographic side view, no perspective tilt, no vignette, no frame, no text, no characters or animals.
+```
+
+et pour un fond :
+
+```
+Same art style as the attached ground layer: a classic 2D Flash game look, smooth clean shapes, dark outlines on the main ridges, soft smooth gradients, vector-style illustration, no noise or grain, no photorealism. It is the FAR layer: lighter, less contrast and less saturation than the ground, simpler shapes and thinner, softer outlines, a little atmospheric haze toward the bottom.
+Layout: top ~30% clear sky; ~30% to ~60% a distant range (mountains, dunes...) with peaks around 30-35% from the top; bottom ~40% simple, it is hidden behind the ground.
+The very top rows are a flat, even sky colour (no clouds or gradient touching the top edge). Left and right edges tile seamlessly. Fully opaque, no buildings, no characters, no text, no frame, no vignette, flat side view, about 1.8:1.
+```
+
+Une fois l'image reçue : vérifier de près (agrandie ×2) qu'elle n'a ni blocs ni traînées, retirer la bande transparente vide au-dessus du sol, recoudre la jonction, puis caler `scale` pour que les éléments gardent à peu près leur taille d'avant et `y` pour que la limite du terrain plat tombe au même endroit. Dans le ciel d'un fond, la jonction se fond progressivement : une coupure nette y laisse une trace verticale.
 
 ### Style des portraits
 
