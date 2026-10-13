@@ -1569,7 +1569,11 @@ impl Battle {
             self.u.action_timer[i] = AI_DELAY as f32;
         }
         let delta = self.u.move_to[i] as f64 - self.u.x[i] as f64;
-        let may_move = !k_ranged || st == MOVE || retreating || ready || self.enemies_in_box(i, k_reach, enemy_side, 1) == 0;
+        let may_move = if self.setup.rules.HOLD_IN_REACH && k_attacks && !retreating {
+            self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
+        } else {
+            !k_ranged || st == MOVE || retreating || ready || self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
+        };
         if delta.abs() > 4.0 && k_speed > 0.0 && may_move {
             let d = if delta > 0.0 { 1.0 } else { -1.0 };
             self.u.dir[i] = d as i8;

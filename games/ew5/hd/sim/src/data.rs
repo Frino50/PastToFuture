@@ -1338,6 +1338,7 @@ pub fn prepare_battle(
             WAVE_GROUP: 90,
             PORTAL_MAX: 10.0,
             WAVE_MAX: 25.0,
+            HOLD_IN_REACH: true,
         },
         hero: hero_key,
         slots,
