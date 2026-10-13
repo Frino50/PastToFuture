@@ -10,8 +10,8 @@ use ew5::fonts::{rgb, Face, TextStyle};
 use ew5::headless::{write_png, Offscreen};
 use ew5::ui::UiRequest;
 
-const HERO: [&str; 2] = ["medallions/bg-hero.avif", "medallions/viegraf-the-red.avif"];
-const SKILL: [&str; 2] = ["skills/bg-orange.svg", "skills/s_shield.avif"];
+const HERO: [&str; 2] = ["medallions/bg-hero.ktx2", "medallions/viegraf-the-red.ktx2"];
+const SKILL: [&str; 2] = ["skills/bg-orange.svg", "skills/s_shield.ktx2"];
 
 fn gallery(ui: &mut Ui) {
     let (mid, bar) = ui.menu_screen("Bricks", 620.0, 1100.0);

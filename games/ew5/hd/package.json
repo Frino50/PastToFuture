@@ -5,21 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "pnpm build:web && vue-tsc --noEmit && vite build",
+    "build": "pnpm build:web && vite build",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit",
-    "check:sim": "vite build --config tools/sim-check.config.mjs && node tools/dist/sim-check.mjs",
-    "build:sim": "cargo build --release --target wasm32-unknown-unknown -p ew5-sim && node -e \"require('fs').copyFileSync('target/wasm32-unknown-unknown/release/ew5_sim.wasm', 'src/game/ew5_sim.wasm')\"",
     "build:web": "cargo build --release --target wasm32-unknown-unknown -p ew5 --lib && wasm-bindgen --target web --no-typescript --out-dir pkg --out-name ew5 target/wasm32-unknown-unknown/release/ew5.wasm"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.9",
-    "typescript": "~5.9",
-    "vite": "^8.3.2",
-    "vue-tsc": "^3.3.12"
-  },
-  "dependencies": {
-    "flash-toolkit": "workspace:*",
-    "vue": "^3.5.43"
+    "vite": "^8.3.2"
   }
 }

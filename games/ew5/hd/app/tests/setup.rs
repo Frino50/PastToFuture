@@ -1,6 +1,6 @@
 //! La préparation d'une bataille en Rust (symboles à charger, données de la simulation) doit
-//! donner exactement celle du TypeScript, écrite par `pnpm --filter ew5-hd check:sim` avec les
-//! vraies planches dans references/setups-real.json (gardée dans git).
+//! donner exactement celle de la version TypeScript, écrite avec les vraies planches avant sa
+//! suppression dans references/setups-real.json (gardée dans git, figée).
 
 use std::collections::HashMap;
 

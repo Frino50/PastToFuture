@@ -247,7 +247,7 @@ pub fn brick_requests() -> Vec<UiRequest> {
     v.push(border("border-right", [1320.0, 40.0, 40.0, 1280.0], 44, 1408));
     v.push(UiRequest::svg("frames/steel-plate.svg", 1600, 420).named("plate"));
     v.push(UiRequest::svg("frames/corner-bracket.svg", 88, 88).named("corner"));
-    v.push(UiRequest::new("backgrounds/wood.avif").named("wood"));
+    v.push(UiRequest::new("backgrounds/wood.ktx2").named("wood"));
     v.push(UiRequest::inline("lock", LOCK_SVG.to_string(), 68, 68));
     // flèches ◀ ▶ des boutons de marche (absentes des polices du jeu : le navigateur les prend
     // dans une police de secours)

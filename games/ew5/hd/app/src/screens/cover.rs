@@ -344,12 +344,12 @@ impl CoverScreen {
 impl Screen for CoverScreen {
     fn requests(&self, _ctx: &GameCtx) -> Vec<UiRequest> {
         vec![
-            UiRequest::new("backgrounds/title-screen.avif").named("title-screen"),
-            UiRequest::new("backgrounds/title-screen-painted.avif").named("title-screen-painted"),
-            UiRequest::new("buttons/play.avif").named("play"),
-            UiRequest::new("buttons/play-hover.avif").named("play-hover"),
+            UiRequest::new("backgrounds/title-screen.ktx2").named("title-screen"),
+            UiRequest::new("backgrounds/title-screen-painted.ktx2").named("title-screen-painted"),
+            UiRequest::new("buttons/play.ktx2").named("play"),
+            UiRequest::new("buttons/play-hover.ktx2").named("play-hover"),
             // filter: drop-shadow(0 4u 6u rgba(0, 0, 0, 0.6)) : écart type de 6 unités
-            UiRequest::new("buttons/play.avif")
+            UiRequest::new("buttons/play.ktx2")
                 .named("play:shadow")
                 .shadow((6.0 * PLAY_IMG_W / PLAY[2]) as f32),
         ]

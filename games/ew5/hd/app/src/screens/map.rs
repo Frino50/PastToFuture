@@ -289,11 +289,11 @@ impl MapScreen {
 
 impl Screen for MapScreen {
     fn requests(&self, ctx: &GameCtx) -> Vec<UiRequest> {
-        let mut v = vec![UiRequest::new("backgrounds/world-map.avif").named("world-map")];
+        let mut v = vec![UiRequest::new("backgrounds/world-map.ktx2").named("world-map")];
         // drapeau du niveau bonus : filter: hue-rotate(95deg) saturate(1.2)
         for n in ["flag", "flag-hover"] {
             v.push(
-                UiRequest::new(&format!("map/{n}.avif"))
+                UiRequest::new(&format!("map/{n}.ktx2"))
                     .named(&format!("map/{n}-bonus"))
                     .filter(Filter::HueRotate(95.0))
                     .filter(Filter::Saturate(1.2)),
@@ -310,7 +310,7 @@ impl Screen for MapScreen {
             "level-trial-2",
             "level-trial-3",
         ]) {
-            v.push(UiRequest::new(&format!("map/{n}.avif")).named(&format!("map/{n}")));
+            v.push(UiRequest::new(&format!("map/{n}.ktx2")).named(&format!("map/{n}")));
         }
         // médaillons des boss de la zone (et du niveau bonus), pour la fenêtre du niveau
         let stages: Vec<i64> = self.nodes().iter().map(|n| n.stage).chain([BONUS.0]).collect();

@@ -13,7 +13,7 @@ use ew5::ui::{draw_image, load_ui_images, UiRequest};
 fn world_map_tiles_and_svg() {
     let assets = Assets::new();
     let requests = [
-        UiRequest::new("backgrounds/world-map.avif"),
+        UiRequest::new("backgrounds/world-map.ktx2"),
         UiRequest::svg("frames/gear.svg", 256, 256),
     ];
     let Ok(mut ui) = pollster::block_on(load_ui_images(&assets, &requests, 4096, &mut Default::default())) else {
@@ -34,7 +34,7 @@ fn world_map_tiles_and_svg() {
     r.data.clear();
     draw_image(
         &mut r.data,
-        images.get("backgrounds/world-map.avif").unwrap(),
+        images.get("backgrounds/world-map.ktx2").unwrap(),
         0.0,
         0.0,
         f64::from(w),

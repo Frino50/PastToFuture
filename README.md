@@ -3,7 +3,7 @@
 Des jeux Flash refaits pour le web, chacun en deux versions :
 
 - **fidèle** : le jeu tel qu'il était, sans Flash, en TypeScript/WebGL et à 60 fps ou plus ;
-- **HD** : la même base, en haute définition et en 21:9, avec des écrans refaits.
+- **HD** : le même jeu en haute définition et en 21:9, avec des écrans refaits, en Rust (WebAssembly dans le navigateur, `.exe` sur PC).
 
 > Le contenu des jeux d'origine (SWF, images, sons, données extraites) appartient à leurs auteurs : usage personnel uniquement, jamais publié.
 
@@ -25,7 +25,7 @@ PastToFuture/
 
 ## Démarrer
 
-Prérequis : Node.js et pnpm (plus Java pour extraire un nouveau jeu avec flash-toolkit).
+Prérequis : Node.js et pnpm ; Rust pour la version HD (voir son [README](games/ew5/hd/README.md#lancer)) ; Java pour extraire un nouveau jeu avec flash-toolkit.
 
 ```bash
 pnpm install
@@ -38,8 +38,8 @@ pnpm ew5:dev
 | Commande (à la racine) | Effet |
 |---|---|
 | `pnpm ew5:dev` | Version fidèle d'EW5 sur http://localhost:5173 |
-| `pnpm ew5-hd:dev` | Version HD d'EW5 sur http://localhost:5174 (la version Vue, gardée pour comparer, sur /vue/) |
-| `pnpm ew5-hd:web` | Compile le jeu Rust de la version HD pour le navigateur (demande Rust, voir le [README de la version HD](games/ew5/hd/README.md#lancer)) |
+| `pnpm ew5-hd:dev` | Version HD d'EW5 (en Rust) sur http://localhost:5174, une fois compilée par `pnpm ew5-hd:web` |
+| `pnpm ew5-hd:web` | Compile la version HD pour le navigateur (demande Rust, voir le [README de la version HD](games/ew5/hd/README.md#lancer)) |
 | `pnpm typecheck` | Vérification TypeScript de tous les jeux |
 
 ## Ajouter un jeu

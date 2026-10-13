@@ -8,7 +8,7 @@ use crate::ui::UiRequest;
 pub const SVG_PX: u32 = 200;
 
 /// Nom de fichier de chaque héros et unité (son nom dans le jeu) : médaillon carré
-/// `medallions/<nom>.avif` et grand portrait `portraits/<nom>.avif`.
+/// `medallions/<nom>.ktx2` et grand portrait `portraits/<nom>.ktx2`.
 const UNIT_FILES: [(i64, &str); 35] = [
     (1, "viegraf-the-red"),
     (2, "queen-etheriea"),
@@ -78,13 +78,13 @@ pub fn portrait_of(unit_id: i64) -> Option<[String; 2]> {
     } else {
         "titan"
     };
-    Some([format!("medallions/bg-{bg}.avif"), format!("medallions/{name}.avif")])
+    Some([format!("medallions/bg-{bg}.ktx2"), format!("medallions/{name}.ktx2")])
 }
 
-/// Grand portrait en hauteur d'une unité ou d'un héros (`portraits/<nom>.avif`).
+/// Grand portrait en hauteur d'une unité ou d'un héros (`portraits/<nom>.ktx2`).
 pub fn tall_portrait_of(unit_id: i64) -> Option<String> {
     let name = UNIT_FILES.iter().find(|(id, _)| *id == unit_id)?.1;
-    Some(format!("portraits/{name}.avif"))
+    Some(format!("portraits/{name}.ktx2"))
 }
 
 /// Images des compétences (identifiants 26 à 77) : leur nom dans le jeu.
@@ -152,7 +152,7 @@ pub fn skill_image(id: i64) -> Option<[String; 2]> {
     } else {
         "blue"
     };
-    Some([bg(color), format!("skills/{name}.avif")])
+    Some([bg(color), format!("skills/{name}.ktx2")])
 }
 
 /// Images HD des objets (identifiants 1 à 30), et leur fond commun.
@@ -192,7 +192,7 @@ pub const ITEM_BG: &str = "items/background.svg";
 
 pub fn item_image(id: i64) -> Option<String> {
     let k = usize::try_from(id - 1).ok()?;
-    ITEM_FILES.get(k).map(|n| format!("items/{n}.avif"))
+    ITEM_FILES.get(k).map(|n| format!("items/{n}.ktx2"))
 }
 
 /// Demande de chargement d'une image de ces listes (SVG dessinés à `SVG_PX`).

@@ -38,7 +38,7 @@ const DARK: [Stop; 4] = [
     (1.0, [11.0 / 255.0, 9.0 / 255.0, 8.0 / 255.0, 1.0]),
 ];
 
-/// Illustration HD d'une médaille : `achievements/<rang>-<nom>.avif`.
+/// Illustration HD d'une médaille : `achievements/<rang>-<nom>.ktx2`.
 fn medal_image(n: usize) -> String {
     let slug: String = ACHIEVEMENTS[n - 1]
         .0
@@ -47,7 +47,7 @@ fn medal_image(n: usize) -> String {
         .filter(|w| !w.is_empty())
         .collect::<Vec<_>>()
         .join("-");
-    format!("achievements/{n:02}-{slug}.avif")
+    format!("achievements/{n:02}-{slug}.ktx2")
 }
 
 /// Succès (WorldMapAchievement.as) : les dix médailles en deux rangées de cinq, dans des

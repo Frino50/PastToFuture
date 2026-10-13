@@ -27,21 +27,21 @@ pnpm ew5:dev
 pnpm ew5-hd:dev
 ```
 
-La version fidèle tourne sur http://localhost:5173, la version HD sur http://localhost:5174 (les deux en même temps pour comparer).
+La version fidèle tourne sur http://localhost:5173, la version HD sur http://localhost:5174 (les deux en même temps pour comparer). La version HD est en Rust : elle se compile d'abord avec `pnpm ew5-hd:web` (voir son [README](hd/README.md#lancer)).
 
 ## Images faites à la main
 
-Le jeu ne lit jamais les PNG de `art/` : ce sont les sources, en pleine qualité. Chaque image est convertie à la main en AVIF (qualité 80) dans `hd/public/assets/ui/` :
+Le jeu ne lit jamais les PNG de `art/` : ce sont les sources, en pleine qualité. Chaque image est convertie en texture compressée BC7 (`.ktx2`) dans `hd/public/assets/ui/`, par exemple `python3 flash-toolkit/tools/compress-textures.py games/ew5/art/accueil/play.png games/ew5/hd/public/assets/ui/buttons/play.ktx2` :
 
 | Source | Fichier lu par le jeu |
 |---|---|
-| `art/fonds/<nom>.png` | `ui/backgrounds/<name>.avif` (`wood`, `title-screen`, `title-screen-painted`, `world-map`) |
+| `art/fonds/<nom>.png` | `ui/backgrounds/<name>.ktx2` (`wood`, `title-screen`, `title-screen-painted`, `world-map`) |
 | `art/fonds/foret-sol.png`, `foret-brume.png` | `backgrounds/forest-ground.ktx2`, `forest-backdrop.ktx2` (décor des niveaux de forêt, via `art/textures/backgrounds/`) |
 | `art/fonds/foret-eau.png` | `sprites/decor/decor_5208_0.ktx2` (eau animée de la forêt, 6 images, via `art/textures/sprites/decor/`) |
-| `art/accueil/play.png`, `play-survol.png` | `ui/buttons/play.avif`, `play-hover.avif` |
+| `art/accueil/play.png`, `play-survol.png` | `ui/buttons/play.ktx2`, `play-hover.ktx2` |
 | `art/sprites/<unité>.png` | planche de l'unité dans `sprites/` (voir « Redessiner une unité » plus bas) |
-| `art/portraits/<dossier>/<nom>.png` | `ui/portraits/<nom>.avif` : grand portrait 9:16 (liste `TALL` de `hd/src/ui/common/menuData.ts`) |
-| le même portrait, découpé au carré sur le visage (680 × 680) | `ui/medallions/<nom>.avif` : médaillon des engrenages (table `UNIT_FILES` de `menuData.ts`) |
+| `art/portraits/<dossier>/<nom>.png` | `ui/portraits/<nom>.ktx2` : grand portrait 9:16 |
+| le même portrait, découpé au carré sur le visage (680 × 680) | `ui/medallions/<nom>.ktx2` : médaillon des engrenages (table `UNIT_FILES` de `hd/app/src/menu_data.rs`) |
 
 ### Style des portraits (à respecter pour chaque nouvelle unité)
 
@@ -73,7 +73,7 @@ CRITICAL: this is a precise clean-up, not a redesign. Trace over each sprite exa
 
 ## Niveau ajouté par la version HD
 
-« The Twilight Forest » (niveau 90 de `game.json`, copie du niveau 5) a son propre drapeau vert sur la carte du monde (`BONUS` et `BONUS_FLAG` dans `hd/src/ui/navigation.ts`). Son décor `twilight-forest` est fait de 9 calques qui défilent chacun à sa vitesse (`hd/public/assets/backgrounds/twilight-forest.json` : `y`, `parallax`, `fill`). Les calques viennent du pack « Free Pixel Art Forest » d'Eder Muniz (edermunizz), utilisable avec mention de l'auteur, sans redistribution des fichiers.
+« The Twilight Forest » (niveau 90 de `game.json`, copie du niveau 5) a son propre drapeau vert sur la carte du monde (`BONUS` et `BONUS_FLAG` dans `hd/app/src/screens/map.rs`). Son décor `twilight-forest` est fait de 9 calques qui défilent chacun à sa vitesse (`hd/public/assets/backgrounds/twilight-forest.json` : `y`, `parallax`, `fill`). Les calques viennent du pack « Free Pixel Art Forest » d'Eder Muniz (edermunizz), utilisable avec mention de l'auteur, sans redistribution des fichiers.
 
 ## D'où viennent les données
 
@@ -96,9 +96,9 @@ CRITICAL: this is a precise clean-up, not a redesign. Trace over each sprite exa
 | Interface | images AVIF partagées, SVG allégés, textes avec leurs polices | ~4 Mo |
 | Musiques | Opus 80 kbps (WebM) | ~2,5 Mo |
 | Effets sonores | MP3 / WAV d'origine | ~0,7 Mo |
-| Version HD : unités, effets, décors animés | AVIF, ×2 (IA sur les formes à bitmap) | ~27 Mo |
-| Version HD : décors | AVIF, ×2 (IA) | ~1 Mo |
-| Version HD : interface | AVIF, images ×4 (IA), fonds 21:9, animations | ~12 Mo |
+| Version HD : unités, effets, décors animés | BC7 (`.ktx2`), ×2 (IA sur les formes à bitmap) | ~90 Mo |
+| Version HD : décors | BC7 (`.ktx2`), ×2 (IA) | ~15 Mo |
+| Version HD : interface | BC7 (`.ktx2`), images ×4 (IA), fonds 21:9, SVG, polices | ~127 Mo |
 
 ## Assets de la version HD (`hd/public/assets/`)
 
@@ -118,6 +118,6 @@ Tout est nommé en anglais et rangé par usage.
 | `ui/buttons/` | Bouton Play de l'accueil (`play`, `play-hover`), boutons des prologues et fins (`next`, `close` et leur survol) |
 | `ui/portraits/` | Grands portraits 9:16 des héros et des unités |
 | `ui/medallions/` | Un médaillon par héros et unité (son nom dans le jeu), et les trois fonds de famille (`bg-hero`, `bg-unit`, `bg-titan`) |
-| `ui/skills/` | Une icône par compétence : `skill-<id>.svg` (redessinées) ou `<name_id>.avif` (`p_` passive, `s_` sort, `b_` construction), et les trois fonds (`bg-green`, `bg-orange`, `bg-blue`) |
+| `ui/skills/` | Une icône par compétence : `skill-<id>.svg` (redessinées) ou `<name_id>.ktx2` (`p_` passive, `s_` sort, `b_` construction), et les trois fonds (`bg-green`, `bg-orange`, `bg-blue`) |
 | `ui/items/` | Les 30 objets, par leur nom dans le jeu, et leur fond commun (`background.svg`) |
 | `ui/achievements/` | Les 10 succès, numérotés dans l'ordre du jeu |

@@ -1,7 +1,6 @@
 //! La version Rust rejoue la bataille de référence de la version TypeScript et doit retrouver
-//! la même empreinte d'état tous les 100 pas. Les références, gardées dans git (`references/`),
-//! ont été écrites par `pnpm --filter ew5-hd check:sim` (reference.json, reference-real.json) ;
-//! `__simReference()` en jeu télécharge celle d'une vraie bataille (à copier dans references/).
+//! la même empreinte d'état tous les 100 pas. Les références (`references/reference*.json`) ont
+//! été écrites par la version TypeScript avant sa suppression, et sont gardées dans git, figées.
 
 use ew5_sim::battle::Event;
 use ew5_sim::{fingerprint, Battle, Command, Setup};
@@ -19,7 +18,7 @@ struct Reference {
     events: Vec<u32>,
 }
 
-/// Même empreinte que `EventLog` de tools/sim-check.ts.
+/// Même empreinte que celle des références (`EventLog` de la version TypeScript).
 fn events_fingerprint(events: &[Event]) -> u32 {
     let mut bytes = Vec::new();
     for e in events {
@@ -39,8 +38,7 @@ fn events_fingerprint(events: &[Event]) -> u32 {
 
 #[test]
 fn same_battles_as_typescript() {
-    // reference.json (pnpm check:sim) et les reference-<niveau>.json téléchargés en jeu
-    // (__simReference) copiés dans references/
+    // tous les reference*.json de references/
     let mut refs: Vec<(String, Reference)> = Vec::new();
     for entry in std::fs::read_dir("../references").into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().to_string();

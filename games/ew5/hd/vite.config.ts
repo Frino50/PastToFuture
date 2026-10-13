@@ -1,13 +1,11 @@
-import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
 
+// Sert la page du jeu (index.html, le jeu compilé dans pkg/, les assets de public/) et construit
+// le site à publier dans dist/.
 export default defineConfig({
-  plugins: [vue()],
   build: {
     target: 'es2022',
-    // fichiers de Vite (scripts, WebAssembly) à part des assets du jeu (dist/assets/)
+    // fichiers de Vite (script, WebAssembly) à part des assets du jeu (dist/assets/)
     assetsDir: 'bundle',
-    // le jeu Rust (page principale) et la version Vue, gardée le temps de comparer les écrans
-    rollupOptions: { input: { main: 'index.html', vue: 'vue/index.html' } },
   },
 });

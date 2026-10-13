@@ -1,5 +1,5 @@
-//! Images de l'interface : `.ktx2` (BC7, réencodés depuis les `.avif` des écrans Vue) et `.svg`
-//! dessinés au chargement par `resvg`. Elles sont rangées dans les pages de texture avec le reste
+//! Images de l'interface : `.ktx2` (BC7, réencodés une fois depuis les images AVIF de l'ancienne
+//! version Vue) et `.svg` dessinés au chargement par `resvg`. Elles sont rangées dans les pages de texture avec le reste
 //! (`load_unit_atlas`, images en plus), et dessinées comme n'importe quelle pièce : même appel de
 //! dessin que la bataille.
 //!
@@ -58,7 +58,7 @@ pub struct UiRequest {
 }
 
 impl UiRequest {
-    /// Fichier de `ui/` : `.avif` ou `.ktx2` → le `.ktx2`, `.svg` → dessiné à sa taille propre.
+    /// Fichier de `ui/` : `.ktx2` (BC7), `.svg` → dessiné à sa taille propre.
     pub fn new(path: &str) -> Self {
         Self {
             name: path.to_string(),
@@ -179,7 +179,7 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, 
         .filter(|r| !cache.0.contains_key(&r.name))
         .filter_map(|r| match &r.source {
             Source::File(path) if path.ends_with(".svg") => Some(format!("ui/{path}")),
-            Source::File(path) => Some(format!("ui/{}.ktx2", path.trim_end_matches(".avif").trim_end_matches(".ktx2"))),
+            Source::File(path) => Some(format!("ui/{}.ktx2", path.trim_end_matches(".ktx2"))),
             Source::Svg(_) => None,
         })
         .collect();
@@ -227,7 +227,7 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, 
             });
         } else {
             let Source::File(path) = &r.source else { unreachable!() };
-            let path = format!("ui/{}.ktx2", path.trim_end_matches(".avif").trim_end_matches(".ktx2"));
+            let path = format!("ui/{}.ktx2", path.trim_end_matches(".ktx2"));
             let t = parse_ktx2(&assets.read(&path).await?).ok_or_else(|| format!("Texture illisible : {path}"))?;
             let size = (f64::from(t.width), f64::from(t.height));
             if !r.filters.is_empty() || r.shadow > 0.0 {
