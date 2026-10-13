@@ -37,7 +37,7 @@ Le jeu ne lit jamais les PNG de `art/` : ce sont les sources, en pleine qualité
 cargo run --release -p ew5-textures -- ../art/fonds/ruine-sol.png public/assets/backgrounds/ruin-ground.ktx2
 ```
 
-Sans cette étape, le jeu garde l'ancienne image. L'outil accepte aussi un dossier entier et donne la qualité de chaque texture.
+Sans cette étape, le jeu garde l'ancienne image. L'outil ne lit que le PNG ; il accepte aussi un dossier entier et donne la qualité de chaque texture. Sur le web, recharger la page suffit ; le `.exe` est à refaire (`pnpm ew5-rust:exe`).
 
 | Source (`art/`) | Lue par le jeu (`rust/public/assets/`) |
 |---|---|
@@ -48,13 +48,13 @@ Sans cette étape, le jeu garde l'ancienne image. L'outil accepte aussi un dossi
 | `curseur/curseur.png`, `curseur-survol.png` | `rust/app/cursors/pointer.png`, `pointer-hot.png` (réduits à 144 px) |
 | `sprites/<unité>.png` | Planches des unités redessinées (voir [Redessiner une unité](#redessiner-une-unité)) |
 | `sprites/goutte-pluie.png` | `sprites/effects/rain_drop_mc_0` (réduite à 32 × 148 px) |
-| `portraits/heros/`, `portraits/unites/` | `ui/portraits/<nom>` (grand portrait 9:16) et `ui/medallions/<nom>` (carré découpé sur le visage) |
+| `portraits/heros/`, `portraits/unites/` | `ui/portraits/<nom>` (grand portrait 9:16) et `ui/medallions/<nom>` (carré de 680 px découpé sur le visage) ; le nom de fichier de chaque unité est dans `UNIT_FILES` (`rust/app/src/menu_data.rs`) |
 | `icone.png` | Icônes du site (`rust/public/`) et du `.exe` (`rust/app/icon.ico`) |
-| `textures/` | Originaux (AVIF) des planches et des décors extraits du jeu Flash |
+| `textures/` | Copie AVIF de chaque planche (`sprites/`) et de chaque image de décor (`backgrounds/`) du jeu : la source d'une texture qui n'a pas de PNG ailleurs dans `art/` (la convertir en PNG avant l'outil). La tenir à jour quand on remplace une texture |
 
 ### Repeindre un décor de bataille
 
-Un décor est fait d'une image de devant (le sol, transparente en haut) et d'une image de derrière (le fond), qui se répètent en largeur. `rust/public/assets/backgrounds/<décor>.json` donne la hauteur (`y`) et l'échelle de chacune. Dans le prompt, demander :
+Un décor est fait d'une image de devant (le sol, transparente en haut) et d'une image de derrière (le fond), qui se répètent en largeur. `rust/public/assets/backgrounds/<décor>.json` donne pour chacune `y` (son haut, en unités du monde ; les unités marchent vers `y` = 0) et `scale` (pixels de l'image par unité du monde). Si une nouvelle image n'a pas la même taille que l'ancienne, ajuster ces deux valeurs pour que le sol plat reste à la même hauteur. Dans le prompt, demander :
 
 - les bords gauche et droit qui se raccordent ;
 - pour le sol : le haut transparent, et le bas dégagé et plat (les unités y marchent) ;
@@ -86,7 +86,7 @@ CRITICAL: this is a precise clean-up, not a redesign. Trace over each sprite exa
 
 3. **Intégrer sans déformer** : chaque pose est seulement agrandie ou réduite, jamais étirée, puis placée là où elle recouvre le mieux l'ancienne (85 % ou plus). Vérifier l'attente, la marche, l'attaque et la mort à côté de l'original.
 4. **Détourer** : les IA rendent souvent un damier au lieu de la transparence. Le retirer sans éroder le contour ni effacer les reflets clairs du dessin.
-5. **Refaire la texture** avec `ew5-textures` (voir plus haut).
+5. **Refaire la texture** avec `ew5-textures` (voir plus haut), garder la planche redessinée dans `art/sprites/` et mettre à jour sa copie dans `art/textures/sprites/`.
 
 Attention aux animations faites de poses presque identiques (l'attente surtout) : si l'IA les redessine trop différemment, l'unité tremble. Viegraf the Red a été remis à l'original pour cette raison.
 

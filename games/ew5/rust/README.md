@@ -1,6 +1,6 @@
 # Epic War 5 — version Rust
 
-Le même jeu qu'Epic War 5 (mêmes règles, données et sons), refait en **HD et en 21:9**, en **Rust** : dans le navigateur (WebAssembly) et sur PC (`.exe`). La version fidèle (`../faithful`) reste la référence du jeu d'origine.
+Le même jeu qu'Epic War 5 (mêmes règles, données et sons), refait en **HD et en 21:9**, en **Rust** : un seul code pour le navigateur (WebAssembly) et pour PC (`.exe`). La version fidèle (`../faithful`, TypeScript) reste la référence du jeu d'origine ; le code ActionScript décompilé (`../reference/scripts`) fait foi pour les règles.
 
 > Les assets de `public/assets/` viennent du jeu original (© Rudy Sudarto) : usage personnel uniquement, jamais publiés.
 
@@ -24,38 +24,51 @@ cargo install wasm-bindgen-cli --version 0.2.129
 
 | Commande | Effet |
 |---|---|
-| `pnpm ew5-rust:dev` (à la racine) | Le jeu dans le navigateur sur http://localhost:5174, recompilé à chaque changement |
+| `pnpm ew5-rust:dev` (à la racine) | Le jeu dans le navigateur sur http://localhost:5174 (`trunk serve`), recompilé à chaque changement |
 | `cargo run --release -p ew5` (dans `games/ew5/rust`) | Le jeu sur PC, dans une fenêtre (`-- --stage 3` : directement ce niveau) |
-| `pnpm ew5-rust:exe` | Le jeu pour PC en un seul fichier à copier n'importe où : `exe/EpicWar5Rust.exe` (environ 250 Mo, pas dans git). Il contient ses images : à refaire après chaque changement d'asset. Sauvegardes dans `%APPDATA%\EpicWar5Rust` |
+| `pnpm ew5-rust:exe` | Le jeu pour PC en un seul fichier à copier n'importe où : `exe/EpicWar5Rust.exe` (environ 250 Mo, pas dans git). Il contient ses assets : à refaire après chaque changement d'asset. Sauvegardes dans `%APPDATA%\EpicWar5Rust` |
 | `pnpm ew5-rust:build` | Le site à publier, dans `dist/` |
-| `cargo test` (dans `games/ew5/rust`) | Toutes les vérifications |
+| `cargo test` (dans `games/ew5/rust`) | Toutes les vérifications (voir [Vérifier](#vérifier)) |
 
-Si Trunk répond `invalid value '1' for '--no-color'`, retirer la variable d'environnement `NO_COLOR`.
+À savoir :
 
-## Dossiers
+- Sous Windows, la bibliothèque et le programme s'appellent tous deux `ew5` : l'édition de liens échoue parfois (`link.exe failed: exit code: 1120`). Relancer la commande suffit.
+- Si Trunk répond `invalid value '1' for '--no-color'`, retirer la variable d'environnement `NO_COLOR`.
 
-| Dossier | Contenu |
+## Où modifier quoi
+
+| Pour… | Fichier |
 |---|---|
-| `app/` | Le jeu (crate `ew5`) : `main.rs` pour PC, `web.rs` pour le navigateur, `game.rs` l'enchaînement des écrans, `screens/` un fichier par écran, `scene.rs` et `hud.rs` la bataille et sa barre, `draw.rs` et `fx.rs` le dessin (décor, unités, brouillard, météo), `bricks.rs` les briques d'interface, `gpu.rs` et `atlas.rs` le rendu et les textures |
-| `sim/` | La simulation de bataille et les données du jeu (crate `ew5-sim`) |
-| `tools/textures/` | L'outil qui fait les textures du jeu à partir de PNG (crate `ew5-textures`, voir le [README du jeu](../README.md#images-refaites-à-la-main)) |
-| `references/` | Batailles de référence, figées, pour les tests |
-| `public/assets/` | Les assets du jeu (voir [Assets](#assets)) |
-| `index.html`, `Trunk.toml` | La page web et sa compilation |
+| Règles de bataille (IA, déplacements, coups, sorts, projectiles) | `sim/src/battle.rs` |
+| Réglages de règles (`Rules`), ordres du joueur, format des données de bataille | `sim/src/setup.rs` |
+| Lecture de `game.json`, préparation d'une bataille (unités, effets, niveau) | `sim/src/data.rs` |
+| Enchaînement des écrans, clavier et souris | `app/src/game.rs` |
+| Un écran hors bataille (accueil, héros, carte et fenêtre de niveau, formation, menus, prologues) | `app/src/screens/` (un fichier par écran) |
+| Bataille : caméra, commandes, touches | `app/src/scene.rs` |
+| Barre de bataille, menu de pause, résultats, curseur d'ordre | `app/src/hud.rs` |
+| Dessin du décor et des unités ; brouillard et météo | `app/src/draw.rs` ; `app/src/fx.rs` |
+| Briques d'interface (boutons, panneaux, fenêtres…) | `app/src/bricks.rs` |
+| Rendu, textures, chargement des planches | `app/src/gpu.rs`, `app/src/atlas.rs` |
+| Fichiers du jeu (disque, `.exe` ou réseau), sauvegarde, son | `app/src/assets.rs`, `app/src/save.rs` et `storage.rs`, `app/src/audio.rs` |
+| Version web (page, chargement, curseur dessiné par le jeu) | `app/src/web.rs`, `index.html`, `app/src/cursor.rs` |
+| Fichiers des portraits et médaillons de chaque unité | `app/src/menu_data.rs` (`UNIT_FILES`) |
+| Place et échelle des images d'un décor | `public/assets/backgrounds/<décor>.json` |
 
 ## Ce qui change par rapport à l'original
 
-- **21:9** : vue de bataille plus large et plus haute, tous les écrans s'adaptent à la fenêtre sans bandes noires, image nette à toute résolution.
-- **Écrans refaits** : accueil, choix du héros, carte, formation, menus, résultats ; les unités et les décors principaux repeints.
-- **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir (règle `HOLD_IN_REACH`, `sim/src/battle.rs`).
+- **21:9** : vue de bataille plus large et plus haute (`VIEW_H`, `scene.rs`), écrans qui s'adaptent à la fenêtre sans bandes noires, image nette à toute résolution.
+- **Écrans refaits** : accueil, choix du héros, carte, formation, menus, résultats. **Repeints** : Goblin, Little Hobbit, Troll, la grotte, les décors de forêt et des ruines, la goutte de pluie.
+- **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir (`HOLD_IN_REACH`).
 - **Vitesse** × 1, × 2 ou × 3 (touche M) ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.
 - **Curseur** peint (pointe de lance, qui s'illumine sur ce qui est cliquable).
-- **Niveau bonus** « The Twilight Forest » (drapeau vert de la carte du monde).
+- **Niveau bonus** « The Twilight Forest » (voir le [README du jeu](../README.md#niveau-ajouté-par-la-version-rust)).
+
+Les touches de bataille sont celles de l'original (voir le [README de la version fidèle](../faithful/README.md#jouer)).
 
 ## Version web
 
-- Dessin en WebGPU, sinon en WebGL2 (`?webgl` dans l'adresse force WebGL2). La carte graphique doit lire les textures BC7 : sinon le jeu le dit au lieu de démarrer.
+- Dessin en WebGPU, sinon en WebGL2 (`?webgl` dans l'adresse force WebGL2).
 - Sauvegarde dans le stockage du navigateur.
 - Le jeu demande toujours au serveur si un fichier a changé : une image remplacée est prise au rechargement suivant de la page.
 - Le son s'ouvre au premier clic ou à la première touche, comme le veut le navigateur.
@@ -63,23 +76,23 @@ Si Trunk répond `invalid value '1' for '--no-color'`, retirer la variable d'env
 
 ## Assets
 
-Tout est nommé en anglais et rangé par usage. Les images sont des **textures compressées BC7** (`.ktx2`) ; les sons sont en Ogg Vorbis.
+Tout est nommé en anglais et rangé par usage. Les images sont des **textures compressées BC7** (`.ktx2`) : la carte graphique doit lire le BC7, sinon le jeu le dit au lieu de démarrer. Les sons sont en Ogg Vorbis.
 
 | Dossier | Contenu |
 |---|---|
 | `data/` | `game.json` (unités, objets, compétences, niveaux, carte) et `cutscenes.json` (textes des prologues et fins) |
 | `audio/` | Musiques (`bgm_*`) et bruitages |
-| `sprites/` | Planches animées, rangées par type (`units/`, `buildings/`, `projectiles/`, `effects/`, `decor/`, `hud/`) : pour chaque symbole, une fiche `<symbole>.json` (poses, animations) et ses images `.ktx2` |
-| `backgrounds/` | Décors de bataille : `<décor>.json` (place et échelle de chaque image) et ses images `<décor>-ground.ktx2` (devant) et `<décor>-backdrop.ktx2` (derrière) |
-| `ui/` | Interface : fonds, boutons, carte, curseurs, cadres, polices, portraits, médaillons, compétences, objets, succès |
+| `sprites/` | Planches animées, rangées par type (`units/`, `buildings/`, `projectiles/`, `effects/`, `decor/`, `hud/`) : pour chaque symbole, une fiche `<symbole>.json` (poses, animations) et ses images `<symbole>_0.ktx2`… |
+| `backgrounds/` | Décors de bataille : `<décor>.json` et ses images `<décor>-ground.ktx2` (devant) et `<décor>-backdrop.ktx2` (derrière) |
+| `ui/` | Interface : fonds, boutons, carte, curseurs d'ordre, cadres, polices, portraits, médaillons, compétences, objets, succès |
 
-Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 pour les unités et les décors, × 4 pour l'interface). Ils ne sont plus régénérés : on les modifie ou on les remplace directement. Les images refaites à la main ont leur source dans `../art/` (voir le [README du jeu](../README.md)).
+Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 pour les unités et les décors, × 4 pour l'interface). Ils ne sont plus régénérés : on les modifie ou on les remplace directement. Pour remplacer une image, voir le [README du jeu](../README.md#images-refaites-à-la-main).
 
 ## Vérifier
 
 `cargo test` vérifie :
 
-- que la simulation rejoue les batailles de `references/` à l'identique (elles ont été enregistrées par l'ancienne version TypeScript ; les règles ajoutées depuis y sont désactivées) ;
+- **la simulation** : elle rejoue les batailles de `references/` et doit retrouver exactement le même état. Ces batailles ont été enregistrées par l'ancienne version TypeScript : un changement de règle les fait échouer. Pour changer une règle, l'ajouter comme réglage de `Rules` (`sim/src/setup.rs`), absent des références donc désactivé pour elles, et l'activer dans `prepare_battle` (`sim/src/data.rs`), comme `HOLD_IN_REACH` ;
 - la préparation des batailles, les écrans, la sauvegarde et les sons.
 
 Captures sans fenêtre, pour regarder un écran ou une bataille :
@@ -99,7 +112,7 @@ Autres options en tête de `app/src/main.rs` (`--show victory`, `--mouse`, `--ca
 - Reprendre dans le `.exe` la sauvegarde du jeu web.
 - Précharger le niveau dès l'ouverture de sa fenêtre, pour que les batailles démarrent sans attente.
 - Baisser la résolution sur les machines lentes ; afficher les images par seconde.
-- Repeindre les décors de glace, de lave, de sable et du village (forêt et ruines sont faites).
+- Repeindre les décors de glace, de lave, de sable et du village.
 - Goblins recolorés dans le style du goblin redessiné, objets et succès plus nets, grand portrait du paladin, accueil repeint plus défini, taille du Devil Goblin et des boss.
 - Signer le `.exe`, pour éviter l'avertissement de Windows SmartScreen.
 - Citer edermunizz (décor du niveau bonus) dans les crédits.

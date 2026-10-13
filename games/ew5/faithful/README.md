@@ -4,6 +4,8 @@ Epic War 5 tel qu'il était (mêmes niveaux, mêmes règles, même interface), s
 
 > Les assets de `public/assets/` viennent du jeu original (© Rudy Sudarto) : usage personnel uniquement, jamais publiés.
 
+Ses assets (images AVIF, sons, `game.json`) sont à part de ceux de la version Rust : modifier l'une ne change pas l'autre.
+
 ## Lancer
 
 À la racine du projet :
