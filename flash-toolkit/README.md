@@ -47,7 +47,7 @@ games/<jeu>/
 | `atlas [symboles…]` | Planches d'unités et d'effets (`units/`) : symboles de `atlas.symbols`, ou ceux donnés en argument. `--hd` : version HD (échelle `hd.atlasScale`, IA sur les formes à bitmap, pages `hd.page`) |
 | `ui [symboles…]` | Écrans d'interface (`ui/`) : écrans de `ui.screens`, ou ceux donnés en argument |
 | `sounds` | Sons et musiques (`sfx/`) |
-| `compress-textures.py <source> <destination>` | Textures compressées pour la carte graphique : `.ktx2` en BC7 (alpha prémultiplié, 5 mipmaps, niveaux compressés en zlib, taille complétée à un multiple de 64 px). Source : une image ou un dossier, dont l'arborescence est recréée dans la destination. Python : `pip install pillow pillow-avif-plugin etcpak numpy` |
+| `compress-textures.py <source> <destination>` | Textures compressées pour la carte graphique : `.ktx2` en BC7 (alpha prémultiplié, 5 mipmaps, niveaux compressés en zlib, taille complétée à un multiple de 64 px). Source : une image ou un dossier, dont l'arborescence est recréée dans la destination. Python : `pip install pillow pillow-avif-plugin etcpak numpy`. Pour Epic War 5 HD, l'outil Rust `ew5-textures` (`games/ew5/hd/tools/textures/`) fait le même format sans Python, à partir de PNG |
 | `compress` | Planches et décors PNG → AVIF (`--hd` : ceux de la version HD) |
 | `hd-sync` | Copie les assets de la version fidèle dans la version HD (base de la version HD) |
 | `hd` | Images HD ×4 (Real-ESRGAN) des écrans de `hd.screens` (`'all'` : tous ceux de `ui.screens`) ; versions larges de `art/` |

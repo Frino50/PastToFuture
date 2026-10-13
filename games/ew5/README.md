@@ -31,7 +31,7 @@ La version fidèle tourne sur http://localhost:5173, la version HD sur http://lo
 
 ## Images faites à la main
 
-Le jeu ne lit jamais les PNG de `art/` : ce sont les sources, en pleine qualité. Chaque image est convertie en texture compressée BC7 (`.ktx2`) dans `hd/public/assets/ui/`, par exemple `python3 flash-toolkit/tools/compress-textures.py games/ew5/art/accueil/play.png games/ew5/hd/public/assets/ui/buttons/play.ktx2` :
+Le jeu ne lit jamais les PNG de `art/` : ce sont les sources, en pleine qualité. Chaque image est convertie en texture compressée BC7 (`.ktx2`) dans `hd/public/assets/ui/`, par l'outil du jeu, dans `games/ew5/hd` : `cargo run --release -p ew5-textures -- ../art/accueil/play.png public/assets/ui/buttons/play.ktx2` (voir `hd/tools/textures/`) :
 
 | Source | Fichier lu par le jeu |
 |---|---|
@@ -67,7 +67,7 @@ CRITICAL: this is a precise clean-up, not a redesign. Trace over each sprite exa
 
 3. **Intégrer sans déformer** : chaque pose redessinée est seulement agrandie ou réduite (jamais étirée), puis placée là où sa silhouette recouvre le mieux l'ancienne ; si elle dépasse, sa zone est agrandie et la notice corrigée. Contrôle : recouvrement de 85 % ou plus avec l'ancienne pose, et rendu de l'attente, de la marche, de l'attaque et de la mort à côté de l'original.
 4. **Détourer sans gratter** : les IA rendent souvent un damier imprimé au lieu de la transparence. Le fond est retiré en séparant, sur chaque pixel du bord, la part du contour noir et celle du damier : le contour garde toute son épaisseur et le liseré blanc disparaît. Ne jamais éroder le bord ni retirer les zones claires à l'intérieur du dessin (ce sont souvent des reflets) ; seuls les grands trous de damier enfermés (entre un bras et la tête…) sont retirés.
-5. **Compresser** : on modifie l'original dans `art/textures/` (AVIF), puis on refait la texture du jeu, par exemple `python3 flash-toolkit/tools/compress-textures.py games/ew5/art/textures/sprites/units/troll_mc_0.avif games/ew5/hd/public/assets/sprites/units/troll_mc_0.ktx2` (ou les deux dossiers entiers pour tout refaire). Sans ça, le jeu continue d'afficher l'ancienne.
+5. **Compresser** : on modifie l'original dans `art/textures/` (AVIF), puis on refait la texture du jeu à partir d'un PNG (l'outil ne lit que le PNG ; un AVIF se convertit avec `sharp`), dans `games/ew5/hd` : `cargo run --release -p ew5-textures -- troll_mc_0.png public/assets/sprites/units/troll_mc_0.ktx2` (ou un dossier entier, dont l'arborescence est recréée). Sans ça, le jeu continue d'afficher l'ancienne.
 
 À surveiller : les animations faites de poses presque identiques (l'attente surtout). Si l'IA les redessine trop différemment, l'unité tremble : Viegraf the Red a été remis à l'original pour cette raison. Les images fixes (bâtiments, décors) n'ont pas ce risque.
 

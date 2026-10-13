@@ -6,6 +6,7 @@
       <sourceFolder url="file://$MODULE_DIR$/app/tests" isTestSource="true" />
       <sourceFolder url="file://$MODULE_DIR$/sim/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/sim/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/tools/textures/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
     <orderEntry type="inheritedJdk" />

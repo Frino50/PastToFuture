@@ -1,7 +1,8 @@
-# Version Rust d'Epic War 5 HD : la simulation (sim/) et le jeu (app/), pour PC et pour le web.
+# Version Rust d'Epic War 5 HD : la simulation (sim/) et le jeu (app/), pour PC et pour le web ;
+# l'outil qui fait les textures du jeu (tools/textures/).
 [workspace]
 resolver = "2"
-members = ["sim", "app"]
+members = ["sim", "app", "tools/textures"]
 
 [profile.release]
 opt-level = 3
