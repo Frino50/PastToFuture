@@ -1,1 +1,1 @@
-{"fps":22,"sheets":[{"file":"rain_drop_mc_0.ktx2","width":1024,"height":80}],"regions":[[0,2,2,16,74]],"anims":{"all":{"start":0,"length":1,"loop":false}},"frameStart":[0],"frameCount":[1],"inst":[0,8,0,0,37,-2.7,-25.7,1,1,1,1,0,0,0,-1],"boxBody":[null],"boxHit":[null]}
+{"fps":22,"sheets":[{"file":"rain_drop_mc_0.ktx2","width":36,"height":152}],"regions":[[0,2,2,32,148]],"anims":{"all":{"start":0,"length":1,"loop":false}},"frameStart":[0],"frameCount":[1],"inst":[0,8,0,0,37,-2.7,-25.7,1,1,1,1,0,0,0,-1],"boxBody":[null],"boxHit":[null]}

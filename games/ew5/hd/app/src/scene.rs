@@ -24,6 +24,8 @@ pub const TEXTURE_PAGE: u32 = 4096;
 pub use crate::hud::BAR_H;
 /// Hauteur de monde visible au-dessus de la barre (l'écran Flash en montrait 380).
 const VIEW_H: f64 = 460.0;
+/// Bas de la zone de jeu (repère du jeu), juste au-dessus de la barre de bataille.
+const VIEW_BOTTOM: f64 = 60.0;
 const MIN_ZOOM: f64 = 0.3;
 const MAX_ZOOM: f64 = 4.0;
 pub const MARCH_X: f64 = 3500.0;
@@ -267,7 +269,7 @@ impl BattleScene {
             self.cam.x = (left + right) / 2.0;
         }
         let hud_top = h - self.bar_h();
-        self.cam.y = 60.0 - (hud_top - h / 2.0) / self.cam.zoom;
+        self.cam.y = VIEW_BOTTOM - (hud_top - h / 2.0) / self.cam.zoom;
     }
 
     pub fn screen_to_world_x(&self, sx: f64) -> f64 {
@@ -338,7 +340,7 @@ impl BattleScene {
         }
         self.fog.step();
         let hw = self.win.0 / self.cam.zoom / 2.0;
-        self.weather.step(self.cam.x - hw, self.cam.x + hw);
+        self.weather.step(self.cam.x - hw, self.cam.x + hw, VIEW_BOTTOM);
     }
 
     /// Fin de la bataille : sélection vidée, bannière, résultats un peu plus tard.

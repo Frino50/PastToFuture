@@ -386,10 +386,12 @@ impl Screen for MapScreen {
             }
         }
         if let Some(level) = self.level.clone() {
+            // ouverte par ce clic : le même relâchement de la souris, à côté du panneau, ne la
+            // referme pas
             match level_dialog(ui, &level) {
-                Some(true) => nav = Some(Nav::Battle(level.stage)),
-                Some(false) => self.level = None,
-                None => {}
+                Some(true) if level_open => nav = Some(Nav::Battle(level.stage)),
+                Some(false) if level_open => self.level = None,
+                _ => {}
             }
         }
         nav

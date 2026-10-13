@@ -117,11 +117,17 @@ impl Fog {
 //   variante 2 : pluie — 200 gouttes toutes les 6 images, réparties sur la hauteur ;
 //   variante 3 : pluie de sang (blood_drop_mc), comme la pluie.
 // Dans l'original, les particules couvrent l'écran de 700 px ; ici la zone visible peut être
-// plus large (écrans larges, zoom) : la quantité suit la largeur visible.
+// plus large (écrans larges, zoom) : la quantité suit la largeur visible. Elles tombent jusqu'au
+// bas de la zone de jeu (sous la ligne des unités, jusqu'à la barre), et la pluie apparaît sur
+// toute cette hauteur, aussi dense que les 200 gouttes de l'original sur 400 de haut.
 
 const SCREEN_W: f64 = 700.0;
 /// haut de la vue de bataille dans le repère du jeu ; l'écran Flash s'arrêtait à -320
 const TOP: f64 = -400.0;
+/// hauteur sur laquelle l'original répartissait ses 200 gouttes
+const RAIN_H: f64 = 400.0;
+/// une goutte descend jusqu'à 26 sous son point d'accroche : elle disparaît une fois cachée
+const DROP_TAIL: f64 = 30.0;
 const LIFE: f64 = 120.0;
 const MAX: usize = 4000;
 
@@ -158,15 +164,16 @@ impl Weather {
         }
     }
 
-    /// Un pas de simulation ; [left, right] : zone visible (repère du jeu).
-    pub fn step(&mut self, left: f64, right: f64) {
+    /// Un pas de simulation ; [left, right] : zone visible, `bottom` : bas de la zone de jeu
+    /// (repère du jeu).
+    pub fn step(&mut self, left: f64, right: f64, bottom: f64) {
         if self.symbol.is_none() {
             return;
         }
         let (snow, rnd) = (self.snow, &mut self.random);
         self.particles.retain_mut(|p| {
-            if p.y > 0.0 {
-                return false; // sous le sol
+            if p.y > bottom + DROP_TAIL {
+                return false; // sous la barre
             }
             p.prev_x = p.x;
             p.prev_y = p.y;
@@ -196,10 +203,11 @@ impl Weather {
             }
         } else {
             self.delay = 6.0;
-            let n = (200.0 * w / SCREEN_W).round() as usize;
+            let h = bottom - TOP;
+            let n = (200.0 * w / SCREEN_W * h / RAIN_H).round() as usize;
             for _ in 0..n {
                 let x = left + self.random.next() * w;
-                let y = TOP + self.random.next() * 400.0;
+                let y = TOP + self.random.next() * h;
                 self.add(x, y);
             }
         }
