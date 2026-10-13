@@ -7,8 +7,10 @@
 //! formation|achievements|options|credits[:état]` : un
 //! écran, dans un état donné (`level:N` : fenêtre du niveau N, voir `Screen::dev`) ;
 //! `ew5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
-//! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]` : une bataille
-//! après `steps` pas de simulation (armée envoyée à l'assaut), avec son interface.
+//! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]
+//! [--mouse 900] [--cast s_firstaid]` : une bataille après `steps` pas de simulation (armée
+//! envoyée à l'assaut), avec son interface ; le héros choisi, souris en x = `mouse` (px) pour
+//! voir le curseur d'ordre, sort `cast` choisi.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -37,6 +39,9 @@ struct Args {
     stage_given: bool,
     size: (u32, u32),
     seed: u32,
+    /// souris de la capture (x en px), et sort choisi
+    mouse: Option<f64>,
+    cast: Option<String>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -61,6 +66,8 @@ fn parse_args() -> Result<Args, String> {
         stage_given: false,
         size: (1600, 824),
         seed: 1,
+        mouse: None,
+        cast: None,
     };
     let list = |v: String| v.split(',').filter(|s| !s.is_empty()).map(String::from).collect::<Vec<_>>();
     let mut it = std::env::args().skip(1);
@@ -90,6 +97,8 @@ fn parse_args() -> Result<Args, String> {
             "--capture" => a.capture = Some(v()?),
             "--steps" => a.steps = v()?.parse().map_err(|e| format!("--steps : {e}"))?,
             "--seed" => a.seed = v()?.parse().map_err(|e| format!("--seed : {e}"))?,
+            "--mouse" => a.mouse = Some(v()?.parse().map_err(|e| format!("--mouse : {e}"))?),
+            "--cast" => a.cast = Some(v()?),
             "--size" => {
                 let s = v()?;
                 let (w, h) = s.split_once('x').ok_or("--size LxH")?;
@@ -178,6 +187,12 @@ fn capture(args: &Args, path: &str) -> Result<(), String> {
     }
     // héros choisi : ses sorts s'affichent dans la barre
     scene.selected = vec![-1];
+    if let Some(x) = args.mouse {
+        scene.mouse = Some((x, f64::from(h) / 2.0));
+    }
+    if let Some(name) = &args.cast {
+        scene.spell = Some((name.clone(), 0.0));
+    }
     let view = off.view();
     scene.render(&mut off.renderer, &view, f64::from(w), f64::from(h), 1.0);
     write_png(path, w, h, &off.read()?)?;

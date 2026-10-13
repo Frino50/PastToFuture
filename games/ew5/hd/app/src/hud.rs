@@ -412,6 +412,108 @@ pub fn bar_top(ui: &Ui) -> f64 {
     ui.h - BAR_H
 }
 
+// --- Curseur d'ordre ------------------------------------------------------------------------
+
+/// Images du curseur d'ordre (`ui/battle/`), et leur place autour du point visé, en px de la
+/// scène d'origine (mis à l'échelle de la caméra) : x, y, largeur, hauteur.
+const CURSOR_FLAG: (&str, Rect) = ("battle/cursor-flag.ktx2", [-87.1, -117.65, 95.0, 118.0]);
+const CURSOR_SPEAR: (&str, Rect) = ("battle/cursor-spear.ktx2", [-29.5, -112.5, 41.0, 116.0]);
+const CURSOR_FORBIDDEN: (&str, Rect) = ("battle/cursor-forbidden.ktx2", [-51.5, -79.3, 95.0, 93.0]);
+
+/// Images du curseur d'ordre, à charger avec la bataille.
+pub fn cursor_requests() -> Vec<UiRequest> {
+    [CURSOR_FLAG, CURSOR_SPEAR, CURSOR_FORBIDDEN]
+        .iter()
+        .map(|(path, _)| UiRequest::new(path))
+        .collect()
+}
+
+/// Ce que montre le curseur d'ordre.
+pub struct OrderCursor {
+    /// point visé à l'écran (px CSS) : x de la souris, 30 au-dessus du sol
+    pub x: f64,
+    pub y: f64,
+    /// échelle de la caméra
+    pub zoom: f64,
+    /// sort choisi (lance) plutôt qu'unités (drapeau)
+    pub spell: bool,
+    /// zone d'effet du sort autour du point visé (Effects.spellArea) : x0, x1, sort de soutien
+    pub area: Option<(f64, f64, bool)>,
+    /// point dans le brouillard : l'ordre n'y sera pas donné
+    pub forbidden: bool,
+}
+
+/// Curseur d'ordre (BattleControlPlayer.showCursor : cursor_mc) : quand des unités ou un sort
+/// sont choisis, un drapeau (unités) ou une lance (sort) suit la souris au niveau du sol, avec
+/// « interdit » par-dessus dans le brouillard et, sous la lance, la zone d'effet du sort (ajout
+/// de la version HD). Dessiné en px de la fenêtre, à l'échelle de la caméra, sous la barre.
+pub fn order_cursor(ui: &mut Ui, c: &OrderCursor) {
+    let px = ui.begin_px();
+    let z = c.zoom;
+    let at = |[x, y, w, h]: Rect| [c.x + x * z, c.y + y * z, w * z, h * z];
+    if let Some((x0, x1, ally)) = c.area {
+        // .spell-area : ellipse de 44 de haut, 22 sous le point visé
+        spell_area(ui, at([x0, 22.0, x1 - x0, 44.0]), z, ally);
+    }
+    let (image, place) = if c.spell { CURSOR_SPEAR } else { CURSOR_FLAG };
+    ui.draw_named(image, at(place), [1.0; 4], 0);
+    if c.forbidden {
+        ui.draw_named(CURSOR_FORBIDDEN.0, at(CURSOR_FORBIDDEN.1), [1.0; 4], 0);
+    }
+    ui.end_px(px);
+}
+
+/// Zone d'effet d'un sort (.spell-area) dans `r` : rouge pour un sort d'attaque, vert pour un
+/// sort de soutien ; bordure de 2, fond en dégradé radial (`ellipse`, jusqu'aux coins de la
+/// boîte comme en CSS), lueur de 10 (box-shadow), le tout à l'échelle `z`.
+fn spell_area(ui: &mut Ui, r: Rect, z: f64, ally: bool) {
+    use crate::atlas::pack_region;
+    use crate::gpu::SOLID;
+    let rgb = if ally { [120.0, 230.0, 110.0] } else { [255.0, 90.0, 60.0] };
+    let color = |a: f64| [rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0, a];
+    let (cx, cy) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
+    let (rx, ry) = (r[2] / 2.0, r[3] / 2.0);
+    if rx <= 0.0 || ry <= 0.0 {
+        return;
+    }
+    // fond et lueur : un dégradé en cercle étiré en ellipse, la lueur dépassant de 10 en haut
+    // et en bas (un peu plus sur les côtés : l'ellipse est étirée) ; t = 1 au bout de la lueur
+    let glow = 10.0 * z;
+    let edge = ry / (ry + glow);
+    let corner = 0.12 + 0.26 * std::f64::consts::FRAC_1_SQRT_2;
+    let stops = [
+        (0.0, color(0.12)),
+        (edge, color(corner)),
+        (edge, color(0.3)),
+        (edge + 0.25 * (1.0 - edge), color(0.12)),
+        (edge + 0.5 * (1.0 - edge), color(0.03)),
+        (1.0, color(0.0)),
+    ];
+    let (gx, gy) = (rx / edge, ry / edge);
+    let start = ui.out.len();
+    ui.grad.radial_in(&mut ui.out, [cx - gx, cy - gx, 2.0 * gx, 2.0 * gx], (cx, cy), gx, &stops, 0);
+    for p in &mut ui.out[start..] {
+        p.m[3] = (2.0 * gy) as f32;
+        p.m[5] = (cy - gy) as f32;
+    }
+    // bordure : segments le long de l'ellipse, même épaisseur tout autour (lissés sur la largeur)
+    let width = 2.0 * z;
+    let (ex, ey) = (rx - width / 2.0, ry - width / 2.0);
+    let piece = pack_region([0.0; 4], SOLID, color(0.95), [0.0, 0.35, 0.0]);
+    const N: usize = 64;
+    let point = |i: usize| {
+        let a = i as f64 / N as f64 * std::f64::consts::TAU;
+        (cx + ex * a.cos(), cy + ey * a.sin())
+    };
+    for i in 0..N {
+        let ((x0, y0), (x1, y1)) = (point(i), point(i + 1));
+        let len = (x1 - x0).hypot(y1 - y0) + width / 2.0;
+        let (mx, my) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+        let deg = (y1 - y0).atan2(x1 - x0).to_degrees();
+        crate::paint::push_rotated(&mut ui.out, piece, [mx - len / 2.0, my - width / 2.0, len, width], deg);
+    }
+}
+
 // --- Menu de bataille -----------------------------------------------------------------------
 
 /// Menu de bataille (BattleMenu.vue) : Resume, vitesse, Give Up ; un clic à côté reprend.

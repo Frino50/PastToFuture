@@ -88,6 +88,7 @@ Les textes, positions et animations repris de l'original sont de simples donnée
 | Menu de bataille | `hud.rs` | Resume, vitesse × 1, × 2 ou × 3 (l'original n'avait que × 1 et × 4 ; touche M : vitesse suivante), Give Up |
 | Fin de bataille | `banner.rs` | « Victory!!! » ou « Defeat!!! » de l'original (lettres qui tombent, gerbe d'éclats), par-dessus la bataille, puis les résultats |
 | Résultats | `hud.rs` | Victoire ou défaite, expérience et total, unité débloquée et accessoire avec leur image |
+| Curseur d'ordre | `hud.rs` | Quand des unités ou un sort sont choisis : drapeau (unités) ou lance (sort) qui suit la souris au niveau du sol, à l'échelle de la caméra, sous la barre ; « interdit » par-dessus quand le point est dans le brouillard ; sous la lance, la zone d'effet du sort (rouge pour une attaque, verte pour un soutien). Images `ui/battle/cursor-*.ktx2` |
 
 ## Bataille en 21:9
 
@@ -155,7 +156,7 @@ Les effets de l'ancienne interface CSS sont refaits ainsi : anneaux et ombres, c
 - **Préparation des batailles** (`app/tests/setup.rs`) : symboles à charger et données de la simulation identiques à celles de `references/setups-real.json`.
 - **Écrans, briques, texte, sauvegarde, son** (`app/tests/`) : enchaînements d'écrans, clics, aller-retour de la sauvegarde, décodage de tous les sons ; des essais rendus dans `target/` (`bricks-check.png`, `text-check.png`, `ui-check.png`) pour l'œil. Les essais rendus sans fenêtre demandent une carte graphique qui lit le BC7 (sous Linux sans écran : `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`, sinon ils ne font rien).
 
-Captures sans fenêtre, pour vérifier un écran ou une bataille : `cargo run --release -p ew5 -- --capture image.png --screen cover` (ou `hero`, `hero:confirm`, `prologue-1:page:2`, `map`, `area1:level:1`, `formation:equip:1,skills`, `formation:slot:3,accessory`, `achievements:medal:5`, `options`, `credits`) ; `-- --capture image.png --stage 3 --hero heroknight --formation hobbit,dwarf --steps 600` (avec `--show menu`, `victory`, `defeat` ou `banner`) pour une bataille ; `--size 1600x824` pour la taille.
+Captures sans fenêtre, pour vérifier un écran ou une bataille : `cargo run --release -p ew5 -- --capture image.png --screen cover` (ou `hero`, `hero:confirm`, `prologue-1:page:2`, `map`, `area1:level:1`, `formation:equip:1,skills`, `formation:slot:3,accessory`, `achievements:medal:5`, `options`, `credits`) ; `-- --capture image.png --stage 3 --hero heroknight --formation hobbit,dwarf --steps 600` (avec `--show menu`, `victory`, `defeat` ou `banner`) pour une bataille, le héros choisi ; `--mouse 900` y place la souris (x en px, curseur d'ordre) et `--cast s_fire` choisit un sort (à donner aussi dans `--spells`) ; `--size 1600x824` pour la taille.
 
 ## Feuille de route
 
@@ -182,7 +183,6 @@ Fait pas à pas, chaque étape laissant un jeu qui marche, la simulation vérifi
 
 | Tâche | Pourquoi |
 |---|---|
-| Curseur de bataille : drapeau (unité) ou lance (sort) qui suit la souris au sol, barré dans le brouillard (`ui/battle/cursor-*.ktx2`, encore là) | Montre où l'ordre ira |
 | Préchargement du niveau dès l'ouverture de sa fenêtre (et au survol de son point sur la carte), Start immédiat | Les batailles démarrent sans attente |
 | Résolution automatique : sous 50 images/s, dessin à une résolution plus basse | Fluidité sur les machines lentes |
 | Statistiques de performance (`F3`) | Mesurer les images par seconde en jeu |

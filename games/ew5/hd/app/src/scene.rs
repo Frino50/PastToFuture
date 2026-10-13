@@ -14,7 +14,9 @@ use crate::bricks::{Input, Ui, UiLoad};
 use crate::draw::{Background, WorldArt};
 use crate::fx::{fog_image, Fog, Weather};
 use crate::gpu::{Renderer, View};
-use crate::hud::{battle_bar, battle_menu, result_dialog, HudAction, HudData, HudSlot, HudSpell, HudState, ResultInfo};
+use crate::hud::{
+    battle_bar, battle_menu, cursor_requests, order_cursor, result_dialog, HudAction, HudData, HudSlot, HudSpell, HudState, OrderCursor, ResultInfo,
+};
 use crate::text::{glyph_sheet, load_font, DamageTexts, DAMAGE_FONT};
 
 /// Pages des planches HD (unités ×2, décors ×2).
@@ -150,6 +152,7 @@ impl BattleScene {
         let banners = Banners::load(assets).await?;
         let mut requests = hud.requests(data, stage.unit_reward.as_deref(), stage.item_reward.as_deref());
         requests.extend(banners.requests());
+        requests.extend(cursor_requests());
         let mut ui_load = UiLoad::new(assets, requests, TEXTURE_PAGE).await?;
         let mut extras = vec![Sheet::Rgba(sheet), Sheet::Rgba(fog_image())];
         extras.extend(ui_load.take_sheets());
@@ -462,6 +465,10 @@ impl BattleScene {
         (self.pressed, self.released) = (false, false);
         let dt = std::mem::take(&mut self.frame_dt);
         self.ui.begin(w, h, dpr, input, dt);
+        // sous la barre, comme dans l'original
+        if let Some(c) = self.order_cursor() {
+            order_cursor(&mut self.ui, &c);
+        }
         let state = self.hud_state();
         let mut actions = battle_bar(&mut self.ui, &self.hud, &state);
         if let Some(b) = &self.banner {
@@ -479,6 +486,25 @@ impl BattleScene {
         for a in actions {
             self.act(a);
         }
+    }
+
+    /// Curseur d'ordre à montrer : souris sur la fenêtre, unités ou sort choisis, bataille en
+    /// cours (ni pause, ni fin).
+    fn order_cursor(&self) -> Option<OrderCursor> {
+        let (mx, _) = self.mouse?;
+        if self.paused || self.ending.is_some() || self.result.is_some() || (self.selected.is_empty() && self.spell.is_none()) {
+            return None;
+        }
+        let spell = self.spell.as_ref().map(|s| s.0.as_str());
+        Some(OrderCursor {
+            x: mx,
+            // 30 au-dessus du sol (y = 0 du monde), comme le repère de l'original
+            y: (-30.0 - self.cam.y) * self.cam.zoom + self.win.1 / 2.0,
+            zoom: self.cam.zoom,
+            spell: spell.is_some(),
+            area: spell.and_then(|n| self.battle.spell_area(n)),
+            forbidden: self.fog.inside(self.screen_to_world_x(mx)),
+        })
     }
 
     /// Applique une demande de l'interface.
