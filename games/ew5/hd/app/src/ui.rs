@@ -35,11 +35,13 @@ pub enum Filter {
     HueRotate(f32),
 }
 
-/// D'où vient l'image : un fichier de `ui/`, ou un SVG écrit par le jeu.
+/// D'où vient l'image : un fichier de `ui/`, un SVG écrit par le jeu, ou un PNG dans le
+/// programme.
 #[derive(Clone, Debug)]
 pub enum Source {
     File(String),
     Svg(String),
+    Png(&'static [u8]),
 }
 
 /// Image demandée, retrouvée ensuite par son nom (`UiImages::get`).
@@ -82,6 +84,17 @@ impl UiRequest {
             name: name.to_string(),
             source: Source::Svg(svg),
             size: Some((w, h)),
+            region: None,
+            filters: Vec::new(),
+            shadow: 0.0,
+        }
+    }
+    /// PNG du programme (`include_bytes!`), à sa taille propre.
+    pub fn png(name: &str, bytes: &'static [u8]) -> Self {
+        Self {
+            name: name.to_string(),
+            source: Source::Png(bytes),
+            size: None,
             region: None,
             filters: Vec::new(),
             shadow: 0.0,
@@ -180,7 +193,7 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, 
         .filter_map(|r| match &r.source {
             Source::File(path) if path.ends_with(".svg") => Some(format!("ui/{path}")),
             Source::File(path) => Some(format!("ui/{}.ktx2", path.trim_end_matches(".ktx2"))),
-            Source::Svg(_) => None,
+            Source::Svg(_) | Source::Png(_) => None,
         })
         .collect();
     assets.prefetch(&paths).await;
@@ -205,10 +218,15 @@ pub async fn load_ui_images(assets: &Assets, requests: &[UiRequest], page: u32, 
                 }
                 Some(files[path].clone())
             }
-            Source::File(_) => None,
+            Source::File(_) | Source::Png(_) => None,
         };
-        if let Some(bytes) = svg {
-            let mut im = rasterize_svg(&bytes, r.size, r.region).map_err(|e| format!("{} : {e}", r.name))?;
+        // image en RGBA : SVG dessiné ou PNG décodé
+        let image = match (&r.source, svg) {
+            (Source::Png(bytes), _) => Some(png_image(bytes).ok_or_else(|| format!("{} : PNG illisible", r.name))?),
+            (_, Some(bytes)) => Some(rasterize_svg(&bytes, r.size, r.region).map_err(|e| format!("{} : {e}", r.name))?),
+            _ => None,
+        };
+        if let Some(mut im) = image {
             apply_filters(&mut im, &r.filters);
             let mut pad = 0.0;
             if r.shadow > 0.0 {
@@ -347,6 +365,18 @@ impl Layout {
             tiles,
         }
     }
+}
+
+/// PNG → image RGBA prémultipliée, à sa taille propre.
+fn png_image(bytes: &[u8]) -> Option<RgbaImage> {
+    let (mut pixels, width, height) = crate::cursor::decode(bytes)?;
+    for p in pixels.chunks_exact_mut(4) {
+        let a = u16::from(p[3]);
+        for c in &mut p[..3] {
+            *c = ((u16::from(*c) * a + 127) / 255) as u8;
+        }
+    }
+    Some(RgbaImage { width, height, pixels })
 }
 
 /// SVG → image RGBA prémultipliée, à `size` px (étirée) ou à sa taille propre ; avec `region`

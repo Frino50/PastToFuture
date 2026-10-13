@@ -158,4 +158,11 @@ fn button_clicks() {
         !frame(&mut ui, at(150.0, 120.0, false, true), true),
         "enfoncé ailleurs : pas de clic"
     );
+    // curseur du survol : sur un bouton actif seulement
+    frame(&mut ui, at(150.0, 120.0, false, false), true);
+    assert!(ui.hot(), "sur le bouton : curseur du survol");
+    frame(&mut ui, at(10.0, 10.0, false, false), true);
+    assert!(!ui.hot(), "à côté : curseur normal");
+    frame(&mut ui, at(150.0, 120.0, false, false), false);
+    assert!(!ui.hot(), "bouton désactivé : curseur normal");
 }

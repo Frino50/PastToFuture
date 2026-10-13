@@ -292,6 +292,14 @@ impl Game {
         }
     }
 
+    /// Le pointeur est-il sur un élément cliquable (dernière image) : curseur du survol.
+    pub fn hot(&self) -> bool {
+        match &self.battle {
+            Some(b) => b.hot(),
+            None => self.ui.hot(),
+        }
+    }
+
     /// La bataille en cours, s'il y en a une.
     pub fn battle_mut(&mut self) -> Option<&mut BattleScene> {
         self.battle.as_mut()

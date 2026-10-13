@@ -196,8 +196,12 @@ fn spawn_load(run: Rc<RefCell<Option<Running>>>, window: Arc<Window>) {
         // déjà en cours (demandé deux fois) : le premier chargement suffit
         let Ok(mut slot) = run.try_borrow_mut() else { return };
         if let Some(r) = slot.as_mut() {
+            // le jeu dessine le curseur (`cursor::draw_soft`) : pendant le chargement, sans
+            // nouvelle image, celui du système le remplace
             page_state("loading");
+            window.set_cursor_visible(true);
             r.game.load().await;
+            window.set_cursor_visible(false);
             page_state("");
             r.last = now();
         }

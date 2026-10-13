@@ -7,6 +7,7 @@ pub mod atlas;
 pub mod audio;
 pub mod banner;
 pub mod bricks;
+pub mod cursor;
 pub mod draw;
 pub mod fonts;
 pub mod fx;

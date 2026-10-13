@@ -488,6 +488,11 @@ impl BattleScene {
         }
     }
 
+    /// Le pointeur est-il sur un élément cliquable de l'interface (dernière image) ?
+    pub fn hot(&self) -> bool {
+        self.ui.hot()
+    }
+
     /// Curseur d'ordre à montrer : souris sur la fenêtre, unités ou sort choisis, bataille en
     /// cours (ni pause, ni fin).
     fn order_cursor(&self) -> Option<OrderCursor> {

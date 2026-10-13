@@ -16,6 +16,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use ew5::assets::Assets;
+use ew5::cursor::Pointer;
 use ew5::game::Game;
 use ew5::gpu::Renderer;
 use ew5::headless::{device_for, surface_config, write_png, Offscreen};
@@ -215,6 +216,8 @@ struct Gfx {
 struct App {
     game: Game,
     gfx: Option<Gfx>,
+    /// curseur de la souris aux couleurs du jeu
+    pointer: Option<Pointer>,
     last: Instant,
 }
 
@@ -277,6 +280,10 @@ impl ApplicationHandler for App {
         let config = surface_config(&surface, &adapter, size.width, size.height);
         surface.configure(&device, &config);
         let renderer = Renderer::new(device, queue, config.format);
+        self.pointer = Pointer::new(el, window.scale_factor());
+        if let Some(p) = &self.pointer {
+            p.apply(&window);
+        }
         window.request_redraw();
         self.gfx = Some(Gfx {
             window,
@@ -293,6 +300,9 @@ impl ApplicationHandler for App {
             WindowEvent::Resized(s) => self.resize(s.width, s.height),
             WindowEvent::RedrawRequested => {
                 self.redraw();
+                if let (Some(p), Some(g)) = (&mut self.pointer, &self.gfx) {
+                    p.set_hot(&g.window, self.game.hot());
+                }
                 if self.game.quit {
                     el.exit();
                 }
@@ -302,6 +312,9 @@ impl ApplicationHandler for App {
             }
             _ => {
                 let dpr = self.gfx.as_ref().map_or(1.0, |g| g.window.scale_factor());
+                if let (Some(p), Some(g)) = (&mut self.pointer, &self.gfx) {
+                    p.window_event(el, &g.window, &event);
+                }
                 self.game.window_event(&event, dpr);
             }
         }
@@ -344,6 +357,7 @@ fn main() {
     let mut app = App {
         game,
         gfx: None,
+        pointer: None,
         last: Instant::now(),
     };
     event_loop.run_app(&mut app).expect("boucle d'événements");

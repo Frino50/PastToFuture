@@ -107,6 +107,7 @@ Le jeu compilé en WebAssembly (`web.rs`, page `index.html`), dessiné dans un c
 - Sauvegarde dans le stockage du navigateur (localStorage), mêmes clés que l'ancienne version Vue : ses parties se reprennent.
 - Bruitages par `kira`, musiques par le lecteur du navigateur (`<audio>`, lues au fil de l'eau, ce que `kira` ne fait pas sur le web) ; son ouvert au premier clic ou à la première touche, comme le veut le navigateur.
 - Écran tactile : le doigt fait la souris (aussi sur PC).
+- Curseur aux couleurs du jeu (pointe de lance, qui s'illumine sur un élément cliquable, `cursor.rs`) dessiné par le jeu lui-même, par-dessus tout, à la place de celui du système : un navigateur remplace un curseur de plus de 32 px par la flèche de base dès qu'il déborderait de la page (en bas et à droite de l'écran). Sur PC, c'est le curseur du système, aux mêmes images.
 
 Essayé dans Chrome sous Windows, en WebGPU et en WebGL2. Pas encore essayé : Firefox, Safari (qui lit mal l'Ogg Vorbis des musiques).
 

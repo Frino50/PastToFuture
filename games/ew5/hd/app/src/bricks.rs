@@ -193,7 +193,8 @@ const BAND_PX: u32 = 300;
 
 /// Images dont les briques sont faites, avec leurs variantes.
 pub fn brick_requests() -> Vec<UiRequest> {
-    let mut v = Vec::new();
+    // le curseur dessiné par le jeu (web), sur tous les écrans
+    let mut v = crate::cursor::soft_requests();
     for n in 1..=4 {
         let path = format!("frames/button-{n}.svg");
         let (w, h) = (540, 108);
@@ -413,6 +414,8 @@ pub struct Ui {
     toast: Option<(String, f64)>,
     /// intérieur des panneaux dessinés pendant l'image (fond d'un médaillon transparent)
     panels: Vec<Rect>,
+    /// le pointeur est sur un élément cliquable pendant cette image (`hot`)
+    hot: std::cell::Cell<bool>,
 }
 
 impl Ui {
@@ -435,6 +438,7 @@ impl Ui {
             dt: 0.0,
             toast: None,
             panels: Vec::new(),
+            hot: std::cell::Cell::new(false),
         }
     }
 
@@ -488,10 +492,13 @@ impl Ui {
         self.dt = dt;
         self.out.clear();
         self.panels.clear();
+        self.hot.set(false);
     }
 
     /// Fin de l'image : lettres et dégradés nouveaux envoyés, pièces passées au rendu.
     pub fn end(&mut self, r: &mut Renderer) -> View {
+        // le curseur dessiné par le jeu (web), au-dessus de tout
+        crate::cursor::draw_soft(self);
         self.text.upload(r);
         self.grad.area.upload(r);
         r.data.clear();
@@ -657,17 +664,31 @@ impl Ui {
         self.images.get(name)
     }
 
-    /// Le pointeur est-il sur le rectangle ?
+    /// Le pointeur est-il sur le rectangle ? Seuls les éléments cliquables le demandent : le
+    /// pointeur y prend le curseur du survol (`hot`).
     pub fn hovered(&self, [x, y, w, h]: Rect) -> bool {
-        self.input
+        let on = self
+            .input
             .mouse
-            .is_some_and(|(mx, my)| mx >= x && mx < x + w && my >= y && my < y + h)
+            .is_some_and(|(mx, my)| mx >= x && mx < x + w && my >= y && my < y + h);
+        if on {
+            self.hot.set(true);
+        }
+        on
     }
 
     /// Clic : bouton relâché sur le rectangle, après y avoir été enfoncé.
     pub fn clicked(&self, r: Rect) -> bool {
         let inside = |p: Option<(f64, f64)>| p.is_some_and(|(mx, my)| mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]);
+        if inside(self.input.mouse) {
+            self.hot.set(true);
+        }
         self.input.released && inside(self.input.mouse) && inside(self.press)
+    }
+
+    /// Le pointeur est-il sur un élément cliquable, dans l'image qui vient d'être dessinée ?
+    pub fn hot(&self) -> bool {
+        self.hot.get()
     }
 
     /// Dessine l'image chargée `name` dans `r`, couleur multipliée `mul`, forme `shape`.
