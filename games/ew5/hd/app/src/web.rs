@@ -42,10 +42,14 @@ fn js_error(e: &JsValue) -> String {
         .unwrap_or_else(|| format!("{e:?}"))
 }
 
-/// Octets d'un fichier du site.
+/// Octets d'un fichier du site. Le navigateur redemande toujours au serveur si sa copie est à
+/// jour (`no-cache`) : sans cela, il peut garder un fichier remplacé depuis (le serveur ne dit
+/// pas combien de temps le garder).
 pub async fn fetch_bytes(url: &str) -> Result<Vec<u8>, String> {
     let err = |e: JsValue| format!("{url} : {}", js_error(&e));
-    let resp: web_sys::Response = JsFuture::from(window().fetch_with_str(url)).await.map_err(err)?.unchecked_into();
+    let init = web_sys::RequestInit::new();
+    init.set_cache(web_sys::RequestCache::NoCache);
+    let resp: web_sys::Response = JsFuture::from(window().fetch_with_str_and_init(url, &init)).await.map_err(err)?.unchecked_into();
     if !resp.ok() {
         return Err(format!("{url} : {} {}", resp.status(), resp.status_text()));
     }

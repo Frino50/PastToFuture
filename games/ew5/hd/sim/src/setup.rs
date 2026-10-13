@@ -253,9 +253,10 @@ pub struct Rules {
     pub WAVE_GROUP: u8,
     pub PORTAL_MAX: f64,
     pub WAVE_MAX: f64,
-    /// Une unité qui a un ennemi à portée ne s'avance plus, même pendant la recharge de son
-    /// attaque (dans le jeu d'origine, elle continuait vers son drapeau et pouvait dépasser une
-    /// tour ou un mur). Absente des références de la version TypeScript : faux.
+    /// Pendant la recharge de son attaque, une unité ne dépasse plus un ennemi : à distance,
+    /// elle reste à portée de tir ; au corps à corps, elle avance jusqu'à le toucher (dans le jeu
+    /// d'origine, elle continuait vers son drapeau et pouvait dépasser une tour ou un mur).
+    /// Absente des références de la version TypeScript : faux.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub HOLD_IN_REACH: bool,
 }

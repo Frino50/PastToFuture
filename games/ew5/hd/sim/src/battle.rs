@@ -1570,7 +1570,11 @@ impl Battle {
         }
         let delta = self.u.move_to[i] as f64 - self.u.x[i] as f64;
         let may_move = if self.setup.rules.HOLD_IN_REACH && k_attacks && !retreating {
-            self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
+            // à distance : s'arrête dès qu'un ennemi est à portée ; au corps à corps : avance
+            // jusqu'à toucher l'ennemi (l'avant de son corps)
+            let b = self.setup.kinds[kind].body;
+            let area = if k_ranged { k_reach } else { [b[0], b[1], 0.0, b[3]] };
+            self.enemies_in_box(i, area, enemy_side, 1) == 0
         } else {
             !k_ranged || st == MOVE || retreating || ready || self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
         };
