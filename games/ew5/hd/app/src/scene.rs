@@ -101,6 +101,8 @@ pub struct BattleScene {
     pub result_request: Option<bool>,
     /// résultats fermés : la bataille est finie
     pub finished: bool,
+    /// sons émis par la bataille (nom, volume), joués par le jeu
+    pub sounds: Vec<(String, f64)>,
     reward: (i64, String, i64, String),
     /// temps écoulé depuis la dernière image (animations de l'interface)
     frame_dt: f64,
@@ -215,6 +217,7 @@ impl BattleScene {
             result: None,
             result_request: None,
             finished: false,
+            sounds: Vec::new(),
             reward,
             frame_dt: 0.0,
         })
@@ -313,9 +316,15 @@ impl BattleScene {
     pub fn tick(&mut self) {
         self.battle.step();
         self.texts.step();
+        let half = self.win.0 / self.cam.zoom / 2.0;
         for e in self.battle.take_events() {
-            if let Event::Text(text, style, x, y) = e {
-                self.texts.spawn(&text, style, x, y);
+            match e {
+                Event::Text(text, style, x, y) => self.texts.spawn(&text, style, x, y),
+                // un peu plus bas quand c'est hors de l'écran
+                Event::Sound(name, volume, x) => {
+                    let far = (x - self.cam.x).abs() > half + 100.0;
+                    self.sounds.push((name, if far { volume * 0.35 } else { volume }));
+                }
             }
         }
         let u = self.battle.units();

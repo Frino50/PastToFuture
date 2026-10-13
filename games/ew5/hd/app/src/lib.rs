@@ -4,6 +4,7 @@
 pub mod area;
 pub mod assets;
 pub mod atlas;
+pub mod audio;
 pub mod banner;
 pub mod bricks;
 pub mod draw;

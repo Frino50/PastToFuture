@@ -163,6 +163,8 @@ impl HeroScreen {
         }
         self.hero = id;
         self.has_save = ctx.save.load(&ctx.data, id);
+        // thème musical du héros (SoundManager.playBgmHeroTheme1..3)
+        ctx.audio.play_bgm(&format!("bgm_hero_theme_{id}"), true);
     }
 
     fn erase(&mut self, ctx: &mut GameCtx) {

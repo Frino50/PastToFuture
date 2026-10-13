@@ -13,15 +13,17 @@ pub mod menus;
 use ew5_sim::data::GameData;
 
 use crate::assets::Assets;
+use crate::audio::Audio;
 use crate::bricks::Ui;
 use crate::save::Save;
 use crate::ui::UiRequest;
 
-/// Ce que les écrans partagent : fichiers du jeu, données, sauvegarde.
+/// Ce que les écrans partagent : fichiers du jeu, données, sauvegarde, son.
 pub struct GameCtx {
     pub assets: Assets,
     pub data: GameData,
     pub save: Save,
+    pub audio: Audio,
 }
 
 /// Où aller ensuite.

@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 use crate::assets::Assets;
 use crate::atlas::{load_unit_atlas, UnitAtlas};
+use crate::audio::Audio;
 use crate::bricks::{Input, Ui};
 use crate::fonts::UiText;
 use crate::gpu::Renderer;
@@ -64,8 +65,9 @@ impl Game {
             save.write();
         }
         let ui = Ui::new(UiText::load(&assets).await?);
+        let audio = Audio::new(&assets).await;
         Ok(Self {
-            ctx: GameCtx { assets, data, save },
+            ctx: GameCtx { assets, data, save, audio },
             ui,
             cache: ImageCache::default(),
             screen: None,
@@ -106,6 +108,7 @@ impl Game {
         self.battle = None;
         self.screen = None;
         self.ui.clear_toast();
+        self.music(&nav);
         if let Nav::Battle(stage) = nav {
             self.finale = stage == 12 && self.ctx.save.stage_value(12) == 0;
             let setup = self.setup_of(stage);
@@ -163,6 +166,28 @@ impl Game {
         Ok(())
     }
 
+    /// Musique de l'écran (SoundManager) ; les autres écrans gardent celle qui joue.
+    fn music(&mut self, nav: &Nav) {
+        let hero_theme = |hero: i64| format!("bgm_hero_theme_{hero}");
+        let name = match nav {
+            Nav::Cover => "bgm_cover".to_string(),
+            Nav::Map(_) => "bgm_worldmap".to_string(),
+            Nav::Formation => hero_theme(self.ctx.save.data.hero_id),
+            Nav::Cutscene(name, _) if name.starts_with("ending-") => hero_theme(self.ctx.save.data.hero_id),
+            Nav::Battle(stage) => self
+                .ctx
+                .data
+                .stages
+                .iter()
+                .find(|s| s.id == *stage)
+                .and_then(|s| s.bgm.clone())
+                .unwrap_or_else(|| "bgm_battle".to_string()),
+            // choix du héros : le thème du héros choisi (HeroScreen)
+            _ => return,
+        };
+        self.ctx.audio.play_bgm(&name, true);
+    }
+
     /// Une image : avance, dessine, applique ce que le joueur a demandé.
     pub fn frame(&mut self, r: &mut Renderer, target: &wgpu::TextureView, w: f64, h: f64, dpr: f64, dt: f64) {
         let (lw, lh) = (w / dpr, h / dpr);
@@ -180,6 +205,9 @@ impl Game {
                 b.upload(r);
             }
         }
+        let s = &self.ctx.save.data;
+        self.ctx.audio.set_levels(s.bgm_volume, s.se_volume);
+        self.ctx.audio.update(dt);
         if let Some(atlas) = self.atlas.take() {
             r.set_sheets(atlas.page, atlas.layers, atlas.compressed_layers, atlas.rgba_page, &atlas.sheets);
         }
@@ -189,6 +217,7 @@ impl Game {
                 let stage = b.stage.clone();
                 let kills = f64::from(b.battle.kills()[0]);
                 let rw = self.ctx.save.apply_result(&self.ctx.data, &stage, win, kills);
+                self.ctx.audio.play_bgm(if win { "bgm_win" } else { "bgm_lose" }, false);
                 b.result = Some(ResultInfo {
                     win,
                     exp: rw.exp,
@@ -198,6 +227,9 @@ impl Game {
                     item_id: rw.item_id,
                     item_name: rw.item_name,
                 });
+            }
+            for (name, volume) in b.sounds.drain(..) {
+                self.ctx.audio.play(&name, volume);
             }
             b.render(r, target, w, h, dpr);
             if b.finished {
