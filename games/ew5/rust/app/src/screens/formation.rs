@@ -363,7 +363,6 @@ impl FormationScreen {
             self.previous = Some((self.art, ui.time));
             self.art = art;
         }
-        ui.gear([r[0] + r[2] / 2.0 - 54.0, r[1] - 46.0, 108.0, 108.0]);
         ui.panel(r);
         let inner = [r[0] + 22.0, r[1] + 22.0, r[2] - 44.0, r[3] - 44.0];
         let fade = self.previous.map_or(1.0, |(_, t)| ease(((ui.time - t) / SWAP_S).min(1.0)));

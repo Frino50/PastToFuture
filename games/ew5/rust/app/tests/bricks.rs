@@ -62,7 +62,6 @@ fn gallery(ui: &mut Ui) {
         ui.medallion(at(1010.0 + 160.0 * i as f64, 40.0, 120.0, 120.0), &hero, true, Some(ring));
     }
     ui.medallion(at(1490.0, 50.0, 100.0, 100.0), &skill, false, None);
-    ui.gear(at(1640.0, 40.0, 120.0, 120.0));
 
     ui.gear_frame(at(1000.0, 230.0, 150.0, 150.0), &hero, &GearStyle::default());
     ui.gear_frame(at(1170.0, 230.0, 150.0, 150.0), &hero, &GearStyle::look(GearLook::Selected));

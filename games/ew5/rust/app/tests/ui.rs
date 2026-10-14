@@ -14,7 +14,7 @@ fn world_map_tiles_and_svg() {
     let assets = Assets::new();
     let requests = [
         UiRequest::new("backgrounds/world-map.ktx2"),
-        UiRequest::svg("frames/gear.svg", 256, 256),
+        UiRequest::svg("frames/steel-plate.svg", 256, 256),
     ];
     let Ok(mut ui) = pollster::block_on(load_ui_images(&assets, &requests, 4096, &mut Default::default())) else {
         eprintln!("assets absents : test ignoré");
@@ -41,7 +41,7 @@ fn world_map_tiles_and_svg() {
         f64::from(h),
         1.0,
     );
-    draw_image(&mut r.data, images.get("frames/gear.svg").unwrap(), 100.0, 100.0, 256.0, 256.0, 1.0);
+    draw_image(&mut r.data, images.get("frames/steel-plate.svg").unwrap(), 100.0, 100.0, 256.0, 256.0, 1.0);
     let view = View {
         sx: 2.0 / w as f32,
         sy: -2.0 / h as f32,
@@ -67,7 +67,7 @@ fn world_map_tiles_and_svg() {
     let seam = col_diff(4064);
     let usual = [3000, 3500, 4500, 5000].iter().map(|&x| col_diff(x)).sum::<f64>() / 4.0;
     assert!(seam < usual * 2.0, "couture visible : {seam:.1} contre {usual:.1} ailleurs");
-    // l'engrenage est dessiné (opaque quelque part au milieu de sa case)
+    // la plaque est dessinée (opaque au milieu de sa case)
     let o = ((228 * w + 228) * 4) as usize;
     assert!(px[o..o + 3].iter().any(|&c| c > 0), "SVG non dessiné");
 }

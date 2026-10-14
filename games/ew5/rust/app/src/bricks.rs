@@ -5,8 +5,8 @@
 //!
 //! Les briques (méthodes de `Ui`) : `menu_screen` (gabarit des écrans plein écran : fond bois,
 //! poutres du titre et des boutons), `dialog` (fenêtre par-dessus l'écran), `panel` (panneau de
-//! tôle bordé d'acier), `button` (bouton parchemin), `gear` et `gear_frame` (engrenages,
-//! médaillons ronds), `medallion` (image en couches dans un anneau), `heading` (en-tête d'un
+//! tôle bordé d'acier), `button` (bouton parchemin), `ring_frame` et `gear_frame` (médaillons
+//! ronds cerclés d'acier ou dans un anneau orné), `medallion` (image en couches dans un anneau), `heading` (en-tête d'un
 //! panneau), `board` et `tag` (plaques et étiquettes), `progress` (jauges).
 //!
 //! Interface « immédiate » : chaque image, l'écran appelle les briques avec leur place (en px de
@@ -191,9 +191,6 @@ pub fn ink(st: TextStyle) -> TextStyle {
 const ARROWS: [char; 2] = ['◀', '▶'];
 const ARROW_ADVANCE: f64 = 0.95;
 
-/// Engrenage : côté de l'image (px), taille d'affichage pour laquelle l'ombre est calculée.
-const GEAR_PX: u32 = 420;
-const GEAR_NOMINAL: f32 = 150.0;
 /// Anneaux ornés : côté de l'image (px) pour un GearFrame de 150.
 const BAND_PX: u32 = 300;
 
@@ -233,19 +230,6 @@ pub fn brick_requests() -> Vec<UiRequest> {
             );
         }
     }
-    let gear = |name: &str| UiRequest::svg("frames/gear.svg", GEAR_PX, GEAR_PX).named(name);
-    let per_unit = GEAR_PX as f32 / GEAR_NOMINAL;
-    v.push(gear("gear"));
-    v.push(
-        gear("gear:selected")
-            .filter(Filter::Sepia(1.0))
-            .filter(Filter::Saturate(2.4))
-            .filter(Filter::Brightness(1.1)),
-    );
-    v.push(gear("gear:off").filter(Filter::Brightness(0.4)));
-    v.push(gear("gear:dim").filter(Filter::Brightness(0.55)));
-    v.push(gear("gear:shadow").shadow(3.0 * per_unit));
-    v.push(gear("gear:glow").filter(Filter::Sepia(1.0)).shadow(4.0 * per_unit));
     // bordure d'acier : bandes de 40 unités du SVG (1360 × 1360), à 44 px (22 unités × RES)
     let border = |name: &str, r: [f32; 4], w: u32, h: u32| UiRequest::svg("frames/steel-border.svg", w, h).region(r).named(name);
     v.push(border("border-top", [0.0, 0.0, 1360.0, 40.0], 1496, 44));
@@ -1120,51 +1104,28 @@ impl Ui {
         }
     }
 
-    /// Engrenage d'acier fixe (Gear).
-    pub fn gear(&mut self, r: Rect) {
-        self.draw_named("gear", r, [1.0; 4], 0);
-    }
-
-    /// Médaillon rond dans un engrenage ou un anneau orné (GearFrame) : `r` est sa case carrée ;
-    /// le médaillon en occupe les 68 % du centre. Renvoie la case du médaillon.
+    /// Médaillon rond dans un anneau orné (GearFrame, `style.band`) : `r` est sa case carrée ;
+    /// le médaillon en occupe les 68 % du centre. Sans anneau orné : cerclé d'acier
+    /// (`ring_frame`). Renvoie la case du médaillon.
     pub fn gear_frame(&mut self, r: Rect, layers: &Layers, style: &GearStyle) -> Rect {
-        let (look, band) = (style.look, style.band);
+        let Some(band) = style.band else {
+            return self.ring_frame(r, layers, style);
+        };
+        let look = style.look;
         let medal = [r[0] + r[2] * 0.16, r[1] + r[3] * 0.16, r[2] * 0.68, r[3] * 0.68];
         self.medal_inside(medal, layers, style);
-        match band {
-            Some(band) => {
-                let normal = band_name(band, GearLook::Normal);
-                if look == GearLook::Selected {
-                    // drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 5px #ffb000)
-                    // la seconde ombre s'applique aussi à la première : halo plus large, plus fort
-                    self.draw_named(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                    self.draw_named(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                    self.draw_named(&format!("{normal}:glow"), r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
-                } else {
-                    // drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8))
-                    self.draw_named(&format!("{normal}:shadow"), [r[0], r[1] + 2.0, r[2], r[3]], [0.0, 0.0, 0.0, 0.8], 0);
-                }
-                self.draw_named(&band_name(band, look), r, [1.0; 4], 0);
-            }
-            None => {
-                let name = match look {
-                    GearLook::Normal => "gear",
-                    GearLook::Selected => {
-                        self.draw_named("gear:glow", r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                        self.draw_named("gear:glow", r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
-                        self.draw_named("gear:glow", r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
-                        "gear:selected"
-                    }
-                    GearLook::Off => "gear:off",
-                    GearLook::Dim => "gear:dim",
-                };
-                if look != GearLook::Selected {
-                    // drop-shadow(0 0 3px rgba(0, 0, 0, 0.95))
-                    self.draw_named("gear:shadow", r, [0.0, 0.0, 0.0, 0.95], 0);
-                }
-                self.draw_named(name, r, [1.0; 4], 0);
-            }
+        let normal = band_name(band, GearLook::Normal);
+        if look == GearLook::Selected {
+            // drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 5px #ffb000)
+            // la seconde ombre s'applique aussi à la première : halo plus large, plus fort
+            self.draw_named(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+            self.draw_named(&format!("{normal}:glow"), r, [1.0, 176.0 / 255.0, 0.0, 1.0], 0);
+            self.draw_named(&format!("{normal}:glow"), r, [1.0, 210.0 / 255.0, 74.0 / 255.0, 1.0], 0);
+        } else {
+            // drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8))
+            self.draw_named(&format!("{normal}:shadow"), [r[0], r[1] + 2.0, r[2], r[3]], [0.0, 0.0, 0.0, 0.8], 0);
         }
+        self.draw_named(&band_name(band, look), r, [1.0; 4], 0);
         medal
     }
 
