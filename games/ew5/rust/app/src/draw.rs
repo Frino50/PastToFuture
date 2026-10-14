@@ -109,6 +109,7 @@ pub struct Background {
     layers: Option<Vec<Layer>>,
     decor: Vec<(String, [f64; 6])>,
     back_decor: Vec<(String, [f64; 6])>,
+    back_once: Vec<(String, [f64; 6])>,
 }
 
 const PARALLAX: f64 = 0.45;
@@ -137,6 +138,7 @@ impl Background {
             }),
             decor: bg.decor.clone(),
             back_decor: bg.back_decor.clone(),
+            back_once: bg.back_once.clone(),
         }
     }
 
@@ -192,6 +194,12 @@ impl Background {
                 }
             }
             n += 1.0;
+        }
+        // Animations du fond posées une seule fois, au même défilement que le fond
+        for (sym, m) in &self.back_once {
+            if let Some(d) = units.get(sym) {
+                draw_clip(out, d, frame_at(d), [m[0], m[1], m[2], m[3], m[4] + shift, m[5]]);
+            }
         }
         // Sol : bande répétée, prolongée vers le bas par une copie retournée
         let (gw, gh) = (self.ground.width, self.ground.height);

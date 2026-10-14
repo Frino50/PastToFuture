@@ -79,6 +79,8 @@ pub struct BackgroundData {
     pub layers: Option<Vec<BackgroundLayer>>,
     pub decor: Vec<(String, [f64; 6])>,
     pub back_decor: Vec<(String, [f64; 6])>,
+    /// animations du fond dessinées une seule fois, pas à chaque répétition du fond
+    pub back_once: Vec<(String, [f64; 6])>,
 }
 
 /// Texture BC7 lue d'un `.ktx2` : taille de l'image, taille complétée (multiple de 4 / 64), niveaux.
@@ -171,6 +173,9 @@ struct BgJson {
 struct DecorJson {
     symbol: String,
     m: [f64; 6],
+    /// fond : une seule fois (x : depuis le début de la première répétition du fond)
+    #[serde(default)]
+    once: bool,
 }
 
 const KTX2_ID: [u8; 12] = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -548,7 +553,8 @@ pub async fn load_unit_atlas(
             back_y: bg_parts[bi].y,
             layers,
             decor: bg.decor.iter().map(|d| (d.symbol.clone(), d.m)).collect(),
-            back_decor: bg.back_decor.iter().map(|d| (d.symbol.clone(), d.m)).collect(),
+            back_decor: bg.back_decor.iter().filter(|d| !d.once).map(|d| (d.symbol.clone(), d.m)).collect(),
+            back_once: bg.back_decor.iter().filter(|d| d.once).map(|d| (d.symbol.clone(), d.m)).collect(),
         }
     });
     let extras = (first_extra..textures.len()).map(|i| image(i, 1.0)).collect();

@@ -45,6 +45,8 @@ Sans cette étape, le jeu garde l'ancienne image. L'outil ne lit que le PNG ; il
 | `fonds/foret-sol.png`, `foret-brume.png`, `foret-eau.png` | Décor de forêt : `backgrounds/forest-ground`, `forest-backdrop`, et l'eau animée `sprites/decor/decor_5208_0` |
 | `fonds/ruine-sol.png`, `ruine-fond.png` | Décor des ruines : `backgrounds/ruin-ground`, `ruin-backdrop` |
 | `fonds/sable-sol.png`, `sable-fond.png` | Décor du désert : `backgrounds/sand-ground`, `sand-backdrop` |
+| `fonds/lave-sol.png`, `lave-fond.png`, `lave-tourbillon.png` | Décor de la lave : `backgrounds/lava-ground` (bulles de lave animées posées sur ses 5 bassins), `lava-backdrop` (fond sans le tourbillon), et le tourbillon de feu seul `sprites/decor/lava_vortex_0`, posé une seule fois dans le ciel avec ses éclairs animés |
+| `fonds/village-sol.png`, `village-fond.png` | Décor du village en flammes : `backgrounds/village-ground` (fumées posées sur la tour et la cheminée de droite), `village-backdrop` |
 | `fonds/glace-sol.png`, `glace-fond.png` | Décor de glace : `backgrounds/ice-ground` (pingouins et baleine animés posés dessus), `ice-backdrop` |
 | `accueil/play.png`, `play-survol.png` | `ui/buttons/play`, `play-hover` |
 | `curseur/curseur.png`, `curseur-survol.png` | `rust/app/cursors/pointer.png`, `pointer-hot.png` (réduits à 144 px) |
@@ -64,7 +66,7 @@ Un décor est fait d'une image de devant (le sol, transparente en haut) et d'une
 - pour le sol : le haut transparent, et le bas dégagé et plat (les unités y marchent) ;
 - pour le fond : un ciel uni tout en haut (le jeu prolonge la première ligne de l'image vers le haut).
 
-Certains décors portent des animations (l'eau de la forêt, le corbeau des ruines) placées sur un élément du sol (`decor` du `.json`), espacées de la largeur du sol. Si cette largeur change, recaler leur `x` sur le même élément de chaque répétition (le corbeau des ruines se pose sur le petit rocher pointu au pied du gros rocher moussu). Les IA raccordent rarement les bords parfaitement : la jonction se reprend ensuite, en la recousant là où les deux bords se ressemblent le plus.
+Certains décors portent des animations (l'eau de la forêt, le corbeau des ruines) placées sur un élément du sol (`decor` du `.json`), espacées de la largeur du sol. Si cette largeur change, recaler leur `x` sur le même élément de chaque répétition (le corbeau des ruines se pose sur le petit rocher pointu au pied du gros rocher moussu). Un élément du fond qui ne doit apparaître qu'une fois (le tourbillon de la lave) se sort de l'image du fond et devient une animation de `backDecor` avec `"once": true` : elle est dessinée une seule fois, au même défilement que le fond, `x` compté depuis le début de la première répétition du fond. Les IA raccordent rarement les bords parfaitement : la jonction se reprend ensuite, en la recousant là où les deux bords se ressemblent le plus.
 
 ### Style des décors
 
