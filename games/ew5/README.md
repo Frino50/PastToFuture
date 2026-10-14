@@ -48,8 +48,7 @@ Sans cette étape, le jeu garde l'ancienne image. L'outil ne lit que le PNG ; il
 | `fonds/lave-sol.png`, `lave-fond.png`, `lave-tourbillon.png` | Décor de la lave : `backgrounds/lava-ground` (bulles de lave animées posées sur ses 5 bassins), `lava-backdrop` (fond sans le tourbillon), et le tourbillon de feu seul `sprites/decor/lava_vortex_0`, posé une seule fois dans le ciel avec ses éclairs animés |
 | `fonds/village-sol.png`, `village-fond.png` | Décor du village en flammes : `backgrounds/village-ground` (fumées posées sur la tour et la cheminée de droite), `village-backdrop` |
 | `fonds/glace-sol.png`, `glace-fond.png` | Décor de glace : `backgrounds/ice-ground` (pingouins et baleine animés posés dessus), `ice-backdrop` |
-| `accueil/play.png`, `play-survol.png` | `ui/buttons/play`, `play-hover` |
-| `curseur/curseur.png`, `curseur-survol.png` | `rust/app/cursors/pointer.png`, `pointer-hot.png` (réduits à 144 px) |
+| `curseur/curseur.png`, `curseur-survol.png`, `curseur-clic.png` | `rust/app/cursors/pointer.png`, `pointer-hot.png`, `pointer-down.png` (réduits à 144 px, bout de l'index au même endroit) |
 | `sprites/<unité>.png` | Planches des unités redessinées (voir [Redessiner une unité](#redessiner-une-unité)) |
 | `sprites/pingouin.png` | Pingouin du décor de glace : `sprites/decor/decor_5218_0` (6 poses réduites à 2 px par unité, bords nets, puis agrandies ×2 sans lissage pour garder un léger aspect pixelisé ; pieds et taille de l'original dans `decor_5218.json`) |
 | `sprites/baleine.png` | Baleine du décor de glace : `sprites/decor/decor_5238_0` (19 images dans l'ordre de l'animation, grille 5 × 4 ; chacune recentrée sur l'image d'origine, même rendu que le pingouin) |

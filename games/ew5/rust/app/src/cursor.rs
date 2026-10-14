@@ -1,5 +1,6 @@
-//! Curseur de la souris aux couleurs du jeu, sur tous les écrans : une pointe de lance peinte,
-//! qui s'illumine sur un élément cliquable (`Ui::hot`). Images dans le programme
+//! Curseur de la souris aux couleurs du jeu, sur tous les écrans : un gantelet doré qui pointe
+//! l'index, main ouverte sur un élément cliquable (`Ui::hot`), poing fermé tant que le bouton
+//! gauche est enfoncé. Images dans le programme
 //! (`app/cursors/`, 144 px ; sources dans `games/ew5/art/curseur/`), à `SIZE` px logiques.
 //!
 //! - Sur PC, c'est le curseur du système (`Pointer`) : il suit la souris sans retard ; affiché en
@@ -9,7 +10,7 @@
 //!   par la flèche de base dès qu'il déborderait de la page (bas et droite de l'écran).
 
 #[cfg(not(target_arch = "wasm32"))]
-use winit::event::WindowEvent;
+use winit::event::{MouseButton, WindowEvent};
 #[cfg(not(target_arch = "wasm32"))]
 use winit::event_loop::ActiveEventLoop;
 #[cfg(not(target_arch = "wasm32"))]
@@ -20,25 +21,32 @@ use crate::ui::UiRequest;
 
 const NORMAL: &[u8] = include_bytes!("../cursors/pointer.png");
 const HOT: &[u8] = include_bytes!("../cursors/pointer-hot.png");
-/// Taille du curseur (px logiques), et place de la pointe dans les images de 144 px.
+const DOWN: &[u8] = include_bytes!("../cursors/pointer-down.png");
+/// Taille du curseur (px logiques), et place du bout de l'index dans les images de 144 px.
 const SIZE: f64 = 72.0;
-const TIP: f64 = 10.0;
+const TIP: f64 = 8.0;
 const SOURCE: f64 = 144.0;
 /// Noms des images du curseur dessiné par le jeu (web).
 const SOFT_NORMAL: &str = "cursor/pointer";
 const SOFT_HOT: &str = "cursor/pointer-hot";
+const SOFT_DOWN: &str = "cursor/pointer-down";
 
 /// Images du curseur dessiné par le jeu, chargées avec chaque écran (web ; rien sur PC).
 pub fn soft_requests() -> Vec<UiRequest> {
     if cfg!(target_arch = "wasm32") {
-        vec![UiRequest::png(SOFT_NORMAL, NORMAL), UiRequest::png(SOFT_HOT, HOT)]
+        vec![
+            UiRequest::png(SOFT_NORMAL, NORMAL),
+            UiRequest::png(SOFT_HOT, HOT),
+            UiRequest::png(SOFT_DOWN, DOWN),
+        ]
     } else {
         Vec::new()
     }
 }
 
 /// Dessine le curseur à la souris, par-dessus tout ce qui a été dessiné dans l'image (web ; rien
-/// sur PC) : la version du survol si un élément cliquable a été survolé pendant l'image.
+/// sur PC) : le poing si le bouton gauche est enfoncé, sinon la version du survol si un élément
+/// cliquable a été survolé pendant l'image.
 pub fn draw_soft(ui: &mut Ui) {
     if !cfg!(target_arch = "wasm32") || ui.input.mouse.is_none() {
         return;
@@ -46,7 +54,13 @@ pub fn draw_soft(ui: &mut Ui) {
     let px = ui.begin_px();
     if let Some((x, y)) = ui.input.mouse {
         let tip = TIP / SOURCE * SIZE;
-        let name = if ui.hot() { SOFT_HOT } else { SOFT_NORMAL };
+        let name = if ui.input.down {
+            SOFT_DOWN
+        } else if ui.hot() {
+            SOFT_HOT
+        } else {
+            SOFT_NORMAL
+        };
         ui.draw_named(name, [x - tip, y - tip, SIZE, SIZE], [1.0; 4], 0);
     }
     ui.end_px(px);
@@ -56,13 +70,16 @@ pub fn draw_soft(ui: &mut Ui) {
 pub struct Pointer {
     normal: CustomCursor,
     hot: CustomCursor,
-    /// sur un élément cliquable (curseur `hot` affiché)
+    down: CustomCursor,
+    /// sur un élément cliquable
     on_hot: bool,
+    /// bouton gauche enfoncé (poing affiché, il l'emporte sur le survol)
+    pressed: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Pointer {
-    /// Les deux curseurs, pour une fenêtre à cette échelle ; `None` si l'image est illisible.
+    /// Les trois curseurs, pour une fenêtre à cette échelle ; `None` si l'image est illisible.
     pub fn new(el: &ActiveEventLoop, scale: f64) -> Option<Self> {
         let px = (SIZE * scale).round().max(1.0) as u32;
         let make = |png: &[u8]| -> Option<CustomCursor> {
@@ -77,13 +94,22 @@ impl Pointer {
         Some(Self {
             normal: make(NORMAL)?,
             hot: make(HOT)?,
+            down: make(DOWN)?,
             on_hot: false,
+            pressed: false,
         })
     }
 
     /// Le curseur du moment sur la fenêtre (au démarrage).
     pub fn apply(&self, window: &Window) {
-        window.set_cursor(if self.on_hot { self.hot.clone() } else { self.normal.clone() });
+        let c = if self.pressed {
+            &self.down
+        } else if self.on_hot {
+            &self.hot
+        } else {
+            &self.normal
+        };
+        window.set_cursor(c.clone());
     }
 
     /// Après chaque image : le curseur du survol sur un élément cliquable, le normal ailleurs.
@@ -94,14 +120,27 @@ impl Pointer {
         }
     }
 
-    /// Refait les curseurs si l'échelle de l'écran change (fenêtre passée sur un autre écran).
+    /// Poing dès l'appui du bouton gauche, sans attendre l'image suivante ; refait les curseurs si
+    /// l'échelle de l'écran change (fenêtre passée sur un autre écran).
     pub fn window_event(&mut self, el: &ActiveEventLoop, window: &Window, event: &WindowEvent) {
-        if let WindowEvent::ScaleFactorChanged { scale_factor, .. } = event {
-            if let Some(mut p) = Self::new(el, *scale_factor) {
-                p.on_hot = self.on_hot;
-                *self = p;
-                self.apply(window);
+        let pressed = match event {
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => state.is_pressed(),
+            // bouton relâché hors de la fenêtre : on ne le saura pas
+            WindowEvent::Focused(false) | WindowEvent::CursorLeft { .. } => false,
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                if let Some(mut p) = Self::new(el, *scale_factor) {
+                    p.on_hot = self.on_hot;
+                    p.pressed = self.pressed;
+                    *self = p;
+                    self.apply(window);
+                }
+                return;
             }
+            _ => return,
+        };
+        if pressed != self.pressed {
+            self.pressed = pressed;
+            self.apply(window);
         }
     }
 }
@@ -148,14 +187,14 @@ mod tests {
 
     #[test]
     fn images_decode_and_shrink() {
-        for png in [NORMAL, HOT] {
+        for png in [NORMAL, HOT, DOWN] {
             let (rgba, w, h) = crate::ui::decode_png(png).expect("PNG lisible");
             assert_eq!((w, h), (144, 144));
             let small = shrink(&rgba, w, h, 45);
             assert_eq!(small.len(), 45 * 45 * 4);
-            // la lame, juste après la pointe, est opaque ; le coin en haut à droite, transparent
+            // le gantelet, au milieu, est opaque ; le coin en haut à droite, transparent
             let at = |x: usize, y: usize| small[(y * 45 + x) * 4 + 3];
-            assert!(at(7, 7) > 128, "lame");
+            assert!(at(22, 22) > 128, "gantelet");
             assert_eq!(at(44, 0), 0, "coin vide");
         }
     }

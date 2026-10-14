@@ -1,7 +1,7 @@
 //! Écran titre, portage de `src/ui/cover/` (CoverScreen.vue, coverEmbers.ts).
 //!
-//! L'illustration élargie remplit l'écran (cadrée en haut), avec le bouton Play peint à la
-//! place de celui d'origine sur la scène 700 × 476. Effets de la version HD : braises qui
+//! L'illustration élargie remplit l'écran (cadrée en haut), avec un bouton Play sobre (même
+//! plaque que le choix de l'illustration) à la place de celui d'origine sur la scène 700 × 476. Effets de la version HD : braises qui
 //! montent des flammes du démon, lueurs bleu-blanc qui tombent côté ange (les plus grosses avec
 //! un éclat en croix), lueur du foyer et œil du démon qui pulsent. Au clic sur Play : zoom et
 //! fondu au noir, puis le choix du héros. Deux illustrations au choix (bouton en bas à droite,
@@ -23,9 +23,10 @@ const IMG_H: f64 = 1880.0;
 /// Scène d'origine.
 const STAGE_W: f64 = 700.0;
 const STAGE_H: f64 = 476.0;
-/// Bouton Play : boîte sur la scène d'origine, largeur de son image (px).
-const PLAY: Rect = [235.0, 359.5, 230.0, 77.0];
-const PLAY_IMG_W: f64 = 2098.0;
+/// Bouton Play : centre sur la scène d'origine, taille du texte et marges (unités de la scène).
+const PLAY_CENTER: (f64, f64) = (350.0, 398.0);
+const PLAY_SIZE: f64 = 22.0;
+const PLAY_PAD: (f64, f64) = (34.0, 9.0);
 /// Choix de l'illustration, gardé sous cette clé.
 const ART_KEY: &str = "ew5-cover-art";
 /// Durée de la sortie (s).
@@ -310,35 +311,47 @@ impl CoverScreen {
     fn art_switch(&self, ui: &mut Ui, alpha: f64) -> bool {
         let css = ui.css();
         let label = if self.painted { "Original artwork" } else { "Painted artwork" };
-        let st = TextStyle::new(Face::Text, 13.0 * css, [242.0 / 255.0, 226.0 / 255.0, 180.0 / 255.0, 0.75]).spacing(0.78 * css);
-        let tw = ui.measure(&st, label);
-        let (lh, base) = ui.text.line_box(Face::Text, 13.0 * css, None);
-        let (w, h) = (tw + 26.0 * css, lh + 14.0 * css);
+        let st = TextStyle::new(Face::Text, 13.0 * css, CREAM).spacing(0.78 * css);
+        let (w, h, base) = plaque_size(ui, &st, label, (13.0, 7.0), css);
         let r = [ui.w - 16.0 * css - w, ui.h - 14.0 * css - h, w, h];
         let hover = alpha >= 1.0 && ui.hovered(r);
         let start = ui.out.len();
-        let gold = [242.0 / 255.0, 207.0 / 255.0, 122.0 / 255.0, if hover { 0.8 } else { 0.3 }];
-        let inner = [r[0] + css, r[1] + css, w - 2.0 * css, h - 2.0 * css];
-        let bg = [8.0 / 255.0, 6.0 / 255.0, 4.0 / 255.0, if hover { 0.7 } else { 0.45 }];
-        for side in [
-            [r[0], r[1], w, css],
-            [r[0], r[1] + h - css, w, css],
-            [r[0], r[1] + css, css, h - 2.0 * css],
-            [r[0] + w - css, r[1] + css, css, h - 2.0 * css],
-        ] {
-            ui.fill(side, gold);
-        }
-        ui.fill(inner, bg);
-        let color = if hover {
-            [1.0, 243.0 / 255.0, 207.0 / 255.0, 1.0]
-        } else {
-            st.color
-        };
-        let st = TextStyle { color, ..st }.shadow(0.0, css, 2.0 * css, [0.0, 0.0, 0.0, 1.0]);
-        ui.label(&st, label, r[0] + 13.0 * css, r[1] + 7.0 * css + base);
+        draw_plaque(ui, r, &st, label, (13.0, 7.0), base, css, if hover { 1.0 } else { 0.0 });
         ui.fade_since(start, alpha);
         alpha >= 1.0 && ui.clicked(r)
     }
+}
+
+/// Texte des plaques au repos et au survol.
+const CREAM: [f64; 4] = [242.0 / 255.0, 226.0 / 255.0, 180.0 / 255.0, 0.75];
+const CREAM_HOT: [f64; 4] = [1.0, 243.0 / 255.0, 207.0 / 255.0, 1.0];
+
+/// Taille d'une plaque pour ce texte (largeur, hauteur, ligne de base depuis son haut), avec ses
+/// marges `pad` ; `s` : px par unité de la plaque.
+fn plaque_size(ui: &Ui, st: &TextStyle, label: &str, pad: (f64, f64), s: f64) -> (f64, f64, f64) {
+    let (lh, base) = ui.text.line_box(st.face, st.size, None);
+    (ui.measure(st, label) + 2.0 * pad.0 * s, lh + 2.0 * pad.1 * s, base)
+}
+
+/// Plaque sobre des boutons de l'accueil : cadre doré fin, fond sombre translucide, texte crème à
+/// ombre portée ; `hover` (0..1) l'éclaire.
+#[allow(clippy::too_many_arguments)]
+fn draw_plaque(ui: &mut Ui, r: Rect, st: &TextStyle, label: &str, pad: (f64, f64), base: f64, s: f64, hover: f64) {
+    let [x, y, w, h] = r;
+    let mix = |a: f64, b: f64| a + (b - a) * hover;
+    let gold = [242.0 / 255.0, 207.0 / 255.0, 122.0 / 255.0, mix(0.3, 0.8)];
+    for side in [
+        [x, y, w, s],
+        [x, y + h - s, w, s],
+        [x, y + s, s, h - 2.0 * s],
+        [x + w - s, y + s, s, h - 2.0 * s],
+    ] {
+        ui.fill(side, gold);
+    }
+    ui.fill([x + s, y + s, w - 2.0 * s, h - 2.0 * s], [8.0 / 255.0, 6.0 / 255.0, 4.0 / 255.0, mix(0.45, 0.7)]);
+    let color = [0, 1, 2, 3].map(|c| mix(st.color[c], CREAM_HOT[c]));
+    let st = TextStyle { color, ..st.clone() }.shadow(0.0, s, 2.0 * s, [0.0, 0.0, 0.0, 1.0]);
+    ui.label(&st, label, x + pad.0 * s, y + pad.1 * s + base);
 }
 
 impl Screen for CoverScreen {
@@ -346,12 +359,6 @@ impl Screen for CoverScreen {
         vec![
             UiRequest::new("backgrounds/title-screen.ktx2").named("title-screen"),
             UiRequest::new("backgrounds/title-screen-painted.ktx2").named("title-screen-painted"),
-            UiRequest::new("buttons/play.ktx2").named("play"),
-            UiRequest::new("buttons/play-hover.ktx2").named("play-hover"),
-            // filter: drop-shadow(0 4u 6u rgba(0, 0, 0, 0.6)) : écart type de 6 unités
-            UiRequest::new("buttons/play.ktx2")
-                .named("play:shadow")
-                .shadow((6.0 * PLAY_IMG_W / PLAY[2]) as f32),
         ]
     }
 
@@ -390,7 +397,12 @@ impl Screen for CoverScreen {
         // scène d'origine : bouton Play
         let u = (h / STAGE_H).min(w / STAGE_W);
         let (sx, sy) = ((w - STAGE_W * u) / 2.0, (h - STAGE_H * u) / 2.0);
-        let mut r = [sx + PLAY[0] * u, sy + PLAY[1] * u, PLAY[2] * u, PLAY[3] * u];
+        // espacement des lettres : 0,2 em, sans celui qui suit la dernière lettre
+        let st = TextStyle::new(Face::Text, PLAY_SIZE * u, CREAM).spacing(0.2 * PLAY_SIZE * u);
+        let (pw, ph, base) = plaque_size(ui, &st, "PLAY", PLAY_PAD, u);
+        let pw = pw - st.spacing;
+        let (cx, cy) = (sx + PLAY_CENTER.0 * u, sy + PLAY_CENTER.1 * u);
+        let mut r = [cx - pw / 2.0, cy - ph / 2.0, pw, ph];
         let active = self.leaving.is_none();
         let hovered = active && ui.hovered(r);
         let step = dt / 0.25;
@@ -399,12 +411,7 @@ impl Screen for CoverScreen {
             r[1] += ui.css();
         }
         let stage = ui.out.len();
-        ui.draw_named("play:shadow", [r[0], r[1] + 4.0 * u, r[2], r[3]], [0.0, 0.0, 0.0, 0.6], 0);
-        ui.draw_named("play", r, [1.0; 4], 0);
-        let on = crate::paint::ease(self.hover);
-        if on > 0.0 {
-            ui.draw_named("play-hover", r, [1.0, 1.0, 1.0, on], 0);
-        }
+        draw_plaque(ui, r, &st, "PLAY", PLAY_PAD, base, u, crate::paint::ease(self.hover));
         let mut play = active && ui.clicked(r);
         // .stage { transition: opacity 0.35s ease-in }
         let fade = 1.0 - ease_in(self.leaving.map_or(0.0, |s| ((ui.time - s) / 0.35).min(1.0)));

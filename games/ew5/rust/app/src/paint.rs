@@ -297,7 +297,14 @@ impl Gradients {
 
 /// Courbe de vitesse CSS `cubic-bezier(x1, y1, x2, y2)` en t (0..1).
 pub fn cubic_bezier(x1: f64, y1: f64, x2: f64, y2: f64, t: f64) -> f64 {
-    let t = t.clamp(0.0, 1.0);
+    // bouts exacts, comme en CSS : la dichotomie ne tombe jamais pile sur 0 ou 1, et
+    // 1 - ease(0) < 1 rendrait inactif un bouton testé avec alpha >= 1
+    if t <= 0.0 {
+        return 0.0;
+    }
+    if t >= 1.0 {
+        return 1.0;
+    }
     let bez = |a: f64, b: f64, s: f64| 3.0 * a * s * (1.0 - s).powi(2) + 3.0 * b * s * s * (1.0 - s) + s.powi(3);
     // s tel que x(s) = t, par dichotomie (x croît avec s)
     let (mut lo, mut hi) = (0.0, 1.0);
