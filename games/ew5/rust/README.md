@@ -2,8 +2,6 @@
 
 Le même jeu qu'Epic War 5 (mêmes règles, données et sons), refait en **HD et en 21:9**, en **Rust** : un seul code pour le navigateur (WebAssembly) et pour PC (`.exe`). La version fidèle (`../faithful`, TypeScript) reste la référence du jeu d'origine ; le code ActionScript décompilé (`../reference/scripts`) fait foi pour les règles.
 
-> Les assets de `public/assets/` viennent du jeu original (© Rudy Sudarto) : usage personnel uniquement, jamais publiés.
-
 ## Installer (une fois)
 
 Installer [Rust](https://rustup.rs), puis :

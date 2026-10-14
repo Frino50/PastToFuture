@@ -2,8 +2,6 @@
 
 Epic War 5 (Rudy Sudarto), refait en deux versions. Le jeu a été extrait une fois pour toutes du jeu Flash d'origine avec [flash-toolkit](../../flash-toolkit/README.md) : les fichiers de `public/assets` sont définitifs et se modifient directement.
 
-> Le contenu du jeu (`reference/`, `art/`, les `public/assets`) est © Rudy Sudarto : usage personnel uniquement, jamais publié.
-
 | Dossier | Contenu |
 |---|---|
 | `faithful/` | Version fidèle, identique au jeu d'origine, en TypeScript ([README](faithful/README.md)) |

@@ -2,7 +2,6 @@
 
 Epic War 5 tel qu'il était (mêmes niveaux, mêmes règles, même interface), sans Flash : en TypeScript et WebGL2, en un seul appel de dessin, à la fréquence de l'écran. C'est la référence du jeu d'origine pour la version Rust.
 
-> Les assets de `public/assets/` viennent du jeu original (© Rudy Sudarto) : usage personnel uniquement, jamais publiés.
 
 Ses assets (images AVIF, sons, `game.json`) sont à part de ceux de la version Rust : modifier l'une ne change pas l'autre.
 
