@@ -50,8 +50,8 @@ fn medal_image(n: usize) -> String {
     format!("achievements/{n:02}-{slug}.ktx2")
 }
 
-/// Succès (WorldMapAchievement.as) : les dix médailles en deux rangées de cinq, dans des
-/// engrenages ; comme dans l'original, toute médaille se choisit, obtenue ou non, et la barre du
+/// Succès (WorldMapAchievement.as) : les dix médailles en deux rangées de cinq, cerclées
+/// d'acier (sans engrenage) ; comme dans l'original, toute médaille se choisit, obtenue ou non, et la barre du
 /// bas donne son nom, sa condition et sa récompense. Non obtenue : fond noir et cadenas.
 pub struct AchievementScreen {
     back: u8,
@@ -116,7 +116,7 @@ impl Screen for AchievementScreen {
                 ground: Some(Ground::Radial(if got { &GOLD } else { &DARK }, (0.5, 0.35))),
                 ..GearStyle::default()
             };
-            ui.gear_frame(r, &layers, &style);
+            ui.ring_frame(r, &layers, &style);
             if ui.clicked(r) {
                 self.selected = n;
             }

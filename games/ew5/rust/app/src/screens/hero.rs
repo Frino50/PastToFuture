@@ -313,13 +313,14 @@ impl HeroScreen {
         y += free / 2.0;
         for (i, (p, t)) in hero.powers.iter().zip(&texts).enumerate() {
             let px = cx + i as f64 * (pw + 22.0);
-            let gear = [px, y + (powers_h - g) / 2.0, g, g];
+            let slot = [px, y + (powers_h - g) / 2.0, g, g];
             let images = skill_image(p.id).map(|v| v.to_vec()).unwrap_or_default();
             let layers = Layers {
                 images: images.iter().map(String::as_str).collect(),
                 cover: false,
             };
-            ui.gear_frame(gear, &layers, &GearStyle::default());
+            // cerclé d'acier, sans engrenage
+            ui.ring_frame(slot, &layers, &GearStyle::default());
             let tx = px + g + 12.0;
             let mut ty = y + (powers_h - text_h(t)) / 2.0;
             ui.label(&kind_st, p.kind, tx, ty + kind_base);

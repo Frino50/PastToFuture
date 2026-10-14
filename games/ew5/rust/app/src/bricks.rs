@@ -1075,26 +1075,33 @@ impl Ui {
         self.layers(r, layers, round, 1.0);
     }
 
-    /// Engrenage d'acier fixe (Gear).
-    pub fn gear(&mut self, r: Rect) {
-        self.draw_named("gear", r, [1.0; 4], 0);
+    /// Médaillon rond cerclé d'acier, sans engrenage (mêmes réglages qu'un GearFrame, sauf
+    /// `band`) : anneau doré et halo s'il est choisi, sombre s'il est éteint ou assombri. `r` est
+    /// sa case carrée, l'anneau tient dedans. Renvoie la case du médaillon.
+    pub fn ring_frame(&mut self, r: Rect, layers: &Layers, style: &GearStyle) -> Rect {
+        let medal = grow(r, -12.0);
+        let (cx, cy, rad) = (medal[0] + medal[2] / 2.0, medal[1] + medal[3] / 2.0, medal[2] / 2.0);
+        let ring = match style.look {
+            GearLook::Selected => {
+                soft_disc(&mut self.out, cx, cy, rad + 8.0, 16.0, [1.0, 210.0 / 255.0, 63.0 / 255.0, 0.55]);
+                [(3.0, INK), (8.0, rgb(0xffd23f)), (11.0, INK)]
+            }
+            GearLook::Off | GearLook::Dim => [(3.0, INK), (7.0, rgb(0x4a4f54)), (10.0, INK)],
+            GearLook::Normal => [(3.0, INK), (7.0, rgb(STEEL)), (10.0, INK)],
+        };
+        for &(d, c) in ring.iter().rev() {
+            disc(&mut self.out, cx, cy, rad + d, c);
+        }
+        self.medal_inside(medal, layers, style);
+        medal
     }
 
-    /// Médaillon rond dans un engrenage ou un anneau orné (GearFrame) : `r` est sa case carrée ;
-    /// le médaillon en occupe les 68 % du centre. Renvoie la case du médaillon.
-    pub fn gear_frame(&mut self, r: Rect, layers: &Layers, style: &GearStyle) -> Rect {
-        let GearStyle {
-            look,
-            locked,
-            ground,
-            fade,
-            band,
-        } = *style;
-        let medal = [r[0] + r[2] * 0.16, r[1] + r[3] * 0.16, r[2] * 0.68, r[3] * 0.68];
+    /// Intérieur d'un médaillon rond (GearFrame, anneau) : fond, images, cadenas, opacité.
+    fn medal_inside(&mut self, medal: Rect, layers: &Layers, style: &GearStyle) {
         let (cx, cy) = (medal[0] + medal[2] / 2.0, medal[1] + medal[3] / 2.0);
         // le médaillon (fond, images, cadenas) est opaque : son opacité de groupe se fait en
         // le dessinant entier, puis le panneau dessous par-dessus, à 1 − opacité
-        match ground {
+        match style.ground {
             Some(Ground::Radial(stops, (fx, fy))) => {
                 let d = medal[2];
                 let c = (medal[0] + fx * d, medal[1] + fy * d);
@@ -1105,12 +1112,25 @@ impl Ui {
             None => disc(&mut self.out, cx, cy, medal[2] / 2.0, rgb(0x0b0908)),
         }
         self.layers(medal, layers, true, 1.0);
-        if locked {
+        if style.locked {
             self.draw_named("lock", [cx - 17.0, cy - 17.0, 34.0, 34.0], [1.0; 4], 0);
         }
-        if fade < 1.0 {
-            self.backdrop(medal, 1.0 - fade);
+        if style.fade < 1.0 {
+            self.backdrop(medal, 1.0 - style.fade);
         }
+    }
+
+    /// Engrenage d'acier fixe (Gear).
+    pub fn gear(&mut self, r: Rect) {
+        self.draw_named("gear", r, [1.0; 4], 0);
+    }
+
+    /// Médaillon rond dans un engrenage ou un anneau orné (GearFrame) : `r` est sa case carrée ;
+    /// le médaillon en occupe les 68 % du centre. Renvoie la case du médaillon.
+    pub fn gear_frame(&mut self, r: Rect, layers: &Layers, style: &GearStyle) -> Rect {
+        let (look, band) = (style.look, style.band);
+        let medal = [r[0] + r[2] * 0.16, r[1] + r[3] * 0.16, r[2] * 0.68, r[3] * 0.68];
+        self.medal_inside(medal, layers, style);
         match band {
             Some(band) => {
                 let normal = band_name(band, GearLook::Normal);

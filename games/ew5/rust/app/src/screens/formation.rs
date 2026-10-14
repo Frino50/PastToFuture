@@ -13,7 +13,9 @@
 //!
 //! Accessoires (WorldMapFormationAcc.as) : réserve d'un objet = valeur − 1 (0 : jamais trouvé) ;
 //! Equip rend l'objet porté à la réserve ; les écarts de la fiche comparent l'objet choisi à
-//! l'objet porté.
+//! l'objet porté. Tous les objets sont montrés, ceux qu'on n'a pas en réserve assombris, avec 0.
+//!
+//! Compétences et accessoires : cases rondes cerclées d'acier (`Ui::ring_frame`), sans engrenage.
 
 use ew5_sim::data::{total_stats, AbilityRow, GameData, PlayerBonus};
 
@@ -140,6 +142,16 @@ fn unit_gear(ui: &mut Ui, r: Rect, id: i64, style: &GearStyle) -> Rect {
         cover: true,
     };
     ui.gear_frame(r, &layers, style)
+}
+
+/// Médaillon cerclé d'acier avec le portrait d'une unité (compétences, accessoires).
+fn unit_ring(ui: &mut Ui, r: Rect, id: i64) -> Rect {
+    let images = portrait_layers(id);
+    let layers = Layers {
+        images: images.iter().map(String::as_str).collect(),
+        cover: true,
+    };
+    ui.ring_frame(r, &layers, &GearStyle::default())
 }
 
 /// Losange (18 px tourné de 45°) : bordure #140a04, dégradé du blanc à `mid` puis `dark`.
@@ -595,7 +607,7 @@ impl FormationScreen {
         let (mid, bar) = ui.menu_screen("Skills", 620.0, 1340.0);
         let (c, tree) = card(ui, mid);
         // portrait et expérience
-        unit_gear(ui, [c[0], c[1], 176.0, 176.0], id, &GearStyle::default());
+        unit_ring(ui, [c[0], c[1], 176.0, 176.0], id);
         let exp = [c[0] + 180.0, c[1] + (176.0 - 58.0) / 2.0, c[2] - 180.0, 58.0];
         ui.draw_named("button-2:shadow", [exp[0], exp[1] + 3.0, exp[2], exp[3]], [0.0, 0.0, 0.0, 0.7], 0);
         ui.draw_named("button-2", exp, [1.0; 4], 0);
@@ -661,7 +673,7 @@ impl FormationScreen {
                 fade: if open && !has(k) { 0.5 } else { 1.0 },
                 band: None,
             };
-            ui.gear_frame(g, &layers, &style);
+            ui.ring_frame(g, &layers, &style);
             if open {
                 let (lh, _) = ui.text.line_box(Face::TextBold, 17.0, None);
                 let (tag, color) = if has(k) {
@@ -722,14 +734,14 @@ impl FormationScreen {
         let count = |save: &Save, it: i64| save.data.items.get((it - 1) as usize).copied().unwrap_or(0);
         // portrait et objet porté
         let x0 = c[0] + (c[2] - 314.0) / 2.0;
-        unit_gear(ui, [x0, c[1], 176.0, 176.0], id, &GearStyle::default());
+        unit_ring(ui, [x0, c[1], 176.0, 176.0], id);
         let wb = [x0 + 186.0, c[1] + 24.0, 128.0, 128.0];
         let image = item_image(worn).unwrap_or_default();
         let layers = Layers {
             images: if worn > 0 { vec![ITEM_BG, image.as_str()] } else { Vec::new() },
             cover: false,
         };
-        ui.gear_frame(
+        ui.ring_frame(
             wb,
             &layers,
             &GearStyle::look(if self.acc_worn { GearLook::Selected } else { GearLook::Normal }),
@@ -794,11 +806,13 @@ impl FormationScreen {
         let mut click = None;
         let (tlh, _) = ui.text.line_box(Face::TextBold, 16.0, None);
         for (it, ix, iy) in cells {
+            // réserve : valeur − 1 ; jamais trouvé (0) ou épuisé : 0, objet assombri
             let v = count(&ctx.save, it);
-            let (known, stock) = (v >= 1, v > 1);
+            let n = (v - 1).max(0);
+            let stock = n > 0;
             let image = item_image(it).unwrap_or_default();
             let layers = Layers {
-                images: if known { vec![ITEM_BG, image.as_str()] } else { Vec::new() },
+                images: vec![ITEM_BG, image.as_str()],
                 cover: false,
             };
             let style = GearStyle {
@@ -809,22 +823,19 @@ impl FormationScreen {
                 } else {
                     GearLook::Dim
                 },
-                fade: if stock { 1.0 } else { 0.3 },
+                fade: if stock { 1.0 } else { 0.35 },
                 ..GearStyle::default()
             };
-            ui.gear_frame([ix, iy, g, g], &layers, &style);
-            if known {
-                let text = (v - 1).to_string();
-                ui.tag_colored(
-                    ix + g / 2.0,
-                    iy + g + 14.0 - 2.0 - (tlh + 2.0),
-                    50.0,
-                    &text,
-                    16.0,
-                    rgb(0xffffff),
-                    1.0,
-                );
-            }
+            ui.ring_frame([ix, iy, g, g], &layers, &style);
+            ui.tag_colored(
+                ix + g / 2.0,
+                iy + g + 14.0 - 2.0 - (tlh + 2.0),
+                50.0,
+                &n.to_string(),
+                16.0,
+                if stock { rgb(0xffffff) } else { rgb(0x8a8578) },
+                1.0,
+            );
             if stock && ui.clicked([ix, iy, g, g + 14.0]) {
                 click = Some(it);
             }

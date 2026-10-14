@@ -178,7 +178,6 @@ async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Runnin
         .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
         .map_err(|e| format!("Ce navigateur ne dessine ni en WebGPU ni en WebGL2 : {e}"))?;
     let (adapter, device, queue) = device_for(&instance, Some(&surface)).await?;
-    log::info!("Carte graphique : {:?}", adapter.get_info());
     let size = win.inner_size();
     let config = surface_config(&surface, &adapter, size.width, size.height);
     surface.configure(&device, &config);
