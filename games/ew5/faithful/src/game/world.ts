@@ -654,8 +654,10 @@ export class World {
         continue;
       }
 
-      // Projection : vol balistique, puis relevé
-      if (st === State.Fly) {
+      // Projection : vol balistique, puis relevé. Comme l'original (clip.y < _y_floor) : toute
+      // unité au-dessus du sol tombe, même si un coup « stun » reçu en l'air l'a fait passer en Hit.
+      if (st === State.Fly || this.lift[i] < 0) {
+        if (st !== State.Fly) this.setAnim(i, State.Fly, Anim.Fly);
         this.liftV[i] += 0.9 * FF;
         this.lift[i] += this.liftV[i] * FF;
         x[i] += this.vx[i] * FF;

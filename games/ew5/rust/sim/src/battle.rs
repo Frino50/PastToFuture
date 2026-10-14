@@ -1504,7 +1504,12 @@ impl Battle {
             return;
         }
 
-        if st == FLY {
+        // Comme l'original (clip.y < _y_floor) : toute unité au-dessus du sol tombe,
+        // même si un coup « stun » reçu en l'air l'a fait passer en HIT.
+        if st == FLY || self.u.lift[i] < 0.0 {
+            if st != FLY {
+                self.set_anim(i, FLY, A_FLY);
+            }
             let u = &mut self.u;
             u.lift_v[i] = (u.lift_v[i] as f64 + 0.9 * FF) as f32;
             u.lift[i] = (u.lift[i] as f64 + u.lift_v[i] as f64 * FF) as f32;
