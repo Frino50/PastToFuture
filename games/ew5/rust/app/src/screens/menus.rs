@@ -150,9 +150,10 @@ impl Screen for AchievementScreen {
 
 const VOLUME: [&str; 4] = ["Off", "Low", "Medium", "High"];
 const SWITCH: [&str; 2] = ["Off", "On"];
+const SPEED: [&str; 3] = ["× 1", "× 2", "× 3"];
 
-/// Options (WorldMapOption.as) : les quatre réglages de l'original, chaque valeur sur une
-/// plaque ; la valeur active a un halo doré. Back enregistre.
+/// Options (WorldMapOption.as) : les quatre réglages de l'original et la vitesse des batailles,
+/// chaque valeur sur une plaque ; la valeur active a un halo doré. Back enregistre.
 pub struct OptionsScreen {
     back: u8,
 }
@@ -172,18 +173,20 @@ impl Screen for OptionsScreen {
         let (mid, bar) = ui.menu_screen("Options", 520.0, 520.0);
         let p = center_panel(ui, mid, 1340.0);
         let s = &ctx.save;
-        let rows: [(&str, &[&str], usize); 4] = [
+        let rows: [(&str, &[&str], usize); 5] = [
             ("Sound BGM", &VOLUME, s.data.bgm_volume as usize),
             ("Sound FX", &VOLUME, s.data.se_volume as usize),
             ("Blood and Gore", &SWITCH, usize::from(s.show_blood())),
             ("Health Bar", &SWITCH, usize::from(s.show_health_bar())),
+            ("Game Speed", &SPEED, usize::from(s.game_speed()) - 1),
         ];
         // lignes réparties (space-evenly) dans le panneau (padding 0 50px)
         let (x, w) = (p[0] + 22.0 + 50.0, p[2] - 44.0 - 100.0);
         let label = ink(TextStyle::new(Face::TextBold, 34.0, rgb(0xffffff)));
         let (lh, base) = ui.text.line_box(Face::TextBold, 34.0, None);
         let line_h = lh.max(58.0);
-        let gap = (p[3] - 44.0 - 4.0 * line_h) / 5.0;
+        let n = rows.len() as f64;
+        let gap = (p[3] - 44.0 - n * line_h) / (n + 1.0);
         let mut picked = None;
         for (i, (name, choices, value)) in rows.iter().enumerate() {
             let y = p[1] + 22.0 + gap + i as f64 * (line_h + gap);
@@ -203,7 +206,8 @@ impl Screen for OptionsScreen {
                 0 => s.data.bgm_volume = j as f64,
                 1 => s.data.se_volume = j as f64,
                 2 => s.set_show_blood(j > 0),
-                _ => s.set_show_health_bar(j > 0),
+                3 => s.set_show_health_bar(j > 0),
+                _ => s.set_game_speed(j as u8 + 1),
             }
         }
         if back_button(ui, bar) {

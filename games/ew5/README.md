@@ -117,10 +117,6 @@ CRITICAL: this is a precise clean-up, not a redesign. Trace over each sprite exa
 
 Attention aux animations faites de poses presque identiques (l'attente surtout) : si l'IA les redessine trop différemment, l'unité tremble. Viegraf the Red a été remis à l'original pour cette raison.
 
-## Niveau ajouté par la version Rust
-
-« The Twilight Forest » (niveau 90 de `game.json`, copie du niveau 5) a son drapeau vert sur la carte du monde (`BONUS` dans `rust/app/src/screens/map.rs`). Son décor est fait de 9 calques (`backgrounds/twilight-forest.json`) tirés du pack « Free Pixel Art Forest » d'Eder Muniz (edermunizz), utilisable en citant l'auteur, sans redistribuer les fichiers.
-
 ## D'où viennent les données
 
 `public/assets/data/game.json` a été extrait du code ActionScript d'origine (`reference/scripts`), sans ressaisie :

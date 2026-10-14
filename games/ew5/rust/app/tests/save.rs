@@ -12,7 +12,7 @@ fn web_save_round_trip_and_rules() {
     };
     let game = parse_game_data(&bytes).unwrap();
     // sauvegarde telle que la version web l'écrit (JSON.stringify)
-    let web = r#"{"version":1,"heroId":2,"units":{"1":{"stat":0,"exp":0,"item":0,"abilities":[51,0,0,0,0,0,0,0,0]},"16":{"stat":2,"exp":45,"item":3,"abilities":[1,0,0,0,0,0,0,0,0]},"18":{"stat":2,"exp":12.5,"item":0,"abilities":[0,0,0,0,0,0,0,0,0]}},"equip":[18,16,0,0,0,0],"items":[0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"stageNormal":[1,2,0,0,0,0,0,0,0,0,0,0],"stageExtra":[0,0,0,0,0,0,0,0],"stageTrial":[0,0,0,0,0],"stageBonus":{"90":1},"bgmVolume":1,"seVolume":3,"helpBattle":1,"showBlood":0,"achiev":[0,0,0,0,0,0,0,0,0,0],"totalKill":120}"#;
+    let web = r#"{"version":1,"heroId":2,"units":{"1":{"stat":0,"exp":0,"item":0,"abilities":[51,0,0,0,0,0,0,0,0]},"16":{"stat":2,"exp":45,"item":3,"abilities":[1,0,0,0,0,0,0,0,0]},"18":{"stat":2,"exp":12.5,"item":0,"abilities":[0,0,0,0,0,0,0,0,0]}},"equip":[18,16,0,0,0,0],"items":[0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"stageNormal":[1,2,0,0,0,0,0,0,0,0,0,0],"stageExtra":[0,0,0,0,0,0,0,0],"stageTrial":[0,0,0,0,0],"bgmVolume":1,"seVolume":3,"helpBattle":1,"showBlood":0,"achiev":[0,0,0,0,0,0,0,0,0,0],"totalKill":120}"#;
     let d: SaveData = serde_json::from_str(web).unwrap();
     let back: serde_json::Value = serde_json::from_str(&serde_json::to_string(&d).unwrap()).unwrap();
     assert_eq!(
@@ -23,7 +23,6 @@ fn web_save_round_trip_and_rules() {
 
     let mut s = Save { data: d };
     assert_eq!(s.stage_value(2), 2);
-    assert_eq!(s.stage_value(90), 1);
     assert_eq!(s.progress(), 8); // 2 niveaux sur 25
     assert!(s.unlocked(Some(r#"stageGetValue("normal",1) >= 1"#)));
     assert!(!s.unlocked(Some(r#"stageGetValue("normal",1) >= 1 && getStageNormalClear() >= 12"#)));

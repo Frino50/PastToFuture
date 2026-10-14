@@ -5,8 +5,9 @@
 //!
 //! Règles d'origine : chaque héros a son emplacement de sauvegarde ; cliquer un héros le choisit
 //! et charge son emplacement ; Erase n'est actif que s'il a une sauvegarde (après confirmation) ;
-//! une nouvelle partie reçoit ses deux unités de départ et commence par le prologue. Le premier
-//! héros est choisi dès l'arrivée (l'original n'en choisit aucun).
+//! une nouvelle partie reçoit ses deux unités de départ. Le premier héros est choisi dès
+//! l'arrivée (l'original n'en choisit aucun) ; la partie commence sur la carte, sans le prologue
+//! de l'original.
 
 use super::{GameCtx, Nav, Screen};
 use crate::bricks::{ink, Gauge, GearStyle, Heading, Layers, Ring, RuleKind, Ui};
@@ -176,12 +177,11 @@ impl HeroScreen {
     }
 
     fn start(&mut self, ctx: &mut GameCtx) -> Nav {
-        if self.has_save {
-            return Nav::Map(0);
+        if !self.has_save {
+            ctx.save.equip_starting();
+            ctx.save.write();
         }
-        ctx.save.equip_starting();
-        ctx.save.write();
-        Nav::Cutscene(format!("prologue-{}", self.hero), Box::new(Nav::Map(0)))
+        Nav::Map(0)
     }
 
     /// Les trois médaillons (colonne centrée) ; renvoie le héros cliqué.

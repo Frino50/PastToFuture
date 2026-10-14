@@ -96,6 +96,7 @@ impl Banners {
         };
         Banner {
             kind,
+            rest: rest_letters(book),
             book: book.clone(),
             time: 0.0,
             at: -1,
@@ -104,9 +105,44 @@ impl Banners {
     }
 }
 
+/// Lettres du mot posé (morceau, tx, échelle), dans l'ordre de l'animation : l'image où le plus
+/// de lettres sont affichées (celle du milieu de ces images, quand le mot ne bouge plus).
+fn rest_letters(book: &Flipbook) -> Vec<(usize, f64, f64)> {
+    let letters = |shown: &[Vec<f64>]| -> Vec<(usize, f64, f64)> {
+        shown
+            .iter()
+            .filter(|m| book.parts.get(m[0] as usize).is_some_and(|p| p.text.is_some()))
+            .map(|m| (m[0] as usize, m[5], m[1]))
+            .collect()
+    };
+    let mut shown: &[Vec<f64>] = &[];
+    let mut frames = Vec::new();
+    for fr in book.frames.iter() {
+        if let Some(f) = fr {
+            shown = f;
+        }
+        frames.push(letters(shown));
+    }
+    let most = frames.iter().map(Vec::len).max().unwrap_or(0);
+    let full: Vec<_> = frames.into_iter().filter(|l| l.len() == most).collect();
+    full.get(full.len() / 2).cloned().unwrap_or_default()
+}
+
+/// Style d'une lettre de l'animation.
+fn letter_style(part: &Part) -> TextStyle {
+    let face = if part.weight.unwrap_or(400.0) >= 600.0 {
+        Face::Title
+    } else {
+        Face::Text
+    };
+    TextStyle::new(face, part.size, css_color(part.color.as_deref().unwrap_or("#ffffff")))
+}
+
 /// Une animation en cours.
 pub struct Banner {
     kind: &'static str,
+    /// lettres du mot posé (voir `rest_letters`)
+    rest: Vec<(usize, f64, f64)>,
     book: Flipbook,
     time: f64,
     /// dernière image appliquée
@@ -128,28 +164,65 @@ impl Banner {
         }
     }
 
+    /// Décalage en x de chaque lettre du mot posé (même ordre que `rest`). Les places d'origine
+    /// suivent les largeurs de la police du Flash : avec la nôtre, la grande initiale et les
+    /// « ! » restaient écartés du mot. Les lettres sont remises côte à côte avec nos largeurs
+    /// (initiale resserrée, une espace avant les « ! »), le mot gardant son centre.
+    fn letter_shifts(&self, ui: &Ui) -> Vec<f64> {
+        let parts = &self.book.parts;
+        let text = |i: usize| parts[self.rest[i].0].text.as_deref().unwrap_or("");
+        let width = |i: usize, t: &str| ui.measure(&letter_style(&parts[self.rest[i].0]), t) * self.rest[i].2;
+        let mut order: Vec<usize> = (0..self.rest.len()).collect();
+        order.sort_by(|&a, &b| self.rest[a].1.total_cmp(&self.rest[b].1));
+        let (Some(&first), Some(&last)) = (order.first(), order.last()) else { return Vec::new() };
+        let mut x = vec![0.0; self.rest.len()];
+        let size = |i: usize| parts[self.rest[i].0].size * self.rest[i].2;
+        for w in order.windows(2) {
+            let (prev, cur) = (w[0], w[1]);
+            let gap = if text(cur) == "!" && text(prev) != "!" {
+                width(cur, " ")
+            } else if size(prev) > size(cur) {
+                // la grande initiale (« V ») s'approche du reste du mot
+                -0.15 * size(prev)
+            } else {
+                0.0
+            };
+            x[cur] = x[prev] + width(prev, text(prev)) + gap;
+        }
+        let span = x[last] + width(last, text(last));
+        let center = (self.rest[first].1 + self.rest[last].1 + width(last, text(last))) / 2.0;
+        (0..self.rest.len()).map(|i| x[i] + center - span / 2.0 - self.rest[i].1).collect()
+    }
+
     /// Dessine l'image en cours, centrée dans la fenêtre (scène 700 × 476, « meet »).
     pub fn draw(&self, ui: &mut Ui) {
         let b = &self.book;
         let s = (ui.w / b.width).min(ui.h / b.height);
         let (ox, oy) = ((ui.w - b.width * s) / 2.0, (ui.h - b.height * s) / 2.0);
+        let shifts = self.letter_shifts(ui);
+        // n-ième apparition de chaque lettre dans l'image (les trois « ! » sont le même morceau)
+        let mut seen: Vec<usize> = Vec::new();
         for m in &self.shown {
             let Some(part) = b.parts.get(m[0] as usize) else { continue };
-            // matrice du morceau, puis celle de la scène
-            let mm = [m[1] * s, m[2] * s, m[3] * s, m[4] * s, m[5] * s + ox, m[6] * s + oy];
             if let Some(img) = &part.img {
+                let mm = [m[1] * s, m[2] * s, m[3] * s, m[4] * s, m[5] * s + ox, m[6] * s + oy];
                 if let Some(im) = ui.images.get(&format!("battle/{}/{img}", self.kind)) {
                     push_matrix(&mut ui.out, im, [part.x, part.y, part.w, part.h], mm);
                 }
             } else if let Some(text) = &part.text {
-                let face = if part.weight.unwrap_or(400.0) >= 600.0 {
-                    Face::Title
-                } else {
-                    Face::Text
-                };
-                let st = TextStyle::new(face, part.size, css_color(part.color.as_deref().unwrap_or("#ffffff")));
+                let n = seen.iter().filter(|&&p| p == m[0] as usize).count();
+                seen.push(m[0] as usize);
+                let dx = self
+                    .rest
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, r)| r.0 == m[0] as usize)
+                    .nth(n)
+                    .map_or(0.0, |(i, _)| shifts[i]);
+                // matrice du morceau, puis celle de la scène
+                let mm = [m[1] * s, m[2] * s, m[3] * s, m[4] * s, (m[5] + dx) * s + ox, m[6] * s + oy];
                 let k = ui.k;
-                ui.text.draw_matrix(&mut ui.out, &st, text, part.x, part.y, mm, k);
+                ui.text.draw_matrix(&mut ui.out, &letter_style(part), text, part.x, part.y, mm, k);
             }
         }
     }

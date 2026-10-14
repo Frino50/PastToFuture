@@ -1,5 +1,5 @@
 //! Le jeu entier : enchaînement des écrans, portage de `src/ui/navigation.ts`.
-//!   écran titre → choix du héros → [prologue] → carte du monde → zone → choix du niveau →
+//!   écran titre → choix du héros → carte du monde → zone → choix du niveau →
 //!   bataille → résultats → carte du monde.
 //! Chaque écran charge ses images en arrivant (les briques et les images déjà préparées restent
 //! en cache) ; la bataille charge ses planches. La sauvegarde est tenue ici : résultats des
@@ -137,6 +137,8 @@ impl Game {
             let seed = (self.ui.time * 1000.0) as u32 ^ 0x9e37_79b9;
             let mut b = BattleScene::load(&self.ctx.assets, &self.ctx.data, &setup, seed).await?;
             b.fit(self.win.0, self.win.1, true);
+            // vitesse des Options, gardée d'une bataille à l'autre
+            b.speed = f64::from(self.ctx.save.game_speed());
             self.nav = nav;
             self.battle = Some(b);
             return Ok(());
@@ -234,6 +236,12 @@ impl Game {
         }
         if let Some(b) = &mut self.battle {
             b.update(dt);
+            // vitesse changée en bataille (touche M, menu) : c'est le nouveau réglage
+            let speed = b.speed as u8;
+            if speed != self.ctx.save.game_speed() {
+                self.ctx.save.set_game_speed(speed);
+                self.ctx.save.write();
+            }
             if let Some(win) = b.result_request.take() {
                 let stage = b.stage.clone();
                 let kills = f64::from(b.battle.kills()[0]);

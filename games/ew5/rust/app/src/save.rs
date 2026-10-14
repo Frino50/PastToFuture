@@ -66,9 +66,6 @@ pub struct SaveData {
     pub stage_normal: Vec<i64>,
     pub stage_extra: Vec<i64>,
     pub stage_trial: Vec<i64>,
-    /// niveaux ajoutés par la version HD (ids à partir de 90) : victoires par id
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stage_bonus: Option<BTreeMap<i64, i64>>,
     #[serde(serialize_with = "js_number")]
     pub bgm_volume: f64,
     #[serde(serialize_with = "js_number")]
@@ -79,6 +76,9 @@ pub struct SaveData {
     pub show_blood: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub show_health_bar: Option<i64>,
+    /// vitesse des batailles, 1 à 3 (1 par défaut) ; ajoutée par la version HD
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_speed: Option<i64>,
     /// achiev_stat : 10 succès (0 non obtenu, 2 obtenu)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub achiev: Option<Vec<i64>>,
@@ -204,12 +204,12 @@ impl Save {
             stage_normal: vec![0; 12],
             stage_extra: vec![0; 8],
             stage_trial: vec![0; 5],
-            stage_bonus: None,
             bgm_volume: 1.0,
             se_volume: 3.0,
             help_battle: 0,
             show_blood: None,
             show_health_bar: None,
+            game_speed: None,
             achiev: None,
             total_kill: None,
         }
@@ -320,6 +320,13 @@ impl Save {
     pub fn show_health_bar(&self) -> bool {
         self.data.show_health_bar.unwrap_or(1) > 0
     }
+    /// Vitesse des batailles (× 1 à × 3), la même pour toutes.
+    pub fn game_speed(&self) -> u8 {
+        self.data.game_speed.unwrap_or(1).clamp(1, 3) as u8
+    }
+    pub fn set_game_speed(&mut self, v: u8) {
+        self.data.game_speed = Some(i64::from(v.clamp(1, 3)));
+    }
     pub fn set_show_health_bar(&mut self, v: bool) {
         self.data.show_health_bar = Some(i64::from(v));
     }
@@ -397,9 +404,7 @@ impl Save {
     pub fn stage_value(&self, id: i64) -> i64 {
         let d = &self.data;
         let at = |v: &Vec<i64>, i: i64| usize::try_from(i).ok().and_then(|i| v.get(i).copied()).unwrap_or(0);
-        if id >= 90 {
-            d.stage_bonus.as_ref().and_then(|b| b.get(&id).copied()).unwrap_or(0)
-        } else if id >= 51 {
+        if id >= 51 {
             at(&d.stage_trial, id - 51)
         } else if id >= 31 {
             at(&d.stage_extra, id - 31)
@@ -415,9 +420,7 @@ impl Save {
                 *x += 1;
             }
         };
-        if id >= 90 {
-            *d.stage_bonus.get_or_insert_with(BTreeMap::new).entry(id).or_insert(0) += 1;
-        } else if id >= 51 {
+        if id >= 51 {
             bump(&mut d.stage_trial, id - 51);
         } else if id >= 31 {
             bump(&mut d.stage_extra, id - 31);

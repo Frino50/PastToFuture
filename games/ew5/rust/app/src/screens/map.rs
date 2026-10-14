@@ -2,7 +2,7 @@
 //! mapLayout.ts, WorldMapBar.vue, LevelDialog.vue).
 //!
 //! Carte du monde : la carte peinte en plein écran, un drapeau par zone débloquée (clic : la
-//! zone) et le drapeau vert du niveau bonus. Zone : la même carte agrandie sur le quart de la
+//! zone). Zone : la même carte agrandie sur le quart de la
 //! zone, ses niveaux animés (« CLEAR ! » sous ceux déjà gagnés), le portail en zone 4.
 //! Drapeaux et niveaux gardent leur taille d'origine à l'échelle de la scène d'origine
 //! (700 × 476) et restent ancrés sur la carte. Un niveau choisi ouvre sa fenêtre (Back, Start).
@@ -15,7 +15,7 @@ use crate::fonts::{rgb, Face, TextStyle};
 use crate::gpu::SOLID;
 use crate::menu_data::portrait_of;
 use crate::paint::{grow, push_rotated, Rect};
-use crate::ui::{Filter, UiRequest};
+use crate::ui::UiRequest;
 
 /// Scène du jeu d'origine.
 const STAGE_W: f64 = 700.0;
@@ -23,7 +23,6 @@ const STAGE_H: f64 = 476.0;
 const MAP_RATIO: f64 = 16.0 / 9.0;
 /// Pied du mât de chaque drapeau de zone sur la carte peinte (fractions de l'image).
 const AREA_FLAGS: [(f64, f64); 4] = [(0.76, 0.72), (0.365, 0.4), (0.235, 0.8), (0.735, 0.46)];
-const BONUS_FLAG: (f64, f64) = (0.52, 0.6);
 /// Drapeau d'origine : 103 unités de haut, pied du mât à 29 unités du bord gauche.
 const FLAG_H: f64 = 103.0;
 const FLAG_FOOT: f64 = 29.0;
@@ -36,13 +35,6 @@ const AREA_ORIGIN: [(f64, f64); 4] = [(700.0, 476.05), (0.0, 0.0), (0.0, 470.0),
 const AREA_VIEW: f64 = 0.5;
 /// Portail de la zone 4 : boîte dans l'écran de la zone.
 const PORTAL: (f64, f64, f64, f64) = (80.0, 208.05, 117.0, 116.0);
-/// Niveau bonus de la version HD (id 90) : forêt en pixel art à calques.
-const BONUS: (i64, &str, &str, &str) = (
-    90,
-    "Bonus - The Twilight Forest",
-    "A forest that appears on no map of the Realms, where dusk never ends. Something still guards its paths. \nDifficulty: Medium",
-    "Defeat the guardian of the forest",
-);
 
 /// Place des niveaux dans l'écran de chaque zone (unités de la scène d'origine).
 fn node_pos(area: u8, button: &str) -> Option<(f64, f64)> {
@@ -245,7 +237,7 @@ impl MapScreen {
     }
 
     /// Drapeau planté au point `at` de la carte peinte ; renvoie sa boîte et le clic.
-    fn flag(ui: &mut Ui, l: Rect, at: (f64, f64), s: f64, bonus: bool) -> bool {
+    fn flag(ui: &mut Ui, l: Rect, at: (f64, f64), s: f64) -> bool {
         let Some(im) = ui.image("map/flag") else { return false };
         let h = FLAG_H * s;
         let w = h * im.width / im.height;
@@ -254,8 +246,7 @@ impl MapScreen {
         // le drapeau levé a le même mât au même endroit, mais sa bannière flotte plus loin à
         // droite : image plus large, dessinée à sa propre largeur (même coin, même hauteur)
         let dw = ui.image(base).map_or(w, |im| h * im.width / im.height);
-        let name = format!("{base}{}", if bonus { "-bonus" } else { "" });
-        ui.draw_named(&name, [r[0], r[1], dw, h], [1.0; 4], 0);
+        ui.draw_named(base, [r[0], r[1], dw, h], [1.0; 4], 0);
         ui.clicked(r)
     }
 
@@ -290,15 +281,6 @@ impl MapScreen {
 impl Screen for MapScreen {
     fn requests(&self, ctx: &GameCtx) -> Vec<UiRequest> {
         let mut v = vec![UiRequest::new("backgrounds/world-map.ktx2").named("world-map")];
-        // drapeau du niveau bonus : filter: hue-rotate(95deg) saturate(1.2)
-        for n in ["flag", "flag-hover"] {
-            v.push(
-                UiRequest::new(&format!("map/{n}.ktx2"))
-                    .named(&format!("map/{n}-bonus"))
-                    .filter(Filter::HueRotate(95.0))
-                    .filter(Filter::Saturate(1.2)),
-            );
-        }
         for n in ["flag", "flag-hover", "portal"].iter().chain(&[
             "level-1",
             "level-2",
@@ -312,9 +294,8 @@ impl Screen for MapScreen {
         ]) {
             v.push(UiRequest::new(&format!("map/{n}.ktx2")).named(&format!("map/{n}")));
         }
-        // médaillons des boss de la zone (et du niveau bonus), pour la fenêtre du niveau
-        let stages: Vec<i64> = self.nodes().iter().map(|n| n.stage).chain([BONUS.0]).collect();
-        for st in stages {
+        // médaillons des boss de la zone, pour la fenêtre du niveau
+        for st in self.nodes().iter().map(|n| n.stage) {
             if let Some((id, _)) = Self::boss_of(ctx, st) {
                 for p in portrait_of(id).into_iter().flatten() {
                     if v.iter().all(|r| r.name != p) {
@@ -336,13 +317,9 @@ impl Screen for MapScreen {
             let l = Self::world_layout(w, h);
             ui.draw_named("world-map", l, [1.0; 4], 0);
             for (a, &open) in Self::unlocked_areas(ctx).iter().enumerate() {
-                if open && Self::flag(ui, l, AREA_FLAGS[a], s, false) && !level_open {
+                if open && Self::flag(ui, l, AREA_FLAGS[a], s) && !level_open {
                     nav = Some(Nav::Map(a as u8 + 1));
                 }
-            }
-            // niveau ajouté par la version HD : drapeau d'une autre teinte
-            if Self::flag(ui, l, BONUS_FLAG, s, true) && !level_open {
-                self.open(ctx, BONUS.0, BONUS.1, BONUS.2, BONUS.3);
             }
         } else {
             let l = Self::area_layout(self.area, w, h);
@@ -398,13 +375,11 @@ impl Screen for MapScreen {
     }
 
     fn dev(&mut self, arg: &str, ctx: &GameCtx) {
-        // « level:N » : ouvre la fenêtre du niveau N de la zone (ou du niveau bonus)
+        // « level:N » : ouvre la fenêtre du niveau N de la zone
         let Some(stage) = arg.strip_prefix("level:").and_then(|n| n.parse::<i64>().ok()) else {
             return;
         };
-        if stage == BONUS.0 {
-            self.open(ctx, BONUS.0, BONUS.1, BONUS.2, BONUS.3);
-        } else if let Some(n) = self.nodes().iter().find(|n| n.stage == stage).cloned() {
+        if let Some(n) = self.nodes().iter().find(|n| n.stage == stage).cloned() {
             self.open(ctx, n.stage, &n.title, &n.desc, &n.target);
         }
     }
