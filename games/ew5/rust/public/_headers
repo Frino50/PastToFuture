@@ -1,0 +1,4 @@
+# En-têtes du site sur Cloudflare Pages (copié dans dist/ par Trunk) : le site ne doit pas
+# apparaître dans les moteurs de recherche (assets du jeu d'origine, usage personnel).
+/*
+  X-Robots-Tag: noindex, nofollow

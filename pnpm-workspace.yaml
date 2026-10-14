@@ -9,3 +9,7 @@ onlyBuiltDependencies:
   - esbuild
   - ffmpeg-static
   - sharp
+
+# workerd ne sert qu'à « wrangler dev » : inutile pour mettre le site en ligne
+ignoredBuiltDependencies:
+  - workerd
