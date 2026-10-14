@@ -460,6 +460,7 @@ export class World {
     this.bleed(e);
     if (this.state[e] === State.Dead) { this.fatality(e, h.fatality); return; }
     this.reactions(e, dmg, h.effect, h.impact, dir * Math.abs(h.push), elemental);
+    this.commandAI(e);
   }
 
   /** setDamageHit : dégâts fixes (sorts). */
@@ -473,6 +474,23 @@ export class World {
     this.bleed(e);
     if (this.state[e] === State.Dead) { this.fatality(e, fatality); return; }
     this.reactions(e, dmg, effect, impact, 1 + Math.random() * push, elemental);
+    this.commandAI(e);
+  }
+
+  /**
+   * commandAI : un ennemi touché prend pour poste la position du héros (± 50 px), sinon une
+   * unité immobile (unités placées par le niveau, boss) resterait à son poste de départ.
+   */
+  private commandAI(e: number) {
+    if (this.team[e] !== 1 || this.role[e] === Role.Structure) return;
+    let hero = -1;
+    for (let i = 0; i < this.high; i++) if (this.role[i] === Role.Hero && this.team[i] === 0 && this.isAliveUnit(i)) { hero = i; break; }
+    if (hero < 0) return;
+    const heroX = Math.trunc(this.x[hero]);
+    if (heroX === 0) return;
+    let p = heroX - 50 + Math.random() * 100;
+    if (p < 50) p = 100 - Math.random() * 50;
+    this.post[e] = this.moveTo[e] = p;
   }
 
   /**

@@ -1216,6 +1216,25 @@ impl Battle {
             return;
         }
         self.reactions(e, dmg, &h.effect, h.impact, dir * h.push.abs(), elemental);
+        self.command_ai(e);
+    }
+
+    /// commandAI : un ennemi touché prend pour poste la position du héros (± 50 px), sinon une
+    /// unité immobile (unités placées par le niveau, boss) resterait à son poste de départ.
+    fn command_ai(&mut self, e: usize) {
+        if self.u.team[e] != 1 || self.u.role[e] == R_STRUCTURE || !self.is_alive_unit(self.hero) {
+            return;
+        }
+        let hero_x = (self.u.x[self.hero as usize] as f64).trunc();
+        if hero_x == 0.0 {
+            return;
+        }
+        let mut p = hero_x - 50.0 + self.random.next() * 100.0;
+        if p < 50.0 {
+            p = 100.0 - self.random.next() * 50.0;
+        }
+        self.u.post[e] = p as f32;
+        self.u.move_to[e] = p as f32;
     }
 
     /// setDamageHit : dégâts fixes (sorts).
@@ -1239,6 +1258,7 @@ impl Battle {
         }
         let push = 1.0 + self.random.next() * push;
         self.reactions(e, dmg, effect, impact, push, elemental);
+        self.command_ai(e);
     }
 
     fn fatality(&mut self, e: usize, fatality: f64) {
