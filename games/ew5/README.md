@@ -45,9 +45,12 @@ Sans cette étape, le jeu garde l'ancienne image. L'outil ne lit que le PNG ; il
 | `fonds/foret-sol.png`, `foret-brume.png`, `foret-eau.png` | Décor de forêt : `backgrounds/forest-ground`, `forest-backdrop`, et l'eau animée `sprites/decor/decor_5208_0` |
 | `fonds/ruine-sol.png`, `ruine-fond.png` | Décor des ruines : `backgrounds/ruin-ground`, `ruin-backdrop` |
 | `fonds/sable-sol.png`, `sable-fond.png` | Décor du désert : `backgrounds/sand-ground`, `sand-backdrop` |
+| `fonds/glace-sol.png`, `glace-fond.png` | Décor de glace : `backgrounds/ice-ground` (pingouins et baleine animés posés dessus), `ice-backdrop` |
 | `accueil/play.png`, `play-survol.png` | `ui/buttons/play`, `play-hover` |
 | `curseur/curseur.png`, `curseur-survol.png` | `rust/app/cursors/pointer.png`, `pointer-hot.png` (réduits à 144 px) |
 | `sprites/<unité>.png` | Planches des unités redessinées (voir [Redessiner une unité](#redessiner-une-unité)) |
+| `sprites/pingouin.png` | Pingouin du décor de glace : `sprites/decor/decor_5218_0` (6 poses réduites à 2 px par unité, bords nets, puis agrandies ×2 sans lissage pour garder un léger aspect pixelisé ; pieds et taille de l'original dans `decor_5218.json`) |
+| `sprites/baleine.png` | Baleine du décor de glace : `sprites/decor/decor_5238_0` (19 images dans l'ordre de l'animation, grille 5 × 4 ; chacune recentrée sur l'image d'origine, même rendu que le pingouin) |
 | `sprites/goutte-pluie.png` | `sprites/effects/rain_drop_mc_0` (réduite à 32 × 148 px) |
 | `portraits/heros/`, `portraits/unites/` | `ui/portraits/<nom>` (grand portrait 9:16) et `ui/medallions/<nom>` (carré de 680 px découpé sur le visage) ; le nom de fichier de chaque unité est dans `UNIT_FILES` (`rust/app/src/menu_data.rs`) |
 | `icone.png` | Icônes du site (`rust/public/`) et du `.exe` (`rust/app/icon.ico`) |
