@@ -1,6 +1,6 @@
 [package]
 name = "ew5-sim"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2021"
 description = "Simulation de bataille d'Epic War 5 HD, portée de l'ancienne version TypeScript : utilisée par le jeu (app/), sur PC et sur le web"
 publish = false

@@ -1,6 +1,6 @@
 [package]
 name = "ew5-textures"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2021"
 description = "Images PNG → textures du jeu (KTX2, BC7, 5 niveaux de mipmap, zlib), comme flash-toolkit/tools/compress-textures.py"
 publish = false
