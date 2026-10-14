@@ -250,12 +250,12 @@ impl MapScreen {
         let h = FLAG_H * s;
         let w = h * im.width / im.height;
         let r = [l[0] + at.0 * l[2] - FLAG_FOOT * s, l[1] + at.1 * l[3] - h, w, h];
-        let name = format!(
-            "{}{}",
-            if ui.hovered(r) { "map/flag-hover" } else { "map/flag" },
-            if bonus { "-bonus" } else { "" }
-        );
-        ui.draw_named(&name, r, [1.0; 4], 0);
+        let base = if ui.hovered(r) { "map/flag-hover" } else { "map/flag" };
+        // le drapeau levé a le même mât au même endroit, mais sa bannière flotte plus loin à
+        // droite : image plus large, dessinée à sa propre largeur (même coin, même hauteur)
+        let dw = ui.image(base).map_or(w, |im| h * im.width / im.height);
+        let name = format!("{base}{}", if bonus { "-bonus" } else { "" });
+        ui.draw_named(&name, [r[0], r[1], dw, h], [1.0; 4], 0);
         ui.clicked(r)
     }
 
