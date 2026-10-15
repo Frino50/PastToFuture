@@ -27,6 +27,8 @@ fn events_fingerprint(events: &[Event]) -> u32 {
         let (kind, text, nums) = match e {
             Event::Sound(name, v, x) => (0u8, name, vec![*v, *x]),
             Event::Text(t, style, x, y) => (1u8, t, vec![*style, *x, *y]),
+            // règle ajoutée après la version TypeScript, absente des références
+            Event::Emerge(_) => continue,
         };
         bytes.push(kind);
         bytes.extend_from_slice(text.as_bytes());

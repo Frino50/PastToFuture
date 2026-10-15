@@ -51,8 +51,10 @@ fn same_setup_as_typescript() {
             bonus: &bonus,
         };
         let mut prepared = prepare_battle(&data, d.stage, &party, atlas.fps, &|s| atlas.units.get(s).map(ew5::anim_info)).unwrap();
-        // règle ajoutée après la version TypeScript
+        // règles ajoutées après la version TypeScript
         prepared.setup.rules.HOLD_IN_REACH = false;
+        prepared.setup.rules.CAVE_EXIT = false;
+        prepared.setup.rules.CAVE_ALWAYS = false;
         let ours = serde_json::to_value(&prepared.setup).unwrap();
         let theirs = serde_json::to_value(&d.setup).unwrap();
         if ours != theirs {

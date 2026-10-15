@@ -11,7 +11,7 @@ use crate::assets::Assets;
 use crate::atlas::{load_unit_atlas, Sheet, UnitAtlas};
 use crate::banner::{Banner, Banners};
 use crate::bricks::{Input, Ui, UiLoad};
-use crate::draw::{Background, WorldArt};
+use crate::draw::{Background, WorldArt, EMERGE_S};
 use crate::fx::{fog_image, Fog, Weather};
 use crate::gpu::{Renderer, View};
 use crate::hud::{
@@ -321,9 +321,15 @@ impl BattleScene {
     pub fn tick(&mut self) {
         self.battle.step();
         self.texts.step();
+        let u = self.battle.units();
+        self.art.emerging.retain_mut(|(i, age)| {
+            *age += DT;
+            *age < EMERGE_S && u.alive[*i] != 0
+        });
         let half = self.win.0 / self.cam.zoom / 2.0;
         for e in self.battle.take_events() {
             match e {
+                Event::Emerge(i) => self.art.emerging.push((i, 0.0)),
                 Event::Text(text, style, x, y) => self.texts.spawn(&text, style, x, y),
                 // un peu plus bas quand c'est hors de l'écran
                 Event::Sound(name, volume, x) => {

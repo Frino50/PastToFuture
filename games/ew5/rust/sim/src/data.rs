@@ -1339,6 +1339,8 @@ pub fn prepare_battle(
             PORTAL_MAX: 10.0,
             WAVE_MAX: 25.0,
             HOLD_IN_REACH: true,
+            CAVE_EXIT: true,
+            CAVE_ALWAYS: true,
         },
         hero: hero_key,
         slots,

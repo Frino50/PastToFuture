@@ -57,6 +57,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 - **21:9** : vue de bataille plus large et plus haute (`VIEW_H`, `scene.rs`), écrans qui s'adaptent à la fenêtre sans bandes noires, image nette à toute résolution.
 - **Écrans refaits** : accueil, choix du héros, carte, formation, menus, résultats. **Repeints** : Goblin, Little Hobbit, Troll, la grotte, les décors de forêt et des ruines, la goutte de pluie.
 - **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir (`HOLD_IN_REACH`).
+- **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant (`CAVE_EXIT`), tout au long de la bataille et pas seulement quand le joueur approche (`CAVE_ALWAYS`) ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.

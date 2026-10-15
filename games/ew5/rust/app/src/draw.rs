@@ -242,7 +242,14 @@ pub struct WorldArt {
     pub bars: bool,
     /// sang (option « Blood and Gore ») : seulement le dessin
     pub blood: bool,
+    /// unités qui sortent d'une grotte : numéro et temps depuis leur apparition (s)
+    pub emerging: Vec<(usize, f64)>,
 }
+
+/// Durée de la sortie d'une grotte : l'unité passe de l'ombre de l'entrée à ses couleurs.
+pub const EMERGE_S: f64 = 0.7;
+/// Luminosité d'une unité au fond de l'entrée.
+const EMERGE_DARK: f64 = 0.08;
 
 impl WorldArt {
     /// `kinds` : symbole et « bâtiment » de chaque sorte d'unité, dans l'ordre de la simulation.
@@ -263,6 +270,7 @@ impl WorldArt {
             smooth: true,
             bars: true,
             blood: true,
+            emerging: Vec::new(),
         }
     }
 
@@ -318,6 +326,11 @@ impl WorldArt {
             let py = u.y[i] as f64 + u.prev_lift[i] as f64 + (u.lift[i] as f64 - u.prev_lift[i] as f64) * alpha;
             let tint = b.tint(i);
             let tint_add = tint.map_or(0, |t| t[0] | (t[1] << 8) | (t[2] << 16));
+            // sortie d'une grotte : d'abord une ombre dans l'entrée, qui reprend ses couleurs
+            let shade = self.emerging.iter().find(|e| e.0 == i).map(|&(_, age)| {
+                let k = ((age + alpha * DT) / EMERGE_S).clamp(0.0, 1.0);
+                EMERGE_DARK + (1.0 - EMERGE_DARK) * k * k
+            });
             let flip = if *structure { 1.0 } else { -(u.dir[i] as f64) };
             let sc = u.scale[i] as f64;
             let count = data.frame_count[frame] as usize;
@@ -341,6 +354,10 @@ impl WorldArt {
                 if fade < 1.0 {
                     mul = (mul & 0x00ff_ffff) | ((((mul >> 24) as f64 * fade).round() as u32) << 24);
                 }
+                if let Some(s) = shade {
+                    let ch = |sh: u32| ((((mul >> sh) & 0xff) as f64 * s).round() as u32) << sh;
+                    mul = (mul & 0xff00_0000) | ch(0) | ch(8) | ch(16);
+                }
                 let add = if tint.is_some() {
                     (data.packed[k * 4 + 3] & 0xff00_0000) | tint_add
                 } else {
@@ -361,9 +378,10 @@ impl WorldArt {
                     add,
                 });
             }
-            // barre de vie au-dessus du corps (au milieu pour les géants), masquée en vol et à la mort
+            // barre de vie au-dessus du corps (au milieu pour les géants), masquée en vol, à la mort
+            // et pendant la sortie d'une grotte
             if let Some(bars) = &bars {
-                if u.state[i] != DEAD && u.state[i] != FLY {
+                if u.state[i] != DEAD && u.state[i] != FLY && shade.is_none() {
                     let body = data.body;
                     let h = body[3] - body[1];
                     let by = if h * sc > 300.0 { -h * 0.5 } else { -(h + 10.0) };

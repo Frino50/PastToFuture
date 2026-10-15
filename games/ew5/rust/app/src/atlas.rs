@@ -131,8 +131,12 @@ pub struct UnitAtlas {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SheetJson {
     file: String,
+    /// la même planche refaite pour un décor (`"sand": "…"`) : la grotte de chaque terrain
+    #[serde(default)]
+    by_background: HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -353,7 +357,8 @@ pub async fn load_unit_atlas(
             let u: Option<UnitJson> = assets.json(&format!("sprites/{dir}{name}.json")).await.ok();
             u.map(|mut u| {
                 for s in &mut u.sheets {
-                    s.file = format!("{dir}{}", s.file);
+                    let file = background.and_then(|b| s.by_background.get(b)).unwrap_or(&s.file);
+                    s.file = format!("{dir}{file}");
                 }
                 u
             })

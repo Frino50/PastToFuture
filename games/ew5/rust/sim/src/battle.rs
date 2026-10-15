@@ -220,7 +220,15 @@ struct Portal {
     spawn: String,
     level: f64,
     group: u8,
+    /// grotte (`portalcave`) : ses unités sortent par son entrée (règle `CAVE_EXIT`)
+    cave: bool,
 }
+
+/// Entrée d'une grotte, par rapport à son x : centre de l'ouverture et demi-largeur où les
+/// unités apparaissent.
+pub const CAVE_MOUTH: (f64, f64) = (3.0, 12.0);
+/// Postes des unités sorties d'une grotte : de 20 à 100 unités devant son entrée.
+const CAVE_POSTS: (f64, f64) = (20.0, 80.0);
 
 /// Événement émis pendant un pas, pour le jeu (onSound et onText de world.ts) : son à jouer,
 /// ou texte au-dessus d'une unité (dégâts, soins, états). Sans effet sur la simulation.
@@ -230,6 +238,8 @@ pub enum Event {
     Sound(String, f64, f64),
     /// texte, style (0 dégâts, 1 brûlure, 2 soin, 3 poison, 4 gel, 5 foudre), position x, y
     Text(String, f64, f64, f64),
+    /// unité qui sort d'une grotte (règle `CAVE_EXIT`) : son numéro
+    Emerge(usize),
 }
 
 /// Nombre écrit comme en JavaScript (`${n}`) pour les nombres entiers des textes.
@@ -435,6 +445,7 @@ impl Battle {
                 self.portals.insert(
                     i as usize,
                     Portal {
+                        cave: p.kind == "portalcave",
                         spawn: p.spawn,
                         level: p.level,
                         group: p.group.unwrap_or(0.0) as u8,
@@ -465,10 +476,11 @@ impl Battle {
         self.spawn(kind, team, x, y, &opts) as i32
     }
 
-    fn spawn_from_pool(&mut self, pool: &str, level: f64, x: f64, group: u8, post: f64) {
+    /// Une unité tirée de la réserve ; renvoie son numéro (-1 si aucune).
+    fn spawn_from_pool(&mut self, pool: &str, level: f64, x: f64, group: u8, post: f64) -> i32 {
         let list = match self.setup.pools.get(pool).and_then(|p| p.get(&js_key(level))) {
             Some(l) if !l.is_empty() => l.clone(),
-            _ => return,
+            _ => return -1,
         };
         let pick = list[(self.random.next() * list.len() as f64).floor() as usize].clone();
         let v = self.setup.variants.get(&pick).cloned();
@@ -485,7 +497,7 @@ impl Battle {
                 scale: v.as_ref().and_then(|v| v.scale),
                 ..Default::default()
             },
-        );
+        )
     }
 
     /// ZBuildPortal.spamUnit (onStructureAction).
@@ -495,11 +507,23 @@ impl Battle {
         }
         let Some(p) = self.portals.get(&i) else { return };
         let (spawn, level, group) = (p.spawn.clone(), p.level, p.group);
+        let cave = p.cave && self.setup.rules.CAVE_EXIT;
         let max = self.setup.rules.PORTAL_MAX;
         let count = (self.group_count[group as usize] - 1) as f64;
         if count < max {
-            let x = self.u.x[i] as f64 - 50.0 + self.random.next() * 100.0;
-            self.spawn_from_pool(&spawn, level, x, group, x);
+            if cave {
+                // par l'entrée, puis vers un poste devant la grotte (côté joueur)
+                let mouth = self.u.x[i] as f64 + CAVE_MOUTH.0;
+                let x = mouth + (self.random.next() * 2.0 - 1.0) * CAVE_MOUTH.1;
+                let post = mouth - CAVE_POSTS.0 - self.random.next() * CAVE_POSTS.1;
+                let n = self.spawn_from_pool(&spawn, level, x, group, post);
+                if n >= 0 {
+                    self.events.push(Event::Emerge(n as usize));
+                }
+            } else {
+                let x = self.u.x[i] as f64 - 50.0 + self.random.next() * 100.0;
+                self.spawn_from_pool(&spawn, level, x, group, x);
+            }
         }
         if count >= max * 0.5 {
             self.command_group(1, group, 100.0);
@@ -1514,7 +1538,9 @@ impl Battle {
             } else if self.u.action_timer[i] <= 0.0 && k_cooldown > 0.0 {
                 self.u.action_timer[i] = AI_DELAY as f32;
                 let dir = if self.u.dir[i] != 0 { self.u.dir[i] as f64 } else { -1.0 };
-                if self.enemies_in_box(i, k_reach, dir, 1) > 0 {
+                // une grotte fait sortir ses unités même sans ennemi à portée (CAVE_ALWAYS)
+                let always = self.setup.rules.CAVE_ALWAYS && self.portals.get(&i).is_some_and(|p| p.cave);
+                if always || self.enemies_in_box(i, k_reach, dir, 1) > 0 {
                     self.u.action_timer[i] = self.attack_delay(k_cooldown) as f32;
                     self.u.next_event[i] = 0;
                     self.set_anim(i, ATTACK, A_ATTACK);

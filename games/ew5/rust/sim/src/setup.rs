@@ -259,6 +259,17 @@ pub struct Rules {
     /// Absente des références de la version TypeScript : faux.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub HOLD_IN_REACH: bool,
+    /// Une grotte (`portalcave`) fait sortir ses unités par son entrée (`CAVE_MOUTH`), puis
+    /// chacune marche jusqu'à un poste devant la grotte (dans le jeu d'origine, elles
+    /// apparaissaient n'importe où à 50 unités autour). Elle le signale (`Event::Emerge`).
+    /// Absente des références de la version TypeScript : faux.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub CAVE_EXIT: bool,
+    /// Une grotte fait sortir ses unités tout au long de la bataille, au même rythme (dans le
+    /// jeu d'origine, seulement quand une unité du joueur est à portée, environ 500 unités).
+    /// Absente des références de la version TypeScript : faux.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub CAVE_ALWAYS: bool,
 }
 
 /// Tout le JSON de `simSetup`.
