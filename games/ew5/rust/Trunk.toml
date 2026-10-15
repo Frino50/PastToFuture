@@ -8,7 +8,7 @@ target = "index.html"
 dist = "dist"
 # le jeu est trop lent en mode debug (simulation, décodage des images et des sons)
 release = true
-# la bibliothèque seule : le programme du .exe demande l'option `exe` (app/Cargo.toml)
+# la bibliothèque seule : le programme du .exe demande l'option `exe` (crates/app/Cargo.toml)
 no_default_features = true
 
 [serve]
@@ -18,7 +18,7 @@ no_spa = true
 
 [watch]
 # le code du jeu et la page ; pas les assets (copiés à chaque compilation) ni les références
-watch = ["app", "sim", "index.html", "Cargo.toml", "Cargo.lock"]
+watch = ["crates/app", "crates/sim", "index.html", "Cargo.toml", "Cargo.lock"]
 
 [tools]
 # la version de Cargo.lock, déjà installée (`cargo install wasm-bindgen-cli --version 0.2.129`)

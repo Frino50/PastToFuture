@@ -30,7 +30,7 @@ struct Dump {
 
 #[test]
 fn same_setup_as_typescript() {
-    let text = std::fs::read_to_string("../references/setups-real.json").expect("references/setups-real.json absent");
+    let text = std::fs::read_to_string("../../references/setups-real.json").expect("references/setups-real.json absent");
     let dumps: Vec<Dump> = serde_json::from_str(&text).unwrap();
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json")).unwrap()).unwrap();

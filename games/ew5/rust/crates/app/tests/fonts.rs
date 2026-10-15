@@ -98,7 +98,7 @@ fn ui_text_sample() {
     let target = off.view();
     off.renderer.draw(&target, view, [0.1, 0.1, 0.12]);
     let px = off.read().unwrap();
-    write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/text-check.png"), w, h, &px).unwrap();
+    write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/text-check.png"), w, h, &px).unwrap();
     // du texte a bien été dessiné : des pixels clairs sur la ligne du titre
     let bright = (60..90)
         .flat_map(|y| (20..300).map(move |x| ((y * w + x) * 4) as usize))

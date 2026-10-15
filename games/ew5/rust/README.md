@@ -33,23 +33,33 @@ cargo install wasm-bindgen-cli --version 0.2.129
 - Sous Windows, la bibliothèque et le programme s'appellent tous deux `ew5` : l'édition de liens échoue parfois (`link.exe failed: exit code: 1120`). Relancer la commande suffit.
 - Si Trunk répond `invalid value '1' for '--no-color'`, retirer la variable d'environnement `NO_COLOR`.
 
+## Dossiers
+
+| Dossier | Contenu |
+|---|---|
+| `crates/sim/` | La simulation de bataille (crate `ew5-sim`) : les règles seules, sans dessin ni son, déterministe |
+| `crates/app/` | Le jeu (crate `ew5`) : écrans, dessin, son, sauvegarde ; version web et `.exe` |
+| `crates/textures/` | L'outil des textures (crate `ew5-textures`) : PNG → `.ktx2` |
+| `public/` | Assets du jeu et fichiers du site |
+| `references/` | Batailles enregistrées par l'ancienne version TypeScript, rejouées par les tests |
+
 ## Où modifier quoi
 
 | Pour… | Fichier |
 |---|---|
-| Règles de bataille (IA, déplacements, coups, sorts, projectiles) | `sim/src/battle.rs` |
-| Réglages de règles (`Rules`), ordres du joueur, format des données de bataille | `sim/src/setup.rs` |
-| Lecture de `game.json`, préparation d'une bataille (unités, effets, niveau) | `sim/src/data.rs` |
-| Enchaînement des écrans, clavier et souris | `app/src/game.rs` |
-| Un écran hors bataille (accueil, héros, carte et fenêtre de niveau, formation, menus, prologues) | `app/src/screens/` (un fichier par écran) |
-| Bataille : caméra, commandes, touches | `app/src/scene.rs` |
-| Barre de bataille, menu de pause, résultats, curseur d'ordre | `app/src/hud.rs` |
-| Dessin du décor et des unités ; brouillard et météo | `app/src/draw.rs` ; `app/src/fx.rs` |
-| Briques d'interface (boutons, panneaux, fenêtres…) | `app/src/bricks.rs` |
-| Rendu, textures, chargement des planches | `app/src/gpu.rs`, `app/src/atlas.rs` |
-| Fichiers du jeu (disque, `.exe` ou réseau), sauvegarde, son | `app/src/assets.rs`, `app/src/save.rs` et `storage.rs`, `app/src/audio.rs` |
-| Version web (page, chargement, curseur dessiné par le jeu) | `app/src/web.rs`, `index.html`, `app/src/cursor.rs` |
-| Fichiers des portraits et médaillons de chaque unité | `app/src/menu_data.rs` (`UNIT_FILES`) |
+| Règles de bataille (IA, déplacements, coups, sorts, projectiles) | `crates/sim/src/battle.rs` |
+| Réglages de règles (`Rules`), ordres du joueur, format des données de bataille | `crates/sim/src/setup.rs` |
+| Lecture de `game.json`, préparation d'une bataille (unités, effets, niveau) | `crates/sim/src/data.rs` |
+| Enchaînement des écrans, clavier et souris | `crates/app/src/game.rs` |
+| Un écran hors bataille (accueil, héros, carte et fenêtre de niveau, formation, menus, prologues) | `crates/app/src/screens/` (un fichier par écran) |
+| Bataille : caméra, commandes, touches | `crates/app/src/scene.rs` |
+| Barre de bataille, menu de pause, résultats, curseur d'ordre | `crates/app/src/hud.rs` |
+| Dessin du décor et des unités ; brouillard et météo | `crates/app/src/draw.rs` ; `crates/app/src/fx.rs` |
+| Briques d'interface (boutons, panneaux, fenêtres…) | `crates/app/src/bricks.rs` |
+| Rendu, textures, chargement des planches | `crates/app/src/gpu.rs`, `crates/app/src/atlas.rs` |
+| Fichiers du jeu (disque, `.exe` ou réseau), sauvegarde, son | `crates/app/src/assets.rs`, `crates/app/src/save.rs` et `storage.rs`, `crates/app/src/audio.rs` |
+| Version web (page, chargement, curseur dessiné par le jeu) | `crates/app/src/web.rs`, `index.html`, `crates/app/src/cursor.rs` |
+| Fichiers des portraits et médaillons de chaque unité | `crates/app/src/menu_data.rs` (`UNIT_FILES`) |
 | Place et échelle des images d'un décor | `public/assets/backgrounds/<décor>.json` |
 
 ## Ce qui change par rapport à l'original
@@ -91,7 +101,7 @@ Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 
 
 `cargo test` vérifie :
 
-- **la simulation** : elle rejoue les batailles de `references/` et doit retrouver exactement le même état. Ces batailles ont été enregistrées par l'ancienne version TypeScript : un changement de règle les fait échouer. Pour changer une règle, l'ajouter comme réglage de `Rules` (`sim/src/setup.rs`), absent des références donc désactivé pour elles, et l'activer dans `prepare_battle` (`sim/src/data.rs`), comme `HOLD_IN_REACH` ;
+- **la simulation** : elle rejoue les batailles de `references/` et doit retrouver exactement le même état. Ces batailles ont été enregistrées par l'ancienne version TypeScript : un changement de règle les fait échouer. Pour changer une règle, l'ajouter comme réglage de `Rules` (`crates/sim/src/setup.rs`), absent des références donc désactivé pour elles, et l'activer dans `prepare_battle` (`crates/sim/src/data.rs`), comme `HOLD_IN_REACH` ;
 - la préparation des batailles, les écrans, la sauvegarde et les sons.
 
 Captures sans fenêtre, pour regarder un écran ou une bataille :
@@ -104,7 +114,7 @@ cargo run --release -p ew5 -- --capture image.png --screen map
 cargo run --release -p ew5 -- --capture image.png --stage 3 --formation hobbit,dwarf --steps 600
 ```
 
-Autres options en tête de `app/src/main.rs` (`--show victory`, `--mouse`, `--cast`, `--size`…).
+Autres options en tête de `crates/app/src/main.rs` (`--show victory`, `--mouse`, `--cast`, `--size`…).
 
 ## Reste à faire
 

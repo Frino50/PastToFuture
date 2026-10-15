@@ -51,7 +51,7 @@ fn world_map_tiles_and_svg() {
     let target = off.view();
     off.renderer.draw(&target, view, [0.0, 0.0, 0.0]);
     let px = off.read().unwrap();
-    write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/ui-check.png"), w, h, &px).unwrap();
+    write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/ui-check.png"), w, h, &px).unwrap();
 
     // pas de couture au milieu du chevauchement (x = 4032 + 32) : l'écart entre les deux
     // colonnes de part et d'autre reste de l'ordre de celui entre deux colonnes voisines ailleurs

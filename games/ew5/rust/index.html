@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- La page du jeu, faite par Trunk (Trunk.toml) : les balises data-trunk disent quoi compiler
-     (le jeu, crate app/, en WebAssembly ; Trunk ajoute le script qui le lance) et quoi copier
+     (le jeu, crate crates/app/, en WebAssembly ; Trunk ajoute le script qui le lance) et quoi copier
      dans le site. -->
 <html lang="fr">
   <head>
@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Epic War 5 Rust</title>
     <!-- sans wasm-opt (outil à part, que Trunk téléchargerait) : le jeu est déjà compilé optimisé -->
-    <link data-trunk rel="rust" href="app/Cargo.toml" data-wasm-opt="0" />
+    <link data-trunk rel="rust" href="crates/app/Cargo.toml" data-wasm-opt="0" />
     <link data-trunk rel="copy-dir" href="public/assets" />
     <link data-trunk rel="copy-file" href="public/favicon.ico" />
     <link data-trunk rel="copy-file" href="public/icon-192.png" />

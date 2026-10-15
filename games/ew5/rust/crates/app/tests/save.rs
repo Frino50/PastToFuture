@@ -6,7 +6,7 @@ use ew5_sim::data::parse_game_data;
 
 #[test]
 fn web_save_round_trip_and_rules() {
-    let Ok(bytes) = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../public/assets/data/game.json")) else {
+    let Ok(bytes) = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../public/assets/data/game.json")) else {
         eprintln!("assets absents : test ignoré");
         return;
     };

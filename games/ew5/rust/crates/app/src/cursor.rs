@@ -1,7 +1,7 @@
 //! Curseur de la souris aux couleurs du jeu, sur tous les écrans : un gantelet doré qui pointe
 //! l'index, main ouverte sur un élément cliquable (`Ui::hot`), poing fermé tant que le bouton
 //! gauche est enfoncé. Images dans le programme
-//! (`app/cursors/`, 144 px ; sources dans `games/ew5/art/curseur/`), à `SIZE` px logiques.
+//! (`crates/app/cursors/`, 144 px ; sources dans `games/ew5/art/curseur/`), à `SIZE` px logiques.
 //!
 //! - Sur PC, c'est le curseur du système (`Pointer`) : il suit la souris sans retard ; affiché en
 //!   pixels de l'écran, il est réduit à SIZE × échelle de l'écran.

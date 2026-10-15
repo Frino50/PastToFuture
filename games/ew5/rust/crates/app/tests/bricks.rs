@@ -121,7 +121,7 @@ fn bricks_gallery() {
     let target = off.view();
     off.renderer.draw(&target, view, [0.0, 0.0, 0.0]);
     let px = off.read().unwrap();
-    write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/bricks-check.png"), w, h, &px).unwrap();
+    write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/bricks-check.png"), w, h, &px).unwrap();
     // le bouton désactivé n'a pas été cliqué, et la page n'est pas vide
     assert!(px.chunks(4).filter(|p| p[0] > 200).count() > 1000);
 }

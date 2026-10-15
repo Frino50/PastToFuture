@@ -70,7 +70,7 @@ fn replay(r: &Reference) -> Run {
 
 /// tous les reference*.json de references/, triés par nom
 fn reference_files() -> Vec<(String, std::path::PathBuf)> {
-    let mut files: Vec<_> = std::fs::read_dir("../references")
+    let mut files: Vec<_> = std::fs::read_dir("../../references")
         .into_iter()
         .flatten()
         .flatten()

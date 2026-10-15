@@ -330,7 +330,7 @@ impl ApplicationHandler for App {
 /// Icône de la fenêtre et de la barre des tâches (celle du fichier est dans ses ressources,
 /// `build.rs`).
 fn window_icon() -> Option<winit::window::Icon> {
-    let (rgba, w, h) = ew5::ui::decode_png(include_bytes!("../../public/icon-192.png"))?;
+    let (rgba, w, h) = ew5::ui::decode_png(include_bytes!("../../../public/icon-192.png"))?;
     winit::window::Icon::from_rgba(rgba, w, h).ok()
 }
 

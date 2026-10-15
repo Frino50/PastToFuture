@@ -12,7 +12,7 @@ struct Dump {
 
 #[test]
 fn hit_boss_marches_to_hero() {
-    let text = std::fs::read_to_string("../references/setups-real.json").expect("references/setups-real.json absent");
+    let text = std::fs::read_to_string("../../references/setups-real.json").expect("references/setups-real.json absent");
     let dumps: Vec<Dump> = serde_json::from_str(&text).unwrap();
     let mut setup = dumps.into_iter().find(|d| d.stage == 12).expect("niveau 12 absent").setup;
     // le boss seul, immobile à son poste tant qu'on ne le touche pas

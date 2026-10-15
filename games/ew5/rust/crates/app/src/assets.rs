@@ -48,7 +48,7 @@ impl Assets {
             let candidates = [
                 env,
                 std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("assets"))),
-                Some(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../public/assets")),
+                Some(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../public/assets")),
             ];
             let root = candidates
                 .into_iter()
