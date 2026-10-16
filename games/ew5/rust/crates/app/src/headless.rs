@@ -23,7 +23,10 @@ pub async fn device_for(
         adapter.features() & Renderer::wanted_features()
     };
     if !features.contains(Renderer::wanted_features()) {
-        log::info!("« {} » ne lit pas le BC7 : textures décodées, à demi-résolution", adapter.get_info().name);
+        log::info!(
+            "« {} » ne lit pas le BC7 : textures décodées, à demi-résolution",
+            adapter.get_info().name
+        );
     }
     // WebGL2 (navigateur sans WebGPU) : limites plus basses, ce que le rendu demande y tient
     let limits = if adapter.get_info().backend == wgpu::Backend::Gl {
@@ -50,7 +53,9 @@ pub async fn device_for(
 fn bc7_disabled() -> bool {
     #[cfg(target_arch = "wasm32")]
     {
-        web_sys::window().and_then(|w| w.location().search().ok()).is_some_and(|s| s.contains("nobc7"))
+        web_sys::window()
+            .and_then(|w| w.location().search().ok())
+            .is_some_and(|s| s.contains("nobc7"))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {

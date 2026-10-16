@@ -6,12 +6,22 @@ use super::*;
 impl Battle {
     /// setHitTest : coup d'une unité (ou de son projectile / sa magie).
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn hit_by(&mut self, team: u8, atk: f64, attack_type: &str, elemental: &str, dir: f64, e: usize, h: &HitParams, atk_building: f64) {
+    pub(super) fn hit_by(
+        &mut self,
+        team: u8,
+        atk: f64,
+        attack_type: AttackType,
+        elemental: Element,
+        dir: f64,
+        e: usize,
+        h: &HitParams,
+        atk_building: f64,
+    ) {
         if !self.is_alive_unit(e as i32) || self.u.team[e] == team {
             return;
         }
         let ke = self.kind_of(e);
-        let (resist, reduce) = (ke.resist.get(attack_type).copied().unwrap_or(0.0), ke.reduce_damage);
+        let (resist, reduce) = (ke.resist.get(attack_type), ke.reduce_damage);
         let mut dmg = atk * h.mult + self.random.next_f64() * 10.0;
         if self.u.role[e] == Role::Structure {
             dmg += atk_building * h.mult;
@@ -29,13 +39,13 @@ impl Battle {
             return;
         }
         self.apply_damage(e, dmg, team as usize);
-        self.say(e, format!("-{}", js_num(dmg)), 0.0);
+        self.say(e, format!("-{}", whole(dmg)), 0.0);
         self.bleed(e);
         if self.u.state[e] == State::Dead {
             self.fatality(e, h.fatality);
             return;
         }
-        self.reactions(e, dmg, &h.effect, h.impact, dir * h.push.abs(), elemental);
+        self.reactions(e, dmg, h.effect, h.impact, dir * h.push.abs(), elemental);
         self.command_ai(e);
     }
 
@@ -59,7 +69,16 @@ impl Battle {
 
     /// setDamageHit : dégâts fixes (sorts).
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn hit_fixed(&mut self, e: usize, damage: f64, effect: &str, elemental: &str, impact: f64, push: f64, fatality: f64) {
+    pub(super) fn hit_fixed(
+        &mut self,
+        e: usize,
+        damage: f64,
+        effect: HitEffect,
+        elemental: Element,
+        impact: f64,
+        push: f64,
+        fatality: f64,
+    ) {
         if !self.is_alive_unit(e as i32) {
             return;
         }
@@ -70,7 +89,7 @@ impl Battle {
         dmg = dmg.floor();
         let by = 1 - self.u.team[e] as usize;
         self.apply_damage(e, dmg, by);
-        self.say(e, format!("-{}", js_num(dmg)), 0.0);
+        self.say(e, format!("-{}", whole(dmg)), 0.0);
         self.bleed(e);
         if self.u.state[e] == State::Dead {
             self.fatality(e, fatality);
@@ -86,7 +105,7 @@ impl Battle {
         if !k.can_hit || self.u.role[e] == Role::Structure {
             return;
         }
-        let chance = (fatality - k.guard.get("fatality").copied().unwrap_or(0.0)).max(0.0);
+        let chance = (fatality - k.guard.fatality).max(0.0);
         if chance <= 0.0 || self.random.next_f64() > chance {
             return;
         }
@@ -135,31 +154,25 @@ impl Battle {
         }
     }
 
-    pub(super) fn reactions(&mut self, e: usize, dmg: f64, effect: &str, impact: f64, push: f64, elemental: &str) {
+    pub(super) fn reactions(&mut self, e: usize, dmg: f64, effect: HitEffect, impact: f64, push: f64, elemental: Element) {
         let ke = self.kind_of(e);
         if self.u.role[e] == Role::Structure || !ke.can_hit {
             return;
         }
-        let guard = |name: &str| ke.guard.get(name).copied().unwrap_or(0.0);
-        let chance = (impact - guard(effect)).max(0.0);
-        let guard_el = guard(match elemental {
-            "fire" => "burn",
-            "ice" => "freeze",
-            "thunder" => "shock",
-            other => other,
-        });
+        let chance = (impact - ke.guard.against_effect(effect)).max(0.0);
+        let guard_el = ke.guard.against_element(elemental);
         if self.random.next_f64() <= chance {
             self.hit_state(e, effect, push);
-        } else if effect == "fly" && self.random.next_f64() <= chance {
-            self.hit_state(e, "stun", push);
+        } else if effect == HitEffect::Fly && self.random.next_f64() <= chance {
+            self.hit_state(e, HitEffect::Stun, push);
         }
-        if !elemental.is_empty() && self.random.next_f64() > guard_el {
+        if elemental != Element::None && self.random.next_f64() > guard_el {
             let u = &self.u;
             let said = match elemental {
-                "fire" if u.t_burn[e] <= 0.0 => Some(("BURN", 1.0)),
-                "poison" if u.t_poison[e] <= 0.0 => Some(("POISON", 3.0)),
-                "ice" if u.t_freeze[e] <= 0.0 => Some(("FREEZE", 4.0)),
-                "thunder" if u.t_shock[e] <= 0.0 => Some(("STUN", 5.0)),
+                Element::Fire if u.t_burn[e] <= 0.0 => Some(("BURN", 1.0)),
+                Element::Poison if u.t_poison[e] <= 0.0 => Some(("POISON", 3.0)),
+                Element::Ice if u.t_freeze[e] <= 0.0 => Some(("FREEZE", 4.0)),
+                Element::Thunder if u.t_shock[e] <= 0.0 => Some(("STUN", 5.0)),
                 _ => None,
             };
             if let Some((text, style)) = said {
@@ -167,27 +180,27 @@ impl Battle {
             }
             let u = &mut self.u;
             match elemental {
-                "fire" => {
+                Element::Fire => {
                     u.burn_dmg[e] = (dmg * 0.2) as f32;
                     u.t_burn[e] = DOT_TIME as f32;
                     u.t_poison[e] = 0.0;
                     u.t_freeze[e] = 0.0;
                     u.t_shock[e] = 0.0;
                 }
-                "poison" => {
+                Element::Poison => {
                     u.poison_dmg[e] = (dmg * 0.2) as f32;
                     u.t_poison[e] = DOT_TIME as f32;
                     u.t_burn[e] = 0.0;
                     u.t_freeze[e] = 0.0;
                     u.t_shock[e] = 0.0;
                 }
-                "ice" => {
+                Element::Ice => {
                     u.t_freeze[e] = STUN_TIME as f32;
                     u.t_burn[e] = 0.0;
                     u.t_poison[e] = 0.0;
                     u.t_shock[e] = 0.0;
                 }
-                "thunder" => {
+                Element::Thunder => {
                     u.t_shock[e] = STUN_TIME as f32;
                     u.t_burn[e] = 0.0;
                     u.t_poison[e] = 0.0;
@@ -198,13 +211,13 @@ impl Battle {
         }
     }
 
-    pub(super) fn hit_state(&mut self, e: usize, effect: &str, push: f64) {
-        if effect == "fly" {
+    pub(super) fn hit_state(&mut self, e: usize, effect: HitEffect, push: f64) {
+        if effect == HitEffect::Fly {
             self.u.vx[e] = (-1.0 + self.random.next_f64() * 2.0 + push) as f32;
             self.u.lift_v[e] = (-(8.0 + self.random.next_f64() * 2.0 + push.abs())) as f32;
             self.u.lift[e] = (self.u.lift[e] as f64 + self.u.lift_v[e] as f64 * 0.5) as f32;
             self.set_anim(e, State::Fly, Anim::Fly);
-        } else if effect == "stun" {
+        } else if effect == HitEffect::Stun {
             self.u.vx[e] = push as f32;
             self.set_anim(e, State::Hit, Anim::Hit);
         }
@@ -216,7 +229,7 @@ impl Battle {
         }
         let e = e as usize;
         self.u.hp[e] = (self.u.max_hp[e] as f64).min(self.u.hp[e] as f64 + amount) as f32;
-        self.say(e, format!("+{}", js_num(amount.floor())), 2.0);
+        self.say(e, format!("+{}", whole(amount.floor())), 2.0);
     }
 
     pub(super) fn set_buff(&mut self, e: usize, kind: &str) {
@@ -249,12 +262,12 @@ impl Battle {
         if Self::tick_timer(&mut self.u.t_burn, i) && self.u.state[i] != State::Dead {
             let d = (self.u.burn_dmg[i] as f64 * (1.0 + self.random.next_f64() * 0.2)).floor();
             self.apply_damage(i, d, by);
-            self.say(i, format!("-{}", js_num(d)), 1.0);
+            self.say(i, format!("-{}", whole(d)), 1.0);
         }
         if Self::tick_timer(&mut self.u.t_poison, i) && self.u.state[i] != State::Dead {
             let d = (self.u.poison_dmg[i] as f64 * (1.0 + self.random.next_f64() * 0.2)).floor();
             self.apply_damage(i, d, by);
-            self.say(i, format!("-{}", js_num(d)), 3.0);
+            self.say(i, format!("-{}", whole(d)), 3.0);
         }
         if Self::tick_timer(&mut self.u.t_regen, i) {
             let amount = self.u.max_hp[i] as f64 * 0.05;

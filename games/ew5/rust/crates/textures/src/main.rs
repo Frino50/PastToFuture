@@ -247,7 +247,10 @@ fn main() {
     } else if dst.extension().is_some_and(|x| x == "ktx2") {
         vec![(src.clone(), dst.clone())]
     } else {
-        vec![(src.clone(), dst.join(src.file_name().expect("nom du fichier")).with_extension("ktx2"))]
+        vec![(
+            src.clone(),
+            dst.join(src.file_name().expect("nom du fichier")).with_extension("ktx2"),
+        )]
     };
     let (mut total, mut raw) = (0usize, 0u64);
     for (f, out) in &jobs {

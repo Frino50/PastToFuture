@@ -18,6 +18,7 @@
 //! Compétences et accessoires : cases rondes cerclées d'acier (`Ui::ring_frame`), sans engrenage.
 
 use ew5_sim::data::{total_stats, AbilityRow, GameData, PlayerBonus};
+use ew5_sim::setup::AttackType;
 
 use super::{js_number, GameCtx, Nav, Screen};
 use crate::bricks::{ink, Band, GearLook, GearStyle, Ground, Layers, Ui};
@@ -67,7 +68,11 @@ fn unit_sheet(data: &GameData, save: &Save, id: i64) -> (String, Vec<StatLine>) 
     let row = data.units.iter().find(|u| u.id == id);
     let st = row.map(|r| total_stats(data, r, Some(&save.bonus(data, &r.name_id))));
     let v = |f: fn(&ew5_sim::data::TotalStats) -> f64| st.as_ref().map_or(String::new(), |s| js_number(f(s)));
-    let res = |r: &str| st.as_ref().map_or("", |s| resist_str(s.resist.get(r).copied())).to_string();
+    let res = |r: &str| {
+        st.as_ref()
+            .map_or("", |s| resist_str(s.resist.of(AttackType::parse(r))))
+            .to_string()
+    };
     let line = |k, v: String, x: String| StatLine {
         k,
         v,

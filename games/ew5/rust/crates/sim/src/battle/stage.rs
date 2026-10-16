@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// Options de `World.spawn`.
+/// Options de création d'une unité (`Battle::spawn`).
 #[derive(Default)]
 pub(super) struct SpawnOpts {
     pub(super) group: Option<f64>,
@@ -17,14 +17,14 @@ pub(super) struct SpawnOpts {
 
 pub(super) struct Wave {
     pub(super) pool: String,
-    pub(super) level: f64,
+    pub(super) level: u32,
     pub(super) delay: f64,
     pub(super) timer: f64,
 }
 
 pub(super) struct Portal {
     pub(super) spawn: String,
-    pub(super) level: f64,
+    pub(super) level: u32,
     pub(super) group: u8,
     /// grotte (`portalcave`) : ses unités sortent par son entrée (règle `CAVE_EXIT`)
     pub(super) cave: bool,
@@ -37,7 +37,7 @@ pub const CAVE_MOUTH: (f64, f64) = (3.0, 12.0);
 pub(super) const CAVE_POSTS: (f64, f64) = (20.0, 80.0);
 
 impl Battle {
-    /// Remet la bataille au départ (StageBattle.reset).
+    /// Remet la bataille au départ.
     pub fn reset(&mut self) {
         self.random.seed(self.seed);
         self.clear();
@@ -135,8 +135,8 @@ impl Battle {
     }
 
     /// Une unité tirée de la réserve ; renvoie son numéro (-1 si aucune).
-    pub(super) fn spawn_from_pool(&mut self, pool: &str, level: f64, x: f64, group: u8, post: f64) -> i32 {
-        let list = match self.setup.pools.get(pool).and_then(|p| p.get(&js_key(level))) {
+    pub(super) fn spawn_from_pool(&mut self, pool: &str, level: u32, x: f64, group: u8, post: f64) -> i32 {
+        let list = match self.setup.pools.get(pool).and_then(|p| p.get(&level)) {
             Some(l) if !l.is_empty() => l.clone(),
             _ => return -1,
         };
@@ -289,7 +289,7 @@ impl Battle {
         }
     }
 
-    /// Un pas de simulation (StageBattle.step).
+    /// Un pas de simulation.
     pub fn step(&mut self) {
         self.steps += 1;
         if self.result.is_none() {
@@ -404,7 +404,7 @@ impl Battle {
     pub fn group_count(&self, group: u8) -> i32 {
         self.group_count[group as usize]
     }
-    /// Teinte d'état à afficher (TINTS de world.ts : brûlure, poison, gel, foudre, rage,
+    /// Teinte d'état à afficher (brûlure, poison, gel, foudre, rage,
     /// bouclier, régénération), ajout RVB sur 255.
     pub fn tint(&self, i: usize) -> Option<[u32; 3]> {
         let u = &self.u;
@@ -426,7 +426,7 @@ impl Battle {
             None
         }
     }
-    /// Zone touchée par un sort autour du point visé (Effects.spellArea) : (x0, x1, allié).
+    /// Zone touchée par un sort autour du point visé : (x0, x1, allié).
     pub fn spell_area(&self, name: &str) -> Option<(f64, f64, bool)> {
         let s = self.setup.spells.get(name)?;
         if s.kind == "firstaid" || s.kind == "build" {

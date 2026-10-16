@@ -15,7 +15,8 @@ use crate::draw::{Background, WorldArt, EMERGE_S};
 use crate::fx::{fog_image, Fog, Weather};
 use crate::gpu::{Renderer, View};
 use crate::hud::{
-    battle_bar, battle_menu, cursor_requests, order_cursor, result_dialog, HudAction, HudData, HudSlot, HudSpell, HudState, OrderCursor, ResultInfo,
+    battle_bar, battle_menu, cursor_requests, order_cursor, result_dialog, HudAction, HudData, HudSlot, HudSpell, HudState, OrderCursor,
+    ResultInfo,
 };
 use crate::text::{glyph_sheet, load_font, DamageTexts, DAMAGE_FONT};
 

@@ -90,11 +90,11 @@ impl Battle {
         u.prev_lift[i] = 0.0;
         u.lift_v[i] = 0.0;
         u.vx[i] = 0.0;
-        let hp = or_js(opts.hp, k_hp) as f32;
+        let hp = nonzero_or(opts.hp, k_hp) as f32;
         u.hp[i] = hp;
         u.max_hp[i] = hp;
-        u.atk[i] = or_js(opts.attack, k_attack) as f32;
-        u.scale[i] = or_js(opts.scale, 1.0) as f32;
+        u.atk[i] = nonzero_or(opts.attack, k_attack) as f32;
+        u.scale[i] = nonzero_or(opts.scale, 1.0) as f32;
         u.speed[i] = (k_speed + self.random.next_f64() * 0.5 * FLASH_FPS) as f32;
         let post = opts.post.unwrap_or(x) as f32;
         u.post[i] = post;

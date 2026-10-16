@@ -1,11 +1,10 @@
-//! La bataille : portage de `world.ts` (unités), `effects.ts` (projectiles, magies, sorts,
-//! impacts, sang) et `stage.ts` (règles du niveau), au bit près.
+//! La bataille : unités, effets (projectiles, magies, sorts, impacts, sang) et règles du niveau,
+//! dans une seule structure `Battle`, répartie en fichiers (`stage`, `units`, `combat`,
+//! `behavior`, `effects`).
 //!
-//! En TypeScript ce sont trois objets qui s'appellent les uns les autres (World ↔ Effects,
-//! World → StageBattle par des rappels) ; ici une seule structure `Battle` les regroupe, avec
-//! les tableaux des unités dans `u` et ceux des effets dans `fx`. Les opérations et les tirages
-//! au hasard se font dans le même ordre, et les valeurs rangées dans des Float32Array en
-//! TypeScript sont des `f32` ici (calcul en `f64`, puis arrondi au rangement, comme JavaScript).
+//! Les unités et les effets sont rangés « par colonnes » : un tableau par propriété (`u.x`,
+//! `u.hp`…), parcouru d'un bout à l'autre à chaque pas, ce qui est rapide. Les valeurs sont
+//! rangées en `f32` (calcul en `f64`, puis arrondi au rangement).
 
 /// Agrandit d'un coup tous ces tableaux (unités ou effets) à `cap` éléments. Définie avant les
 /// sous-modules, qui s'en servent.
@@ -27,7 +26,7 @@ use stage::{Portal, SpawnOpts, Wave};
 pub use units::Units;
 
 use crate::random::Random;
-use crate::setup::{js_key, AttackEvent, Box4, Command, FxKind, HitParams, Kind, Setup};
+use crate::setup::{AttackEvent, AttackType, Box4, Command, Element, FxKind, HitEffect, HitParams, Kind, Setup};
 use crate::simmath::{atan2, cos, sin, DRAG_30, DRAG_98};
 
 pub const FLASH_FPS: f64 = 22.0;
@@ -107,15 +106,16 @@ pub enum Mode {
     Part,
 }
 
-/// `a || b` de JavaScript pour un nombre facultatif : b si a est absent, 0 ou NaN.
-fn or_js(a: Option<f64>, b: f64) -> f64 {
+/// a si elle est donnée et non nulle, sinon b (dans les données, 0 veut dire « valeur par
+/// défaut »).
+fn nonzero_or(a: Option<f64>, b: f64) -> f64 {
     match a {
         Some(v) if v != 0.0 && !v.is_nan() => v,
         _ => b,
     }
 }
 
-/// `Math.sign(x) || d` de JavaScript.
+/// Signe de x (1 ou -1), ou d si x est nul.
 fn sign_or(x: f64, d: f64) -> f64 {
     if x > 0.0 {
         1.0
@@ -126,7 +126,8 @@ fn sign_or(x: f64, d: f64) -> f64 {
     }
 }
 
-/// getResistanceMult.
+/// Part des dégâts retirée par une résistance (1 : la moitié, -1 : la moitié en plus, -2 et
+/// moins : le double).
 fn resist_mult(r: f64) -> f64 {
     if r >= 1.0 {
         0.5
@@ -139,29 +140,21 @@ fn resist_mult(r: f64) -> f64 {
     }
 }
 
-/// Événement émis pendant un pas, pour le jeu (onSound et onText de world.ts) : son à jouer,
-/// ou texte au-dessus d'une unité (dégâts, soins, états). Sans effet sur la simulation.
+/// Événement émis pendant un pas, pour le jeu : son à jouer, texte au-dessus d'une unité (dégâts,
+/// soins, états), unité qui sort d'une grotte. Sans effet sur la simulation.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     /// nom du son, volume, position x
     Sound(String, f64, f64),
     /// texte, style (0 dégâts, 1 brûlure, 2 soin, 3 poison, 4 gel, 5 foudre), position x, y
     Text(String, f64, f64, f64),
-    /// unité qui sort d'une grotte (règle `CAVE_EXIT`) : son numéro
+    /// unité qui sort d'une grotte : son numéro
     Emerge(usize),
 }
 
-/// Nombre écrit comme en JavaScript (`${n}`) pour les nombres entiers des textes.
-fn js_num(v: f64) -> String {
-    if v.is_nan() {
-        "NaN".to_string()
-    } else if v == 0.0 {
-        "0".to_string()
-    } else if v.fract() == 0.0 && v.abs() < 1e21 {
-        format!("{}", v as i64)
-    } else {
-        format!("{v}")
-    }
+/// Nombre entier (dégâts, soins) écrit sans décimale.
+fn whole(v: f64) -> String {
+    format!("{}", v as i64)
 }
 
 /// Résultat de la bataille.
@@ -186,14 +179,14 @@ pub struct Battle {
     slot_timer: Vec<f64>,
     waves: Vec<Wave>,
     portals: HashMap<usize, Portal>,
-    /// boss vivants, dans l'ordre d'apparition (Set de JavaScript)
+    /// boss vivants, dans l'ordre d'apparition
     boss: Vec<usize>,
     /// ordres reçus depuis le début (replay)
     pub commands: Vec<Command>,
     /// sons et textes émis depuis le dernier `take_events`
     pub events: Vec<Event>,
 
-    // --- world.ts
+    // --- unités
     kind_index: HashMap<String, usize>,
     max_body: f64,
     capacity: usize,
@@ -211,7 +204,7 @@ pub struct Battle {
     pending: Vec<usize>,
     hit_buf: Vec<usize>,
 
-    // --- effects.ts
+    // --- effets
     fx_index: HashMap<String, usize>,
     fx_count: usize,
     fx_cap: usize,
@@ -221,7 +214,7 @@ pub struct Battle {
 }
 
 impl Battle {
-    /// Construit la bataille (StageBattle) et la met au départ, avec cette graine.
+    /// Construit la bataille et la met au départ, avec cette graine.
     pub fn new(setup: Setup, seed: u32) -> Self {
         let kind_index = setup.kinds.iter().enumerate().map(|(i, k)| (k.key.clone(), i)).collect();
         let fx_index = setup.fx_kinds.iter().enumerate().map(|(i, k)| (k.name.clone(), i)).collect();

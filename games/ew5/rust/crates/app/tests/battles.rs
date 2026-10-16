@@ -78,7 +78,12 @@ fn create(data: &GameData, stage: i64, hero: &str, seed: u32) -> Scenario {
     let mut army: Vec<_> = data.units.iter().filter(|u| u.desc == format!("{faction} unit")).collect();
     army.sort_by_key(|u| u.id);
     let formation: Vec<String> = army.iter().take(5).map(|u| u.name_id.clone()).collect();
-    let spells: Vec<String> = h.abilities.iter().filter(|a| a.starts_with("s_") || a.starts_with("b_")).cloned().collect();
+    let spells: Vec<String> = h
+        .abilities
+        .iter()
+        .filter(|a| a.starts_with("s_") || a.starts_with("b_"))
+        .cloned()
+        .collect();
     let length = data.stages.iter().find(|s| s.id == stage).map_or(2000.0, |s| s.length);
     let mut dice = Dice(seed.wrapping_mul(2_654_435_761) | 1);
     let mut commands = Vec::new();
@@ -110,7 +115,15 @@ fn snapshot(b: &Battle) -> u32 {
     let kinds = &b.setup().kinds;
     let mut units: Vec<(u8, &str, u32, u32, u32)> = (0..b.high())
         .filter(|&i| u.alive[i] != 0)
-        .map(|i| (u.team[i], kinds[u.kind[i] as usize].key.as_str(), u.x[i].to_bits(), u.y[i].to_bits(), u.hp[i].to_bits()))
+        .map(|i| {
+            (
+                u.team[i],
+                kinds[u.kind[i] as usize].key.as_str(),
+                u.x[i].to_bits(),
+                u.y[i].to_bits(),
+                u.hp[i].to_bits(),
+            )
+        })
         .collect();
     units.sort();
     let mut h: u32 = 0x811c_9dc5;
@@ -142,7 +155,13 @@ fn replay(assets: &Assets, data: &GameData, s: &Scenario) -> Vec<u32> {
         hero: s.hero.clone(),
         formation: s.formation.clone(),
         spells: vec![(s.hero.clone(), s.spells.clone())],
-        bonus: vec![(s.hero.clone(), PlayerBonus { abilities: vec![], item: 0 })],
+        bonus: vec![(
+            s.hero.clone(),
+            PlayerBonus {
+                abilities: vec![],
+                item: 0,
+            },
+        )],
     };
     let scene = pollster::block_on(BattleScene::load(assets, data, &setup, s.seed)).unwrap_or_else(|e| panic!("{} : {e}", s.name()));
     let mut b = scene.battle;
@@ -173,7 +192,10 @@ fn same_battles_as_references() {
     if std::env::var_os("EW5_WRITE_REFERENCES").is_some() {
         let mut scenarios: Vec<Scenario> = match std::fs::read_to_string(FILE) {
             Ok(text) => serde_json::from_str(&text).expect("battles.json illisible"),
-            Err(_) => SCENARIOS.iter().map(|&(stage, hero, seed)| create(&data, stage, hero, seed)).collect(),
+            Err(_) => SCENARIOS
+                .iter()
+                .map(|&(stage, hero, seed)| create(&data, stage, hero, seed))
+                .collect(),
         };
         for s in &mut scenarios {
             s.snapshots = replay(&assets, &data, s);

@@ -174,7 +174,9 @@ impl Banner {
         let width = |i: usize, t: &str| ui.measure(&letter_style(&parts[self.rest[i].0]), t) * self.rest[i].2;
         let mut order: Vec<usize> = (0..self.rest.len()).collect();
         order.sort_by(|&a, &b| self.rest[a].1.total_cmp(&self.rest[b].1));
-        let (Some(&first), Some(&last)) = (order.first(), order.last()) else { return Vec::new() };
+        let (Some(&first), Some(&last)) = (order.first(), order.last()) else {
+            return Vec::new();
+        };
         let mut x = vec![0.0; self.rest.len()];
         let size = |i: usize| parts[self.rest[i].0].size * self.rest[i].2;
         for w in order.windows(2) {

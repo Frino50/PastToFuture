@@ -41,7 +41,15 @@ fn world_map_tiles_and_svg() {
         f64::from(h),
         1.0,
     );
-    draw_image(&mut r.data, images.get("frames/steel-plate.svg").unwrap(), 100.0, 100.0, 256.0, 256.0, 1.0);
+    draw_image(
+        &mut r.data,
+        images.get("frames/steel-plate.svg").unwrap(),
+        100.0,
+        100.0,
+        256.0,
+        256.0,
+        1.0,
+    );
     let view = View {
         sx: 2.0 / w as f32,
         sy: -2.0 / h as f32,

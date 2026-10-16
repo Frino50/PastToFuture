@@ -80,7 +80,9 @@ pub async fn prune_cache(keep: std::collections::HashSet<String>) {
     for req in js_sys::Array::from(&keys).iter() {
         let Ok(req) = req.dyn_into::<web_sys::Request>() else { continue };
         let url = req.url();
-        let path = web_sys::Url::new(&url).map(|u| format!("{}{}", u.pathname(), u.search())).unwrap_or(url);
+        let path = web_sys::Url::new(&url)
+            .map(|u| format!("{}{}", u.pathname(), u.search()))
+            .unwrap_or(url);
         if !keep.contains(&path) {
             let _ = JsFuture::from(cache.delete_with_request(&req)).await;
             removed += 1;
@@ -101,7 +103,10 @@ async fn fetch(url: &str) -> Result<web_sys::Response, String> {
     let err = |e: JsValue| format!("{url} : {}", js_error(&e));
     let init = web_sys::RequestInit::new();
     init.set_cache(web_sys::RequestCache::NoCache);
-    let resp: web_sys::Response = JsFuture::from(window().fetch_with_str_and_init(url, &init)).await.map_err(err)?.unchecked_into();
+    let resp: web_sys::Response = JsFuture::from(window().fetch_with_str_and_init(url, &init))
+        .await
+        .map_err(err)?
+        .unchecked_into();
     if !resp.ok() {
         return Err(format!("{url} : {} {}", resp.status(), resp.status_text()));
     }
@@ -230,7 +235,11 @@ async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Runnin
             .await
             .is_ok()
     };
-    let backends = if webgpu { wgpu::Backends::BROWSER_WEBGPU } else { wgpu::Backends::GL };
+    let backends = if webgpu {
+        wgpu::Backends::BROWSER_WEBGPU
+    } else {
+        wgpu::Backends::GL
+    };
     let instance = wgpu::Instance::new(descriptor(backends));
     let surface = instance
         .create_surface(wgpu::SurfaceTarget::Canvas(canvas))

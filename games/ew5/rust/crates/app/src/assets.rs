@@ -13,10 +13,10 @@
 //! `pnpm ew5-rust:exe`) : un seul fichier à copier n'importe où. Windows ne lit que le début du
 //! fichier pour lancer le programme ; le jeu retrouve ses fichiers par l'index de la fin.
 
-#[cfg(not(target_arch = "wasm32"))]
-use std::{collections::HashMap, sync::Arc};
 #[cfg(target_arch = "wasm32")]
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
+#[cfg(not(target_arch = "wasm32"))]
+use std::{collections::HashMap, sync::Arc};
 
 use serde::de::DeserializeOwned;
 

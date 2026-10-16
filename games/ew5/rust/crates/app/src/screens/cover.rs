@@ -348,7 +348,10 @@ fn draw_plaque(ui: &mut Ui, r: Rect, st: &TextStyle, label: &str, pad: (f64, f64
     ] {
         ui.fill(side, gold);
     }
-    ui.fill([x + s, y + s, w - 2.0 * s, h - 2.0 * s], [8.0 / 255.0, 6.0 / 255.0, 4.0 / 255.0, mix(0.45, 0.7)]);
+    ui.fill(
+        [x + s, y + s, w - 2.0 * s, h - 2.0 * s],
+        [8.0 / 255.0, 6.0 / 255.0, 4.0 / 255.0, mix(0.45, 0.7)],
+    );
     let color = [0, 1, 2, 3].map(|c| mix(st.color[c], CREAM_HOT[c]));
     let st = TextStyle { color, ..st.clone() }.shadow(0.0, s, 2.0 * s, [0.0, 0.0, 0.0, 1.0]);
     ui.label(&st, label, x + pad.0 * s, y + pad.1 * s + base);

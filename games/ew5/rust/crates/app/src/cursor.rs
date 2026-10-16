@@ -124,7 +124,11 @@ impl Pointer {
     /// l'échelle de l'écran change (fenêtre passée sur un autre écran).
     pub fn window_event(&mut self, el: &ActiveEventLoop, window: &Window, event: &WindowEvent) {
         let pressed = match event {
-            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => state.is_pressed(),
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => state.is_pressed(),
             // bouton relâché hors de la fenêtre : on ne le saura pas
             WindowEvent::Focused(false) | WindowEvent::CursorLeft { .. } => false,
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {

@@ -1,5 +1,5 @@
-//! Données d'une bataille, lues du JSON produit par `src/game/simSetup.ts` : types d'unités et
-//! leurs animations, effets, tables des projectiles / magies / sorts, et le niveau.
+//! Données d'une bataille, préparées par `data::prepare_battle` : types d'unités et leurs
+//! animations, effets, tables des projectiles / magies / sorts, et le niveau.
 
 use std::collections::HashMap;
 
@@ -11,27 +11,193 @@ pub type Box4 = [f64; 4];
 /// Sons (nom, volume) joués ensemble.
 pub type Sounds = Vec<(String, f64)>;
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+/// Type d'une attaque, et de la résistance qui s'y oppose.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum AttackType {
+    /// aucun (bâtiments)
+    #[default]
+    None,
+    Strike,
+    Slash,
+    Pierce,
+    Magic,
+}
+
+impl AttackType {
+    pub const ALL: [Self; 4] = [Self::Strike, Self::Slash, Self::Pierce, Self::Magic];
+
+    /// Nom dans les données (`strike`…) ; autre chose : aucun.
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "strike" => Self::Strike,
+            "slash" => Self::Slash,
+            "pierce" => Self::Pierce,
+            "magic" => Self::Magic,
+            _ => Self::None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Strike => "strike",
+            Self::Slash => "slash",
+            Self::Pierce => "pierce",
+            Self::Magic => "magic",
+        }
+    }
+}
+
+/// Élément d'une attaque : l'état qu'il peut donner (brûlure, gel…).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum Element {
+    #[default]
+    None,
+    Fire,
+    Ice,
+    Thunder,
+    Poison,
+    Dark,
+}
+
+impl Element {
+    /// Nom dans les données (`fire`…) ; autre chose : aucun.
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "fire" => Self::Fire,
+            "ice" => Self::Ice,
+            "thunder" => Self::Thunder,
+            "poison" => Self::Poison,
+            "dark" => Self::Dark,
+            _ => Self::None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Fire => "fire",
+            Self::Ice => "ice",
+            Self::Thunder => "thunder",
+            Self::Poison => "poison",
+            Self::Dark => "dark",
+        }
+    }
+}
+
+/// Ce qu'un coup fait à sa cible si elle n'y résiste pas.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum HitEffect {
+    #[default]
+    None,
+    /// recule, sonnée
+    Stun,
+    /// projetée en l'air
+    Fly,
+}
+
+impl HitEffect {
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "stun" => Self::Stun,
+            "fly" => Self::Fly,
+            _ => Self::None,
+        }
+    }
+}
+
+/// Résistance à chaque type d'attaque (1 : moitié des dégâts, -1 : moitié en plus…) ; absente
+/// quand rien n'est inscrit (bâtiments), ce que l'écran de formation distingue de 0.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub struct Resists {
+    pub strike: Option<f64>,
+    pub slash: Option<f64>,
+    pub pierce: Option<f64>,
+    pub magic: Option<f64>,
+}
+
+impl Resists {
+    /// Résistance inscrite à ce type d'attaque.
+    pub fn of(&self, t: AttackType) -> Option<f64> {
+        match t {
+            AttackType::None => None,
+            AttackType::Strike => self.strike,
+            AttackType::Slash => self.slash,
+            AttackType::Pierce => self.pierce,
+            AttackType::Magic => self.magic,
+        }
+    }
+
+    pub fn set(&mut self, t: AttackType, v: Option<f64>) {
+        match t {
+            AttackType::None => {}
+            AttackType::Strike => self.strike = v,
+            AttackType::Slash => self.slash = v,
+            AttackType::Pierce => self.pierce = v,
+            AttackType::Magic => self.magic = v,
+        }
+    }
+
+    /// Résistance à ce type d'attaque, 0 si rien n'est inscrit.
+    pub fn get(&self, t: AttackType) -> f64 {
+        self.of(t).unwrap_or(0.0)
+    }
+}
+
+/// Protection contre chaque effet ou état (chance de l'éviter, de 0 à 1).
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub struct Guards {
+    pub stun: f64,
+    pub fly: f64,
+    pub fatality: f64,
+    pub burn: f64,
+    pub freeze: f64,
+    pub shock: f64,
+    pub poison: f64,
+}
+
+impl Guards {
+    /// Protection contre l'effet d'un coup.
+    pub fn against_effect(&self, e: HitEffect) -> f64 {
+        match e {
+            HitEffect::None => 0.0,
+            HitEffect::Stun => self.stun,
+            HitEffect::Fly => self.fly,
+        }
+    }
+
+    /// Protection contre l'état que donne un élément (feu : brûlure, glace : gel…).
+    pub fn against_element(&self, e: Element) -> f64 {
+        match e {
+            Element::None | Element::Dark => 0.0,
+            Element::Fire => self.burn,
+            Element::Ice => self.freeze,
+            Element::Thunder => self.shock,
+            Element::Poison => self.poison,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
 pub struct AnimRange {
     pub start: f64,
     pub length: f64,
 }
 
-/// Paramètres d'un coup (`HitParams` de effects.ts).
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+/// Paramètres d'un coup.
+#[derive(Clone, Debug)]
 pub struct HitParams {
     pub max_targets: usize,
     pub mult: f64,
-    pub effect: String,
+    pub effect: HitEffect,
     pub impact: f64,
     pub push: f64,
     pub fatality: f64,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+/// Impact visuel d'un coup (nom de la fonction d'origine, `slashEffect`…), décalé et à l'échelle.
+#[derive(Clone, Debug)]
 pub struct HitFx {
-    #[serde(rename = "fn")]
     pub name: String,
     pub dx: f64,
     pub dy: f64,
@@ -39,22 +205,16 @@ pub struct HitFx {
 }
 
 /// Événement d'une attaque, à un instant de l'animation (s depuis son début).
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[derive(Clone, Debug)]
 pub enum AttackEvent {
-    #[serde(rename = "hit")]
     Hit {
         time: f64,
         hit: HitParams,
-        #[serde(rename = "box")]
         area: Box4,
-        #[serde(skip_serializing_if = "Option::is_none")]
         fx: Option<HitFx>,
         /// sons joués si le coup touche
-        #[serde(skip_serializing_if = "Option::is_none")]
         sounds: Option<Sounds>,
     },
-    #[serde(rename = "shot", rename_all = "camelCase")]
     Shot {
         time: f64,
         ammo: String,
@@ -63,10 +223,14 @@ pub enum AttackEvent {
         speed_rand: f64,
         aimed: bool,
     },
-    #[serde(rename = "magic")]
-    Magic { time: f64 },
-    #[serde(rename = "sound")]
-    Sound { time: f64, name: String, volume: f64 },
+    Magic {
+        time: f64,
+    },
+    Sound {
+        time: f64,
+        name: String,
+        volume: f64,
+    },
 }
 
 impl AttackEvent {
@@ -77,19 +241,18 @@ impl AttackEvent {
     }
 }
 
-/// Type d'unité de la bataille (`Kind` de world.ts, avec ce qui sert de `UnitType`).
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+/// Sorte d'unité de la bataille.
+#[derive(Clone, Debug)]
 pub struct Kind {
     pub key: String,
     pub hp: f64,
     pub attack: f64,
-    pub attack_type: String,
+    pub attack_type: AttackType,
     pub speed: f64,
     pub cooldown: f64,
-    pub resist: HashMap<String, f64>,
-    pub elemental: String,
-    pub guard: HashMap<String, f64>,
+    pub resist: Resists,
+    pub elemental: Element,
+    pub guard: Guards,
     pub structure: bool,
     pub can_hit: bool,
     pub reduce_damage: f64,
@@ -109,75 +272,63 @@ pub struct Kind {
 }
 
 /// Effet (projectile, magie, sort, impact, sang) : durée et zones de frappe de son animation.
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct FxKind {
     pub name: String,
     pub all: AnimRange,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub boom: Option<AnimRange>,
     pub frames: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub reach: Option<Box4>,
-    #[serde(rename = "hitBoxes")]
     pub hit_boxes: Vec<Option<Box4>>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug)]
 pub struct AmmoDef {
     pub symbol: String,
     pub gravity: f64,
     pub bomb: bool,
-    pub elemental: String,
+    pub elemental: Element,
     pub hit: HitParams,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub hit_frame: Option<f64>,
     /// sons à l'impact
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sounds>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct MagicHits {
     pub frames: Vec<f64>,
     pub hit: HitParams,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug)]
 pub struct MagicDef {
     pub symbol: String,
     pub at_caster: bool,
     pub hits: Vec<MagicHits>,
     /// sons au lancement, et quand la magie touche
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub cast: Option<Sounds>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sounds>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct SpellPart {
     pub dx: f64,
     pub delay: f64,
     pub scale: f64,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct SpellDef {
     pub kind: String,
     pub symbol: String,
     pub frames: Vec<f64>,
     pub damage: f64,
-    pub elemental: String,
+    pub elemental: Element,
     pub hit: HitParams,
     pub parts: Vec<SpellPart>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub building: Option<String>,
     /// sons au lancement, et quand le sort touche
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub cast: Option<Sounds>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sounds>,
 }
 
@@ -206,36 +357,32 @@ pub struct StagePortal {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hp: Option<f64>,
     pub spawn: String,
-    pub level: f64,
+    pub level: u32,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct StageWave {
     pub pool: String,
-    pub level: f64,
+    pub level: u32,
     pub delay: f64,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct Stage {
     pub units: Vec<StageUnit>,
     pub portals: Vec<StagePortal>,
     pub waves: Vec<StageWave>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct Variant {
     pub unit: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub hp: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub attack: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f64>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug)]
 pub struct Slot {
     pub kind: usize,
     pub group: u8,
@@ -244,7 +391,7 @@ pub struct Slot {
 }
 
 #[allow(non_snake_case)]
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct Rules {
     pub MAX_BUILDINGS: f64,
     pub BUILD_GROUP: u8,
@@ -255,9 +402,8 @@ pub struct Rules {
     pub WAVE_MAX: f64,
 }
 
-/// Tout le JSON de `simSetup`.
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+/// Tout ce qu'il faut pour une bataille.
+#[derive(Clone, Debug)]
 pub struct Setup {
     pub fps: f64,
     pub length: f64,
@@ -273,12 +419,12 @@ pub struct Setup {
     pub hit_fx: HashMap<String, String>,
     pub blood: HashMap<String, [String; 3]>,
     pub stage: Stage,
-    /// réserve → niveau (en texte, comme les clés d'objet JavaScript) → unités
-    pub pools: HashMap<String, HashMap<String, Vec<String>>>,
+    /// réserve → niveau → unités
+    pub pools: HashMap<String, HashMap<u32, Vec<String>>>,
     pub variants: HashMap<String, Variant>,
 }
 
-/// Ordre du joueur, appliqué avant le pas n° `step` (`BattleCommand` de stage.ts).
+/// Ordre du joueur, appliqué avant le pas n° `step`.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Command {
@@ -293,14 +439,5 @@ impl Command {
         match self {
             Self::Flag { step, .. } | Self::Spell { step, .. } => *step,
         }
-    }
-}
-
-/// Nombre JavaScript écrit comme clé d'objet (1 → "1", 1.5 → "1.5").
-pub fn js_key(v: f64) -> String {
-    if v.fract() == 0.0 && v.abs() < 1e15 {
-        format!("{}", v as i64)
-    } else {
-        format!("{v}")
     }
 }

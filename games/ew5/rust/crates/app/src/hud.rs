@@ -491,7 +491,8 @@ fn spell_area(ui: &mut Ui, r: Rect, z: f64, ally: bool) {
     ];
     let (gx, gy) = (rx / edge, ry / edge);
     let start = ui.out.len();
-    ui.grad.radial_in(&mut ui.out, [cx - gx, cy - gx, 2.0 * gx, 2.0 * gx], (cx, cy), gx, &stops, 0);
+    ui.grad
+        .radial_in(&mut ui.out, [cx - gx, cy - gx, 2.0 * gx, 2.0 * gx], (cx, cy), gx, &stops, 0);
     for p in &mut ui.out[start..] {
         p.m[3] = (2.0 * gy) as f32;
         p.m[5] = (cy - gy) as f32;

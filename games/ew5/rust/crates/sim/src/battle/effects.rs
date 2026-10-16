@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// Ce qui définit un effet (le `def` de effects.ts).
+/// Ce qui définit un effet.
 #[derive(Clone)]
 pub enum Def {
     None,
@@ -11,8 +11,8 @@ pub enum Def {
     Spell(String),
 }
 
-/// Tableaux des effets (effects.ts), de taille `capacity`.
-/// Tableaux des effets, en lecture pour le rendu (`Battle::effects`).
+/// Tableaux des effets, un par propriété (de taille `capacity`) ; en lecture pour le rendu
+/// (`Battle::effects`).
 #[derive(Default)]
 pub struct Effects {
     pub kind: Vec<u16>,
@@ -34,31 +34,31 @@ pub struct Effects {
     pub atk_b: Vec<f32>,
     pub fixed: Vec<u8>,
     pub gore: Vec<u8>,
-    pub attack_type: Vec<String>,
-    pub elemental: Vec<String>,
+    pub attack_type: Vec<AttackType>,
+    pub elemental: Vec<Element>,
     pub def: Vec<Def>,
 }
 
-/// Paramètres de dégâts d'un effet (`Source` de effects.ts).
+/// Paramètres de dégâts d'un effet.
 pub(super) struct Source {
     pub(super) team: u8,
     pub(super) owner: i32,
     pub(super) atk: f64,
     pub(super) atk_b: f64,
-    pub(super) attack_type: String,
-    pub(super) elemental: String,
+    pub(super) attack_type: AttackType,
+    pub(super) elemental: Element,
     pub(super) fixed: bool,
 }
 
 impl Source {
-    pub(super) fn fixed(team: u8, atk: f64, elemental: &str) -> Self {
+    pub(super) fn fixed(team: u8, atk: f64, elemental: Element) -> Self {
         Self {
             team,
             owner: -1,
             atk,
             atk_b: 0.0,
-            attack_type: String::new(),
-            elemental: elemental.to_string(),
+            attack_type: AttackType::None,
+            elemental,
             fixed: true,
         }
     }
@@ -72,8 +72,8 @@ impl Battle {
         }
         let f = &mut self.fx;
         grow_all!(f, cap; kind, mode, team, owner, x, y, prev_x, prev_y, vx, vy, rot, scale, flip, frame, life, atk, atk_b, fixed, gore);
-        f.attack_type.resize(cap, String::new());
-        f.elemental.resize(cap, String::new());
+        f.attack_type.resize(cap, AttackType::None);
+        f.elemental.resize(cap, Element::None);
         f.def.resize(cap, Def::None);
         self.fx_cap = cap;
     }
@@ -109,8 +109,8 @@ impl Battle {
         f.atk_b[i] = src.atk_b as f32;
         f.fixed[i] = src.fixed as u8;
         f.gore[i] = 0;
-        f.attack_type[i] = src.attack_type.clone();
-        f.elemental[i] = src.elemental.clone();
+        f.attack_type[i] = src.attack_type;
+        f.elemental[i] = src.elemental;
         f.def[i] = def;
         i as i32
     }
@@ -156,8 +156,8 @@ impl Battle {
             owner: u as i32,
             atk: self.attack_of(u),
             atk_b: t.attack_building,
-            attack_type: t.attack_type.clone(),
-            elemental: t.elemental.clone(),
+            attack_type: t.attack_type,
+            elemental: t.elemental,
             fixed: false,
         }
     }
@@ -183,8 +183,8 @@ impl Battle {
             }
         }
         let mut src = self.unit_source(u);
-        if !ammo.elemental.is_empty() {
-            src.elemental = ammo.elemental.clone();
+        if ammo.elemental != Element::None {
+            src.elemental = ammo.elemental;
         }
         let mode = if ammo.bomb { Mode::Bomb } else { Mode::Projectile };
         let i = self.fx_add(&ammo.symbol, mode, x, y, &src, Def::Ammo(ammo_key));
@@ -201,12 +201,9 @@ impl Battle {
 
     /// castMagic.
     pub(super) fn fx_magic(&mut self, u: usize) {
-        let el = self.kind_of(u).elemental.clone();
-        let key = if self.setup.magic.contains_key(&el) {
-            el
-        } else {
-            "dark".to_string()
-        };
+        // magie de l'élément de l'unité, sinon celle des ténèbres
+        let el = self.kind_of(u).elemental.name();
+        let key = if self.setup.magic.contains_key(el) { el } else { "dark" }.to_string();
         let m = self.setup.magic[&key].clone();
         let mut x = self.u.x[u] as f64;
         if !m.at_caster {
@@ -232,7 +229,7 @@ impl Battle {
         let Some(symbol) = self.setup.hit_fx.get(name).cloned() else {
             return;
         };
-        let i = self.fx_add(&symbol, Mode::Visual, x, y, &Source::fixed(0, 0.0, ""), Def::None);
+        let i = self.fx_add(&symbol, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None);
         if i >= 0 {
             self.fx.flip[i as usize] = (-dir) as i8;
             self.fx.scale[i as usize] = scale as f32;
@@ -248,7 +245,7 @@ impl Battle {
         if !self.fx_index.contains_key(&sym) {
             return;
         }
-        let i = self.fx_add(&sym, Mode::Visual, x, y, &Source::fixed(0, 0.0, ""), Def::None);
+        let i = self.fx_add(&sym, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None);
         if i >= 0 {
             let i = i as usize;
             self.fx.flip[i] = (-dir) as i8;
@@ -258,7 +255,7 @@ impl Battle {
     }
 
     pub(super) fn fx_body_break(&mut self, parts: &[String], x: f64, floor_y: f64, mid_y: f64, flying: bool) {
-        let src = Source::fixed(0, 0.0, "");
+        let src = Source::fixed(0, 0.0, Element::None);
         if !flying && self.fx_index.contains_key("blood_explode_mc") {
             let i = self.fx_add("blood_explode_mc", Mode::Visual, x, mid_y, &src, Def::None);
             self.fx.gore[i as usize] = 1;
@@ -281,7 +278,7 @@ impl Battle {
             return;
         }
         self.decals += 1;
-        let i = self.fx_add(&sym, Mode::Decal, x, y, &Source::fixed(0, 0.0, ""), Def::None);
+        let i = self.fx_add(&sym, Mode::Decal, x, y, &Source::fixed(0, 0.0, Element::None), Def::None);
         if i >= 0 {
             let i = i as usize;
             self.fx.life[i] = (100.0 + self.random.next_f64() * 100.0) as f32;
@@ -294,7 +291,7 @@ impl Battle {
         let Some(s) = self.setup.spells.get(name).cloned() else {
             return false;
         };
-        let src = Source::fixed(team, s.damage, &s.elemental);
+        let src = Source::fixed(team, s.damage, s.elemental);
         let def = || Def::Spell(name.to_string());
         if s.kind == "firstaid" {
             let h = self.hero;
@@ -358,7 +355,7 @@ impl Battle {
         true
     }
 
-    /// Effects.step.
+    /// Un pas pour tous les effets.
     pub(super) fn fx_step(&mut self) {
         let mut i: isize = 0;
         while (i as usize) < self.fx_count {
@@ -369,7 +366,7 @@ impl Battle {
         }
     }
 
-    /// Un effet ; renvoie true s'il a été retiré (remove(i--) en TypeScript).
+    /// Un effet ; renvoie true s'il a été retiré.
     pub(super) fn fx_step_one(&mut self, i: usize) -> bool {
         let f = &mut self.fx;
         f.prev_x[i] = f.x[i];
@@ -653,12 +650,12 @@ impl Battle {
     pub(super) fn fx_apply_hit(&mut self, i: usize, u: usize, h: &HitParams) {
         let f = &self.fx;
         let dir = sign_or(f.vx[i] as f64, if f.flip[i] != 0 { -(f.flip[i] as f64) } else { 1.0 });
-        let (atk, elemental) = (f.atk[i] as f64, f.elemental[i].clone());
+        let (atk, elemental) = (f.atk[i] as f64, f.elemental[i]);
         if f.fixed[i] != 0 {
-            self.hit_fixed(u, atk * h.mult, &h.effect, &elemental, h.impact, h.push, h.fatality);
+            self.hit_fixed(u, atk * h.mult, h.effect, elemental, h.impact, h.push, h.fatality);
         } else {
-            let (team, attack_type, atk_b) = (f.team[i], f.attack_type[i].clone(), f.atk_b[i] as f64);
-            self.hit_by(team, atk, &attack_type, &elemental, dir, u, h, atk_b);
+            let (team, attack_type, atk_b) = (f.team[i], f.attack_type[i], f.atk_b[i] as f64);
+            self.hit_by(team, atk, attack_type, elemental, dir, u, h, atk_b);
         }
     }
 }

@@ -4,7 +4,7 @@
 use super::*;
 
 impl Battle {
-    /// World.step.
+    /// Un pas pour toutes les unités.
     pub(super) fn world_step(&mut self) {
         self.build_targets();
         self.group_count.iter_mut().for_each(|v| *v = 0);
@@ -28,7 +28,10 @@ impl Battle {
         self.u.action_timer[i] = (self.u.action_timer[i] as f64 - DT) as f32;
 
         if self.u.state[i] == State::Dead {
-            if self.u.role[i] != Role::Structure && self.u.role[i] != Role::Hero && self.u.anim_time[i] as f64 > self.anim_duration(i) + FADE_TIME {
+            if self.u.role[i] != Role::Structure
+                && self.u.role[i] != Role::Hero
+                && self.u.anim_time[i] as f64 > self.anim_duration(i) + FADE_TIME
+            {
                 self.remove(i);
             }
             return;
@@ -185,12 +188,12 @@ impl Battle {
                     let targets: Vec<usize> = self.hit_buf[..n].to_vec();
                     let (attack_type, elemental, atk_b) = {
                         let k = &self.setup.kinds[kind];
-                        (k.attack_type.clone(), k.elemental.clone(), k.attack_building)
+                        (k.attack_type, k.elemental, k.attack_building)
                     };
                     for e in targets {
                         let atk = self.attack_of(i);
                         let dir = self.u.dir[i] as f64;
-                        self.hit_by(self.u.team[i], atk, &attack_type, &elemental, dir, e, &hit, atk_b);
+                        self.hit_by(self.u.team[i], atk, attack_type, elemental, dir, e, &hit, atk_b);
                     }
                     if n > 0 {
                         if let Some(f) = fx {

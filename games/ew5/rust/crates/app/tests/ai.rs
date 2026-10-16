@@ -18,9 +18,19 @@ fn hit_boss_marches_to_hero() {
         hero: "heroknight".into(),
         formation: vec!["hobbit".into()],
         spells: vec![("heroknight".into(), vec!["s_thunder".into()])],
-        bonus: vec![("heroknight".into(), PlayerBonus { abilities: vec![], item: 0 })],
+        bonus: vec![(
+            "heroknight".into(),
+            PlayerBonus {
+                abilities: vec![],
+                item: 0,
+            },
+        )],
     };
-    let mut setup = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1)).unwrap().battle.setup().clone();
+    let mut setup = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1))
+        .unwrap()
+        .battle
+        .setup()
+        .clone();
     // le boss seul, immobile à son poste tant qu'on ne le touche pas
     setup.stage.units.retain(|u| u.role == "boss");
     setup.stage.portals.clear();
@@ -31,11 +41,18 @@ fn hit_boss_marches_to_hero() {
     for _ in 0..200 {
         b.step();
     }
-    assert_eq!(f64::from(b.units().x[boss]), boss_x, "le boss ne doit pas bouger avant d'être touché");
+    assert_eq!(
+        f64::from(b.units().x[boss]),
+        boss_x,
+        "le boss ne doit pas bouger avant d'être touché"
+    );
     assert!(b.cast_spell("s_thunder", boss_x, 0.0));
     for _ in 0..600 {
         b.step();
     }
     let x = f64::from(b.units().x[boss]);
-    assert!(x < boss_x - 300.0, "le boss touché doit marcher vers le héros (x = {x}, poste {boss_x})");
+    assert!(
+        x < boss_x - 300.0,
+        "le boss touché doit marcher vers le héros (x = {x}, poste {boss_x})"
+    );
 }
