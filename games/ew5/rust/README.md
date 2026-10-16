@@ -39,7 +39,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 |---|---|
 | `crates/sim/` | La simulation de bataille (crate `ew5-sim`) : les règles seules, sans dessin ni son, déterministe |
 | `crates/app/` | Le jeu (crate `ew5`) : écrans, dessin, son, sauvegarde ; version web et `.exe` |
-| `crates/textures/` | L'outil des textures (crate `ew5-textures`) : PNG → `.ktx2` |
+| `crates/textures/` | L'outil des textures (crate `ew5-textures`) : PNG → `.ktx2` (BC7, RDO, zstd) |
 | `public/` | Assets du jeu et fichiers du site |
 | `references/` | Batailles de référence, rejouées par les tests |
 
@@ -87,7 +87,7 @@ Les touches de bataille sont celles de l'original (voir le [README de la version
 
 ## Assets
 
-Tout est nommé en anglais et rangé par usage. Les images sont des **textures compressées BC7** (`.ktx2`). Une carte graphique qui ne lit pas le BC7 (téléphones, tablettes, certains navigateurs en WebGL2) reçoit les textures décodées au chargement, à demi-résolution (2e niveau de mipmap des fichiers) : même mémoire, image un peu plus douce. Pour l'essayer sur une carte qui lit le BC7 : `EW5_NO_BC7=1` sur PC, `?nobc7` dans l'adresse sur le web. Les sons sont en Ogg Vorbis.
+Tout est nommé en anglais et rangé par usage. Les images sont des **textures compressées BC7** (`.ktx2`), chaque niveau de mipmap compressé en zstd, après un passage « RDO » qui rend le BC7 plus compressible (un tiers de place en moins, écart invisible). Pour faire ou refaire une texture : `cargo run --release -p ew5-textures -- <image.png | dossier> <sortie>` (options et réglages en tête de `crates/textures/src/main.rs`) ; un dossier de `.ktx2` encore en zlib peut lui être donné tel quel (`public/assets public/assets` : converties sur place). Une carte graphique qui ne lit pas le BC7 (téléphones, tablettes, certains navigateurs en WebGL2) reçoit les textures décodées au chargement, à demi-résolution (2e niveau de mipmap des fichiers) : même mémoire, image un peu plus douce. Pour l'essayer sur une carte qui lit le BC7 : `EW5_NO_BC7=1` sur PC, `?nobc7` dans l'adresse sur le web. Les sons sont en Ogg Vorbis.
 
 | Dossier | Contenu |
 |---|---|

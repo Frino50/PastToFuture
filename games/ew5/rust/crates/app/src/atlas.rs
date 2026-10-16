@@ -185,7 +185,7 @@ struct DecorJson {
 const KTX2_ID: [u8; 12] = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];
 const VK_FORMAT_BC7_UNORM_BLOCK: u32 = 145;
 
-/// Lit un KTX2 en BC7 (sans supercompression ou en zlib) ; None si ce n'en est pas un.
+/// Lit un KTX2 en BC7 (sans supercompression, en zstd ou en zlib) ; None si ce n'en est pas un.
 pub fn parse_ktx2(b: &[u8]) -> Option<Bc7Texture> {
     if b.len() < 80 || b[..12] != KTX2_ID {
         return None;
@@ -193,7 +193,7 @@ pub fn parse_ktx2(b: &[u8]) -> Option<Bc7Texture> {
     let u32_at = |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
     let u64_at = |o: usize| u64::from_le_bytes(b[o..o + 8].try_into().unwrap()) as usize;
     let (format, pw, ph, level_count, scheme) = (u32_at(12), u32_at(20), u32_at(24), u32_at(40), u32_at(44));
-    if format != VK_FORMAT_BC7_UNORM_BLOCK || (scheme != 0 && scheme != 3) {
+    if format != VK_FORMAT_BC7_UNORM_BLOCK || !matches!(scheme, 0 | 2 | 3) {
         return None;
     }
     // données clé/valeur : « ew5.size » = taille de l'image avant complétion
@@ -215,10 +215,19 @@ pub fn parse_ktx2(b: &[u8]) -> Option<Bc7Texture> {
     for n in 0..level_count.max(1) as usize {
         let at = 80 + n * 24;
         let data = &b[u64_at(at)..u64_at(at) + u64_at(at + 8)];
-        levels.push(if scheme == 3 {
-            miniz_oxide::inflate::decompress_to_vec_zlib(data).ok()?
-        } else {
-            data.to_vec()
+        levels.push(match scheme {
+            // taille décompressée du niveau : u64_at(at + 16)
+            #[cfg(not(target_arch = "wasm32"))]
+            2 => zstd::bulk::decompress(data, u64_at(at + 16)).ok()?,
+            #[cfg(target_arch = "wasm32")]
+            2 => {
+                use std::io::Read;
+                let mut out = Vec::with_capacity(u64_at(at + 16));
+                ruzstd::decoding::StreamingDecoder::new(data).ok()?.read_to_end(&mut out).ok()?;
+                out
+            }
+            3 => miniz_oxide::inflate::decompress_to_vec_zlib(data).ok()?,
+            _ => data.to_vec(),
         });
     }
     Some(Bc7Texture {

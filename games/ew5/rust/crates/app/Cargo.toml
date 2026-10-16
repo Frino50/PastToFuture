@@ -49,6 +49,8 @@ winit = "0.30.13"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 env_logger = "0.11.11"
+# textures en zstd : la bibliothèque C, 3 fois plus rapide que ruzstd (web)
+zstd = "0.14.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", optional = true, features = ["Win32_UI_WindowsAndMessaging"] }
@@ -61,6 +63,8 @@ winresource = "0.1"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 js-sys = "0.3.106"
+# textures en zstd, en Rust seul (la bibliothèque C ne se compile pas pour le web sans outils en plus)
+ruzstd = "0.9.1"
 wasm-bindgen = "0.2.129"
 wasm-bindgen-futures = "0.4.79"
 web-sys = { version = "0.3.106", features = [
