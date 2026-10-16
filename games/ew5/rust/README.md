@@ -116,6 +116,9 @@ Les données du jeu, lisibles et modifiables à la main : `units` (statistiques 
 - `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image (ou le corps de l'unité avec `area: "body"`, comme la brûlure du phénix au repos), dégâts × `mult`, effet `stun` (recul) ou `fly` (projeté), durée `stun`, recul `knock`, chance de coup fatal `fatality` ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
 - `shots` : tirs (`ammo` : `ARROW`, `SPEAR`, `STONE`, `BOMB`…, hauteur `dy`, vitesse `speed` plus un tirage jusqu'à `speedRandom`, `aimed` : vers l'ennemi visé) ;
 - `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames` ;
+- `heals` : soins de `amount` PV (± 10 %) aux alliés dans la zone de frappe de l'image (autels, châteaux) ;
+- `spawns` : unités qui sortent d'un bâtiment (`unit`), une toutes les `every` images (tirage entre les deux), au plus `max` en vie (châteaux) ;
+- `walk` : marche par à-coups, l'unité n'avance que pendant ces images de sa marche, à `speed` px par image (golem, Diablos, les bonds de Gaia) ;
 - `dashes` : élans, l'unité avance de `speed` px par image entre deux images (`[76, 101]`) ;
 - `dies` : images où l'unité se tue : le bomber passe ainsi à son animation de mort, où il fonce puis explose.
 
@@ -126,7 +129,7 @@ Les batailles de référence (`cargo test`) disent si une modification change le
 `cargo test` vérifie :
 
 - **les batailles** (`crates/app/tests/battles.rs`) : 10 scénarios (`references/battles.json` : niveau, héros, armée, sorts, graine, 100 ordres) sont préparés comme en jeu, rejoués, et doivent retrouver tous les 100 pas la même empreinte de l'état visible (unités, positions, points de vie, mana, résultat). Une réorganisation du code ne doit rien y changer. Après un changement voulu des règles, réécrire les empreintes : `EW5_WRITE_REFERENCES=1 cargo test --release -p ew5 --test battles` ;
-- le bomber qui se tue, fonce et explose, le phénix qui brûle au repos (`crates/app/tests/moves.rs`) ;
+- ce que font les unités hors de leurs coups (`crates/app/tests/moves.rs`) : le bomber qui se tue, fonce et explose, le phénix qui brûle au repos, la marche du golem et de Gaia, les sorts de construction, les hobbits du château, les soins de l'autel ;
 - l'IA, les écrans, la sauvegarde, les sons, les fonctions mathématiques et le hasard de la simulation.
 
 Captures sans fenêtre, pour regarder un écran ou une bataille :

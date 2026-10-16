@@ -49,7 +49,11 @@ pub struct UnitType {
     pub hits: Vec<HitDef>,
     pub shots: Vec<ShotDef>,
     pub magic: Vec<f64>,
-    /// élans : première et dernière image, px par image
+    /// soins : image, PV
+    pub heals: Vec<(f64, f64)>,
+    pub spawns: Option<SpawnData>,
+    /// marche par à-coups et élans : première et dernière image, px par image
+    pub walk: Vec<(f64, f64, f64)>,
     pub dashes: Vec<(f64, f64, f64)>,
     pub dies: Vec<f64>,
     pub sounds: Vec<(f64, String, f64)>,
@@ -189,12 +193,16 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         })
         .collect();
     let magic = kind.map(|k| k.magic.clone()).unwrap_or_default();
-    let dashes = kind
-        .into_iter()
-        .flat_map(|k| &k.dashes)
-        .map(|d| (d.frames[0], d.frames[1], d.speed))
-        .collect();
+    let spans = |list: &[DashData]| list.iter().map(|d| (d.frames[0], d.frames[1], d.speed)).collect::<Vec<_>>();
+    let walk = kind.map(|k| spans(&k.walk)).unwrap_or_default();
+    let dashes = kind.map(|k| spans(&k.dashes)).unwrap_or_default();
     let dies = kind.map(|k| k.dies.clone()).unwrap_or_default();
+    let heals = kind
+        .into_iter()
+        .flat_map(|k| &k.heals)
+        .flat_map(|h| h.frames.iter().map(move |&f| (f, h.amount)))
+        .collect();
+    let spawns = kind.and_then(|k| k.spawns.clone());
     let sounds = kind
         .into_iter()
         .flat_map(|k| &k.sounds)
@@ -229,6 +237,9 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         hits,
         shots,
         magic,
+        heals,
+        spawns,
+        walk,
         dashes,
         dies,
         sounds,

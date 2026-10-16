@@ -1,23 +1,28 @@
 //! Actions hors de l'attaque : le bomber se tue, fonce et explose dans son animation de mort ;
-//! le phénix au repos brûle les ennemis qui touchent son corps.
+//! le phénix au repos brûle les ennemis qui touchent son corps ; le golem et Gaia marchent par
+//! à-coups ; le château fait sortir des hobbits, l'autel soigne.
 
 use ew5::assets::Assets;
 use ew5::scene::{BattleScene, GameSetup};
-use ew5_sim::battle::{Event, State};
+use ew5_sim::battle::{Event, State, DT};
 use ew5_sim::data::{parse_game_data, PlayerBonus};
 use ew5_sim::Battle;
 
 /// Bataille du niveau 1 avec `unit` dans la formation, contre un seul ennemi très résistant
 /// posté en `enemy_x`. None sans les assets.
 fn battle(unit: &str, enemy_x: f64) -> Option<Battle> {
+    battle_with("heroknight", &[unit], None, enemy_x)
+}
+
+fn battle_with(hero: &str, formation: &[&str], spell: Option<&str>, enemy_x: f64) -> Option<Battle> {
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json")).ok()?).unwrap();
     let setup = GameSetup {
         stage: 1,
-        hero: "heroknight".into(),
-        formation: vec![unit.into()],
-        spells: vec![],
-        bonus: vec![("heroknight".into(), PlayerBonus::default())],
+        hero: hero.into(),
+        formation: formation.iter().map(|&u| u.into()).collect(),
+        spells: vec![(hero.into(), spell.into_iter().map(String::from).collect())],
+        bonus: vec![(hero.into(), PlayerBonus::default())],
     };
     let mut setup = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1))
         .unwrap()
@@ -89,4 +94,94 @@ fn phoenix_burns_at_rest() {
         }
     }
     panic!("le phénix au repos doit brûler l'ennemi qui le touche");
+}
+
+/// Secondes mises par la première unité `unit` de la formation pour aller de son entrée à x = 50
+/// (le drapeau est à 100). None si elle n'y arrive pas en une minute.
+fn time_to_flag(unit: &str) -> Option<f64> {
+    let mut b = battle(unit, 3000.0)?;
+    let key = format!("+{unit}");
+    let mut start = None;
+    for step in 0..(60.0 / DT) as usize {
+        b.step();
+        let Some(i) = (0..b.high()).find(|&i| kind_key(&b, i) == key) else {
+            continue;
+        };
+        let t = step as f64 * DT;
+        let t0 = *start.get_or_insert(t);
+        if b.units().x[i] >= 50.0 {
+            return Some(t - t0);
+        }
+    }
+    None
+}
+
+#[test]
+fn golem_and_gaia_walk_in_strides() {
+    if pollster::block_on(Assets::new().read("data/game.json")).is_err() {
+        eprintln!("assets absents : test ignoré");
+        return;
+    }
+    // le golem (vitesse 0 dans ses statistiques) avance pendant ses pas : 1 px par image sur 42
+    // des 59 images de sa marche, environ 16 px/s
+    let golem = time_to_flag("golem").expect("le golem doit marcher");
+    // Gaia ne bondit que de 67 px par tour de marche (180 images), environ 8 px/s
+    let gaia = time_to_flag("gaia").expect("Gaia doit marcher");
+    println!("golem : {golem:.1} s, Gaia : {gaia:.1} s");
+    assert!((5.0..20.0).contains(&golem), "golem : {golem} s");
+    assert!(gaia > 8.0, "Gaia trop rapide : {gaia} s");
+}
+
+/// Bataille avec un bâtiment du joueur construit en `x` (sans payer de mana).
+fn with_building(hero: &str, spell: &str, x: f64, enemy_x: f64) -> Option<Battle> {
+    let mut b = battle_with(hero, &["hobbit"], Some(spell), enemy_x)?;
+    b.step();
+    assert!(b.cast_spell(spell, x, 0.0), "{spell} : rien construit");
+    Some(b)
+}
+
+#[test]
+fn building_spells_build() {
+    for (hero, spell) in [("herodemon", "b_castle"), ("heroqueen", "b_altar"), ("heroknight", "b_wall")] {
+        if with_building(hero, spell, 300.0, 3000.0).is_none() {
+            eprintln!("assets absents : test ignoré");
+            return;
+        }
+    }
+}
+
+#[test]
+fn castle_sends_hobbits() {
+    let Some(mut b) = with_building("herodemon", "b_castle", 300.0, 3000.0) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    let hobbits = |b: &Battle| {
+        (0..b.high())
+            .filter(|&i| b.units().alive[i] != 0 && b.units().group[i] == 82)
+            .count()
+    };
+    for _ in 0..(20.0 / DT) as usize {
+        b.step();
+    }
+    // un hobbit tout de suite, puis un toutes les 4,4 à 8,7 s
+    let n = hobbits(&b);
+    assert!((3..=5).contains(&n), "hobbits sortis du château en 20 s : {n}");
+}
+
+#[test]
+fn altar_heals_allies() {
+    // l'autel au milieu des troupes (drapeau en 100), un ennemi à portée : il s'anime et soigne
+    // les alliés autour de lui
+    let Some(mut b) = with_building("heroqueen", "b_altar", 110.0, 200.0) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    for _ in 0..(30.0 / DT) as usize {
+        b.step();
+        if b.events.iter().any(|e| matches!(e, Event::Text(t, ..) if t.starts_with('+'))) {
+            return;
+        }
+    }
+    panic!("l'autel n'a soigné personne");
 }

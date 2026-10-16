@@ -37,6 +37,8 @@ pub struct Units {
     pub t_regen: Vec<f32>,
     pub t_recover: Vec<f32>,
     pub t_regen2: Vec<f32>,
+    /// prochaine sortie d'unité d'un bâtiment (château)
+    pub t_spawn: Vec<f32>,
     pub t_burn: Vec<f32>,
     pub t_poison: Vec<f32>,
     pub t_freeze: Vec<f32>,
@@ -54,7 +56,7 @@ impl Battle {
         }
         let u = &mut self.u;
         grow_all!(u, cap; alive, team, kind, state, anim, group, role, dir, next_event, x, prev_x, y, lift, prev_lift, lift_v, vx, hp,
-            max_hp, atk, scale, speed, post, move_to, action_timer, anim_time, t_rage, t_shield, t_regen, t_recover, t_regen2, t_burn,
+            max_hp, atk, scale, speed, post, move_to, action_timer, anim_time, t_rage, t_shield, t_regen, t_recover, t_regen2, t_spawn, t_burn,
             t_poison, t_freeze, t_shock, burn_dmg, poison_dmg, fresh);
         for t in 0..2 {
             self.sorted_idx[t].resize(cap, 0);
@@ -103,6 +105,7 @@ impl Battle {
         for t in [
             &mut u.t_recover,
             &mut u.t_regen2,
+            &mut u.t_spawn,
             &mut u.t_rage,
             &mut u.t_shield,
             &mut u.t_regen,
@@ -280,10 +283,20 @@ impl Battle {
 
     /// Ennemis dont le corps touche la zone `area` de l'unité i regardant vers `dir`.
     pub(super) fn enemies_in_box(&mut self, i: usize, area: Box4, dir: f64, max: usize) -> usize {
+        self.in_box(i, false, area, dir, max)
+    }
+
+    /// Alliés de `i` (ni lui ni les bâtiments) dont le corps touche la zone, dans `hit_buf`.
+    pub(super) fn allies_in_box(&mut self, i: usize, area: Box4, dir: f64) -> usize {
+        self.in_box(i, true, area, dir, usize::MAX)
+    }
+
+    fn in_box(&mut self, i: usize, allies: bool, area: Box4, dir: f64, max: usize) -> usize {
         let (x, s) = (self.u.x[i] as f64, self.u.scale[i] as f64);
         let h0 = if dir < 0.0 { x + area[0] * s } else { x - area[2] * s };
         let h1 = if dir < 0.0 { x + area[2] * s } else { x - area[0] * s };
-        let t = 1 - self.u.team[i] as usize;
+        let own = self.u.team[i] as usize;
+        let t = if allies { own } else { 1 - own };
         let n = self.sorted_count[t];
         self.hit_buf.clear();
         let mut found = 0;
@@ -291,7 +304,8 @@ impl Battle {
         while j < n && self.sorted_x[t][j] as f64 <= h1 + self.max_body * 1.5 {
             let e = self.sorted_idx[t][j] as usize;
             let (bx0, bx1) = self.body_x(e);
-            if bx1 >= h0 && bx0 <= h1 {
+            let other = !allies || e != i && self.u.role[e] != Role::Structure;
+            if other && bx1 >= h0 && bx0 <= h1 {
                 self.hit_buf.push(e);
                 found += 1;
                 if found >= max {

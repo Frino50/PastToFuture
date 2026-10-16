@@ -35,6 +35,8 @@ pub(super) struct Portal {
 pub const CAVE_MOUTH: (f64, f64) = (3.0, 12.0);
 /// Postes des unités sorties d'une grotte : de 20 à 100 unités devant son entrée.
 pub(super) const CAVE_POSTS: (f64, f64) = (20.0, 80.0);
+/// Groupe des unités sorties d'un château.
+const SPAWN_GROUP: u8 = 82;
 
 impl Battle {
     /// Remet la bataille au départ.
@@ -184,6 +186,35 @@ impl Battle {
         if count >= max * 0.5 {
             self.command_group(1, group, 100.0);
         }
+    }
+
+    /// spamUnit : un bâtiment (le château) fait sortir ses unités tout au long de la bataille ; elles
+    /// vont se poster devant lui.
+    pub(super) fn structure_spawn(&mut self, i: usize, kind: usize) {
+        let Some(s) = &self.setup.kinds[kind].spawns else { return };
+        self.u.t_spawn[i] = (self.u.t_spawn[i] as f64 - DT) as f32;
+        if self.u.t_spawn[i] > 0.0 || self.result.is_some() {
+            return;
+        }
+        let (unit, every, max) = (s.unit.clone(), s.every, s.max);
+        self.u.t_spawn[i] = (every[0] + self.random.next_f64() * (every[1] - every[0])) as f32;
+        let team = self.u.team[i];
+        let out = (0..self.high)
+            .filter(|&j| self.is_alive_unit(j) && self.u.team[j] == team && self.u.group[j] == SPAWN_GROUP)
+            .count();
+        if out >= max {
+            return;
+        }
+        let x0 = self.u.x[i] as f64;
+        let x = x0 - 50.0 + self.random.next_f64() * 100.0;
+        let ahead = if team == 0 { 1.0 } else { -1.0 };
+        let post = x0 + ahead * (100.0 + self.random.next_f64() * 100.0);
+        let opts = SpawnOpts {
+            group: Some(f64::from(SPAWN_GROUP)),
+            post: Some(post),
+            ..Default::default()
+        };
+        self.spawn_known(&unit, team, x, opts);
     }
 
     /// Drapeau du héros (slot -1) ou d'un groupe (0..5).

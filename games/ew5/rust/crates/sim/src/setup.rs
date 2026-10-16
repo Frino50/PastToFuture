@@ -273,14 +273,23 @@ pub enum AttackEvent {
     Die {
         time: f64,
     },
+    /// soin des alliés dans la zone (setHitRegen)
+    Heal {
+        time: f64,
+        amount: f64,
+        area: Box4,
+    },
 }
 
 impl AttackEvent {
     pub fn time(&self) -> f64 {
         match self {
-            Self::Hit { time, .. } | Self::Shot { time, .. } | Self::Magic { time } | Self::Sound { time, .. } | Self::Die { time } => {
-                *time
-            }
+            Self::Hit { time, .. }
+            | Self::Shot { time, .. }
+            | Self::Magic { time }
+            | Self::Sound { time, .. }
+            | Self::Die { time }
+            | Self::Heal { time, .. } => *time,
         }
     }
 }
@@ -316,11 +325,24 @@ pub struct Kind {
     pub events: Vec<AttackEvent>,
     pub idle_events: Vec<AttackEvent>,
     pub death_events: Vec<AttackEvent>,
+    /// unités qui sortent de ce bâtiment
+    pub spawns: Option<Spawner>,
+    /// marche par à-coups (vide : à la vitesse de l'unité)
+    pub walk: Vec<Dash>,
     pub dashes: Vec<Dash>,
 }
 
-/// Élan : pendant l'animation `anim` (rang dans `Kind::anims`), de `from` à `to` (s depuis son
-/// début), l'unité avance de `speed` px par image Flash.
+/// Unités qui sortent d'un bâtiment : une `unit` toutes les `every` s (tirage entre les deux),
+/// tant qu'il y en a moins de `max` en vie.
+#[derive(Clone, Debug)]
+pub struct Spawner {
+    pub unit: String,
+    pub every: [f64; 2],
+    pub max: usize,
+}
+
+/// Élan ou pas de marche : pendant l'animation `anim` (rang dans `Kind::anims`), de `from` à `to`
+/// (s depuis son début), l'unité avance de `speed` px par image Flash.
 #[derive(Clone, Copy, Debug)]
 pub struct Dash {
     pub anim: usize,

@@ -4,13 +4,24 @@
 use super::*;
 
 /// Bâtiments invocables par les sorts b_*.
-pub(super) const BUILDINGS: [&str; 6] = ["towerarrow", "towerfire", "towerice", "towerthunder", "wall", "altar"];
+pub(super) const BUILDINGS: [&str; 7] = ["towerarrow", "towerfire", "towerice", "towerthunder", "wall", "altar", "castle"];
 pub const START_FLAG: f64 = 100.0;
 
 /// Liste sans doublons, dans l'ordre d'ajout.
 pub(super) fn add_unique(v: &mut Vec<String>, s: &str) {
     if !v.iter().any(|x| x == s) {
         v.push(s.to_string());
+    }
+}
+
+/// Ajoute les unités qui sortent des bâtiments de la liste (hobbits ou gobelins des châteaux).
+pub(super) fn add_spawned(data: &GameData, names: &mut Vec<String>) {
+    let spawned: Vec<String> = names
+        .iter()
+        .filter_map(|n| data.kinds.get(n)?.spawns.as_ref().map(|s| s.unit.clone()))
+        .collect();
+    for s in spawned {
+        add_unique(names, &s);
     }
 }
 
@@ -63,6 +74,7 @@ pub fn required_assets(
             add_unique(&mut names, &b);
         }
     }
+    add_spawned(data, &mut names);
     let mut symbols: Vec<String> = Vec::new();
     for m in HitMark::ALL {
         add_unique(&mut symbols, m.symbol());
@@ -163,6 +175,7 @@ pub fn prepare_battle(
     for b in BUILDINGS {
         add_unique(&mut names, b);
     }
+    add_spawned(data, &mut names);
     let mut types: Vec<UnitType> = names.iter().filter_map(|n| unit_type_from(data, n, None).ok()).collect();
     let mut player = Vec::new();
     add_unique(&mut player, party.hero);
@@ -317,6 +330,7 @@ pub fn prepare_battle(
 
 pub(super) const ANIM_NAMES: [&str; 8] = ["standby", "move", "attack", "hit", "dead", "fly", "recover", "hit_stun"];
 const STANDBY: usize = 0;
+const MOVE: usize = 1;
 const ATTACK: usize = 2;
 const DEAD: usize = 4;
 
@@ -337,20 +351,23 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
                 .unwrap_or_else(fallback)
         })
         .collect();
-    // animation qui contient une image (attaque, repos ou mort) et instant depuis son début
-    let place = |frame: f64| -> Option<(usize, f64)> {
-        [ATTACK, STANDBY, DEAD].into_iter().find_map(|k| {
+    // animation qui contient une image (parmi `among`) et instant depuis son début
+    let place_in = |frame: f64, among: &[usize]| -> Option<(usize, f64)> {
+        among.iter().copied().find_map(|k| {
             let r = get(ANIM_NAMES[k])?;
             let at = frame - 1.0 - r.start;
             (at >= 0.0 && at < r.length).then_some((k, at / fps))
         })
     };
+    // les événements : pendant l'attaque, le repos ou la mort
+    let place = |frame: f64| place_in(frame, &[ATTACK, STANDBY, DEAD]);
+    let hit_box = |frame: f64| a.hit_boxes.get((frame - 1.0) as usize).copied().flatten().unwrap_or(a.reach);
     let mut placed: Vec<(usize, AttackEvent)> = Vec::new();
     for h in &t.hits {
         let Some((k, time)) = place(h.frame) else { continue };
         let area = match h.area {
             HitArea::Body => a.body,
-            HitArea::Hit => a.hit_boxes.get((h.frame - 1.0) as usize).copied().flatten().unwrap_or(a.reach),
+            HitArea::Hit => hit_box(h.frame),
         };
         let hit = HitParams {
             max_targets: h.max_targets,
@@ -398,6 +415,17 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
         let (name, volume) = (name.clone(), *volume);
         placed.push((k, AttackEvent::Sound { time, name, volume }));
     }
+    for &(f, amount) in &t.heals {
+        let Some((k, time)) = place(f) else { continue };
+        placed.push((
+            k,
+            AttackEvent::Heal {
+                time,
+                amount,
+                area: hit_box(f),
+            },
+        ));
+    }
     placed.extend(
         t.dies
             .iter()
@@ -410,19 +438,21 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
         v
     };
     let events = take(ATTACK);
-    let dashes = t
-        .dashes
-        .iter()
-        .filter_map(|&(first, last, speed)| {
-            let (anim, from) = place(first)?;
-            Some(Dash {
-                anim,
-                from,
-                to: from + (last - first + 1.0) / fps,
-                speed,
+    let spans = |list: &[(f64, f64, f64)], among: &[usize]| -> Vec<Dash> {
+        list.iter()
+            .filter_map(|&(first, last, speed)| {
+                let (anim, from) = place_in(first, among)?;
+                Some(Dash {
+                    anim,
+                    from,
+                    to: from + (last - first + 1.0) / fps,
+                    speed,
+                })
             })
-        })
-        .collect();
+            .collect()
+    };
+    let dashes = spans(&t.dashes, &[ATTACK, STANDBY, DEAD]);
+    let walk = spans(&t.walk, &[MOVE]);
     Kind {
         key: t.key.clone(),
         hp: t.hp,
@@ -451,6 +481,12 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
         events,
         idle_events: take(STANDBY),
         death_events: take(DEAD),
+        spawns: t.spawns.as_ref().map(|s| Spawner {
+            unit: s.unit.clone(),
+            every: s.every.map(|f| f / FLASH_FPS),
+            max: s.max,
+        }),
+        walk,
         dashes,
     }
 }

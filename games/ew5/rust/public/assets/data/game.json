@@ -2617,6 +2617,7 @@
           "sounds": [{"name":"hit_strike","volume":0.7}]
         }
       ],
+      "walk": [{"frames":[223,223],"speed":67}],
       "sounds": [
         {"frames":[290],"name":"se_gaia","volume":1},
         {
@@ -2669,6 +2670,7 @@
           "sounds": [{"name":"hit_strike4","volume":0.6}]
         }
       ],
+      "walk": [{"frames":[42,54],"speed":1},{"frames":[63,82],"speed":1},{"frames":[92,100],"speed":1}],
       "sounds": [
         {"frames":[138],"name":"hit_ground5","volume":1},
         {"frames":[150],"name":"hit_ground5","volume":1},
@@ -2785,6 +2787,7 @@
           "sounds": [{"name":"hit_strike4","volume":0.6}]
         }
       ],
+      "walk": [{"frames":[56,65],"speed":2},{"frames":[102,115],"speed":2},{"frames":[142,156],"speed":2}],
       "sounds": [
         {"frames":[169],"name":"hit_ground5","volume":1},
         {"frames":[213],"name":"hit_ground5","volume":1},
@@ -3275,10 +3278,19 @@
     },
     "wall": {"symbol":"wall_mc"},
     "wall2": {"base":"wall","symbol":"wall2_mc"},
-    "castle": {"symbol":"castle_player_mc"},
-    "castle2": {"base":"castle","symbol":"castle_enemy_mc"},
-    "altar": {"symbol":"altar_player_mc"},
-    "altar2": {"base":"altar","symbol":"altar_enemy_mc"},
+    "castle": {
+      "symbol": "castle_player_mc",
+      "heals": [{"frames":[40],"amount":50}],
+      "spawns": {"unit":"hobbit","every":[96,192],"max":10}
+    },
+    "castle2": {
+      "base": "castle",
+      "symbol": "castle_enemy_mc",
+      "heals": [{"frames":[40],"amount":50}],
+      "spawns": {"unit":"goblin","every":[96,192],"max":10}
+    },
+    "altar": {"symbol":"altar_player_mc","heals":[{"frames":[40],"amount":100}]},
+    "altar2": {"base":"altar","symbol":"altar_enemy_mc","heals":[{"frames":[40],"amount":100}]},
     "portal": {"symbol":"portal_castle_mc"},
     "portal2": {"base":"portal","symbol":"portal_castle2_mc"},
     "portal3": {"base":"portal","symbol":"portal_castle3_mc"},

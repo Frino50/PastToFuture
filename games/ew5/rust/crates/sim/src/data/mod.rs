@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::random::Random;
 use crate::setup::{
     AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Dash, Element, FxKind, Guards, HitEffect, HitFx, HitMark, HitParams, Kind, MagicDef,
-    MagicHits, Resists, Rules, Setup, Slot, Sounds, SpellDef, SpellPart, Stage, StagePortal, StageUnit, StageWave, Variant,
+    MagicHits, Resists, Rules, Setup, Slot, Sounds, Spawner, SpellDef, SpellPart, Stage, StagePortal, StageUnit, StageWave, Variant,
 };
 
 mod prepare;
@@ -122,6 +122,13 @@ pub struct KindData {
     #[serde(default)]
     pub magic: Vec<f64>,
     #[serde(default)]
+    pub heals: Vec<HealData>,
+    pub spawns: Option<SpawnData>,
+    /// marche par à-coups : vitesse pendant ces images de la marche, arrêt ailleurs (sinon, la
+    /// vitesse de l'unité)
+    #[serde(default)]
+    pub walk: Vec<DashData>,
+    #[serde(default)]
     pub dashes: Vec<DashData>,
     /// images où l'unité se tue (le bomber, qui explose ensuite dans son animation de mort)
     #[serde(default)]
@@ -169,6 +176,23 @@ pub struct ShotData {
 pub struct DashData {
     pub frames: [f64; 2],
     pub speed: f64,
+}
+
+/// Soin aux images `frames` (setHitRegen) : `amount` PV (± 10 %) aux alliés dans la zone de frappe
+/// de l'image, bâtiments exceptés.
+#[derive(Deserialize, Clone, Debug)]
+pub struct HealData {
+    pub frames: Vec<f64>,
+    pub amount: f64,
+}
+
+/// Unités qui sortent d'un bâtiment tout au long de la bataille (spamUnit) : une `unit` toutes
+/// les `every` images (tirage entre les deux), tant qu'il y en a moins de `max` en vie.
+#[derive(Deserialize, Clone, Debug)]
+pub struct SpawnData {
+    pub unit: String,
+    pub every: [f64; 2],
+    pub max: usize,
 }
 
 /// Zone d'un coup : celle de frappe de l'image (par défaut), ou le corps de l'unité.

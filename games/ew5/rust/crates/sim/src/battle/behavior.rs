@@ -49,6 +49,7 @@ impl Battle {
             (k.reach, k.cooldown, k.attacks, k.ranged, k.speed)
         };
 
+        self.structure_spawn(i, kind);
         if self.u.role[i] == Role::Structure {
             if st == State::Attack {
                 self.run_attack(i, kind, before);
@@ -156,10 +157,15 @@ impl Battle {
         } else {
             !k_ranged || st == State::Move || retreating || ready || self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
         };
-        if delta.abs() > 4.0 && k_speed > 0.0 && may_move {
+        let walk = !self.setup.kinds[kind].walk.is_empty();
+        if delta.abs() > 4.0 && (k_speed > 0.0 || walk) && may_move {
             let d = if delta > 0.0 { 1.0 } else { -1.0 };
             self.u.dir[i] = d as i8;
-            let step_x = self.u.speed[i] as f64 * DT;
+            let step_x = if walk {
+                self.walk_step(i, kind, before)
+            } else {
+                self.u.speed[i] as f64 * DT
+            };
             self.u.x[i] = if delta.abs() <= step_x {
                 self.u.move_to[i]
             } else {
@@ -226,16 +232,27 @@ impl Battle {
 
     /// Élans de l'animation en cours (setDashMove) : l'unité avance droit devant.
     fn dash(&mut self, i: usize, kind: usize, before: f64) {
-        let anim = self.u.anim[i] as usize;
-        let step: f64 = self.setup.kinds[kind]
-            .dashes
-            .iter()
-            .filter(|d| d.anim == anim && before >= d.from && before < d.to)
-            .map(|d| d.speed * FF)
-            .sum();
+        let step = travel(&self.setup.kinds[kind].dashes, self.u.anim[i] as usize, before);
         if step != 0.0 {
             self.u.x[i] = (self.u.x[i] as f64 + self.u.dir[i] as f64 * step) as f32;
         }
+    }
+
+    /// Pas d'une unité qui marche par à-coups (setSpeed) : selon le moment de sa marche, qui boucle.
+    fn walk_step(&self, i: usize, kind: usize, before: f64) -> f64 {
+        if self.u.anim[i] != Anim::Move {
+            return 0.0;
+        }
+        let d = self.anim_duration(i);
+        let t = if d > 0.0 { before % d } else { before };
+        let walk = &self.setup.kinds[kind].walk;
+        // un pas qui finit le tour de marche en commence un autre
+        travel(walk, Anim::Move as usize, t)
+            + if d > 0.0 && t + DT > d {
+                travel(walk, Anim::Move as usize, t - d)
+            } else {
+                0.0
+            }
     }
 
     fn fire(&mut self, i: usize, kind: usize, ev: AttackEvent) {
@@ -277,8 +294,26 @@ impl Battle {
             }
             AttackEvent::Magic { .. } => self.fx_magic(i),
             AttackEvent::Die { .. } => self.die(i),
+            AttackEvent::Heal { amount, area, .. } => {
+                let n = self.allies_in_box(i, area, self.u.dir[i] as f64);
+                let allies: Vec<usize> = self.hit_buf[..n].to_vec();
+                for u in allies {
+                    let a = (amount * 0.9 + amount * self.random.next_f64() * 0.2).trunc();
+                    self.heal(u, a);
+                }
+            }
         }
     }
+}
+
+/// Distance parcourue pendant un pas commencé à `t` (s depuis le début de l'animation `anim`) :
+/// la part du pas passée dans chaque élan, à sa vitesse.
+fn travel(spans: &[Dash], anim: usize, t: f64) -> f64 {
+    spans
+        .iter()
+        .filter(|s| s.anim == anim)
+        .map(|s| s.speed * FLASH_FPS * ((t + DT).min(s.to) - t.max(s.from)).max(0.0))
+        .sum()
 }
 
 /// Instant `t` franchi pendant un pas de `before` à `now` ; un instant 0 l'est au premier pas.
