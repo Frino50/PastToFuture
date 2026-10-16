@@ -1,6 +1,5 @@
-//! Briques d'interface : la page de démonstration de la version Vue (`tools/bricks/Gallery.vue`,
-//! même disposition), rendue dans `target/bricks-check.png` à 1920 × 824, pour la comparer à la
-//! capture du navigateur. Sans carte graphique qui lit le BC7 (ou sans les assets), le test ne
+//! Briques d'interface : une page de démonstration de toutes les briques, rendue dans
+//! `target/bricks-check.png` à 1920 × 824, pour les regarder. Sans carte graphique qui lit le BC7 (ou sans les assets), le test ne
 //! fait rien.
 
 use ew5::assets::Assets;

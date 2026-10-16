@@ -1,7 +1,5 @@
-//! Interface de bataille, portage de `src/ui/battle/` : barre du bas (BattleBar.vue), menu de
-//! bataille (BattleMenu.vue), résultats (ResultDialog.vue), chargement (LoadingBar.vue). Mêmes
-//! places, tailles et couleurs que les composants Vue, faites des briques d'interface
-//! (`bricks.rs`). Ces fonctions dessinent et renvoient ce que le joueur a demandé (`HudAction`) :
+//! Interface de bataille : barre du bas, menu de bataille, résultats, chargement, faits des
+//! briques d'interface (`bricks.rs`). Ces fonctions dessinent et renvoient ce que le joueur a demandé (`HudAction`) :
 //! la scène de bataille l'applique.
 
 use ew5_sim::data::GameData;
@@ -517,7 +515,7 @@ fn spell_area(ui: &mut Ui, r: Rect, z: f64, ally: bool) {
 
 // --- Menu de bataille -----------------------------------------------------------------------
 
-/// Menu de bataille (BattleMenu.vue) : Resume, vitesse, Give Up ; un clic à côté reprend.
+/// Menu de bataille : Resume, vitesse, Give Up ; un clic à côté reprend.
 pub fn battle_menu(ui: &mut Ui, speed: u8) -> Vec<HudAction> {
     let mut actions = Vec::new();
     let hd = Heading {
@@ -577,7 +575,7 @@ pub fn battle_menu(ui: &mut Ui, speed: u8) -> Vec<HudAction> {
 
 // --- Résultats ------------------------------------------------------------------------------
 
-/// Résultats d'une bataille (ResultDialog.vue) : expérience gagnée, récompenses, Close.
+/// Résultats d'une bataille : expérience gagnée, récompenses, Close.
 pub fn result_dialog(ui: &mut Ui, r: &ResultInfo) -> Vec<HudAction> {
     let mut actions = Vec::new();
     let hd = Heading {
@@ -678,7 +676,7 @@ pub fn result_dialog(ui: &mut Ui, r: &ResultInfo) -> Vec<HudAction> {
 
 // --- Chargement -----------------------------------------------------------------------------
 
-/// Barre de chargement d'un niveau (LoadingBar.vue), au milieu de la fenêtre assombrie.
+/// Barre de chargement d'un niveau, au milieu de la fenêtre assombrie.
 pub fn loading(ui: &mut Ui, progress: f64) {
     ui.fill([0.0, 0.0, ui.w, ui.h], [0.0, 0.0, 0.0, 0.45]);
     let st = TextStyle::new(Face::Title, 20.0, rgb(0xf2cf7a))

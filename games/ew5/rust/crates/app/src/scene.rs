@@ -1,5 +1,4 @@
-//! La bataille à l'écran : portage de la boucle, de la caméra et de l'interface de
-//! `src/game/battle.ts`. Chargement du niveau, pas de simulation fixes (DT) à la vitesse
+//! La bataille à l'écran : chargement du niveau, pas de simulation fixes (DT) à la vitesse
 //! choisie, caméra (460 unités de haut au-dessus de la barre, défilement horizontal borné au
 //! terrain), ordres du joueur, barre de bataille, menu, fin de bataille et résultats.
 

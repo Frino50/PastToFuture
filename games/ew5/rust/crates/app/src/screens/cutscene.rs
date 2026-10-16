@@ -1,4 +1,4 @@
-//! Prologues et fins des héros, portage de `src/ui/cutscene/CutsceneScreen.vue` (CutScene.as) :
+//! Prologues et fins des héros (CutScene.as) :
 //! une page de texte à la fois, qui monte du bas dans une bande sur le fond de bois ; « Next »
 //! passe à la page suivante (à la dernière, ferme), la croix ferme. Textes, place de chaque page
 //! et hauteur de sa bande : `data/cutscenes.json`, repris des écrans d'origine. Scène d'origine

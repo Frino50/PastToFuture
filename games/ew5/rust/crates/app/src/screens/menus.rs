@@ -1,5 +1,4 @@
-//! Succès, options et crédits, portage de `src/ui/menus/` (AchievementScreen.vue,
-//! OptionsScreen.vue, CreditsScreen.vue). Chacun s'ouvre depuis la barre de la carte et y revient
+//! Succès, options et crédits. Chacun s'ouvre depuis la barre de la carte et y revient
 //! (carte du monde ou zone d'où il a été ouvert).
 
 use super::{js_number, GameCtx, Nav, Screen};

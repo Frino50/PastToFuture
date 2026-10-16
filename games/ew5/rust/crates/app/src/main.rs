@@ -173,7 +173,7 @@ fn capture(args: &Args, path: &str) -> Result<(), String> {
         scene.tick();
     }
     // la caméra suit le héros, comme le joueur le ferait
-    if let Ok(i) = usize::try_from(scene.battle.hero()) {
+    if let Some(i) = scene.battle.hero() {
         scene.cam.x = f64::from(scene.battle.units().x[i]);
         scene.clamp_camera();
     }

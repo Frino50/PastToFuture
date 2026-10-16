@@ -17,7 +17,7 @@ impl Battle {
         h: &HitParams,
         atk_building: f64,
     ) {
-        if !self.is_alive_unit(e as i32) || self.u.team[e] == team {
+        if !self.is_alive_unit(e) || self.u.team[e] == team {
             return;
         }
         let ke = self.kind_of(e);
@@ -52,10 +52,11 @@ impl Battle {
     /// commandAI : un ennemi touché prend pour poste la position du héros (± 50 px), sinon une
     /// unité immobile (unités placées par le niveau, boss) resterait à son poste de départ.
     pub(super) fn command_ai(&mut self, e: usize) {
-        if self.u.team[e] != 1 || self.u.role[e] == Role::Structure || !self.is_alive_unit(self.hero) {
+        if self.u.team[e] != 1 || self.u.role[e] == Role::Structure {
             return;
         }
-        let hero_x = (self.u.x[self.hero as usize] as f64).trunc();
+        let Some(hero) = self.hero_alive() else { return };
+        let hero_x = (self.u.x[hero] as f64).trunc();
         if hero_x == 0.0 {
             return;
         }
@@ -79,7 +80,7 @@ impl Battle {
         push: f64,
         fatality: f64,
     ) {
-        if !self.is_alive_unit(e as i32) {
+        if !self.is_alive_unit(e) {
             return;
         }
         let mut dmg = damage + self.random.next_f64() * 10.0;
@@ -223,17 +224,16 @@ impl Battle {
         }
     }
 
-    pub(super) fn heal(&mut self, e: i32, amount: f64) {
+    pub(super) fn heal(&mut self, e: usize, amount: f64) {
         if !self.is_alive_unit(e) {
             return;
         }
-        let e = e as usize;
         self.u.hp[e] = (self.u.max_hp[e] as f64).min(self.u.hp[e] as f64 + amount) as f32;
         self.say(e, format!("+{}", whole(amount.floor())), 2.0);
     }
 
     pub(super) fn set_buff(&mut self, e: usize, kind: &str) {
-        if !self.is_alive_unit(e as i32) || self.u.role[e] == Role::Structure {
+        if !self.is_alive_unit(e) || self.u.role[e] == Role::Structure {
             return;
         }
         let said = match kind {
@@ -271,7 +271,7 @@ impl Battle {
         }
         if Self::tick_timer(&mut self.u.t_regen, i) {
             let amount = self.u.max_hp[i] as f64 * 0.05;
-            self.heal(i as i32, amount);
+            self.heal(i, amount);
         }
         if self.u.state[i] == State::Idle && self.u.role[i] != Role::Structure {
             self.u.t_recover[i] = (self.u.t_recover[i] as f64 - FF) as f32;
@@ -285,7 +285,7 @@ impl Battle {
             self.u.t_regen2[i] = (self.u.t_regen2[i] as f64 - FF) as f32;
             if self.u.t_regen2[i] <= 0.0 {
                 self.u.t_regen2[i] = 24.0 * 5.0;
-                self.heal(i as i32, regen);
+                self.heal(i, regen);
             }
         }
         let u = &mut self.u;

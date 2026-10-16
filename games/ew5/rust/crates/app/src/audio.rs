@@ -1,5 +1,4 @@
-//! Sons et musiques, portage de `flash-toolkit/runtime/audio.ts` (SoundManager du jeu) avec
-//! `kira`. Tous les fichiers sont en Ogg Vorbis (`audio/<nom>.ogg`, liste dans
+//! Sons et musiques (comme le SoundManager du jeu d'origine), avec `kira`. Tous les fichiers sont en Ogg Vorbis (`audio/<nom>.ogg`, liste dans
 //! `audio/index.json`).
 //!
 //! - Volumes à 4 crans comme l'original (0, 1/4, 1/2, 1), musique à 60 % ; réglés par la

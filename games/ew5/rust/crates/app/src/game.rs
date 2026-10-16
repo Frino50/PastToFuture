@@ -1,4 +1,4 @@
-//! Le jeu entier : enchaînement des écrans, portage de `src/ui/navigation.ts`.
+//! Le jeu entier : enchaînement des écrans.
 //!   écran titre → choix du héros → carte du monde → zone → choix du niveau →
 //!   bataille → résultats → carte du monde.
 //! Chaque écran charge ses images en arrivant (les briques et les images déjà préparées restent

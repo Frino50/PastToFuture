@@ -1,4 +1,4 @@
-//! Rendu par instanciation, portage de `flash-toolkit/runtime/renderer.ts` sur wgpu : chaque
+//! Rendu par instanciation avec wgpu : chaque
 //! pièce (morceau d'unité, tuile de décor, lettre…) est un quad texturé décrit par 40 octets
 //! (matrice 2×3, région de la page, couleurs, page). Les pages forment deux tableaux de
 //! textures : les planches BC7 d'abord, puis les images RGBA ; tout l'écran = un appel de dessin.

@@ -1,4 +1,4 @@
-//! Polices et chiffres de dégâts, portage de `src/game/render/damageText.ts`.
+//! Polices et chiffres de dégâts.
 //!
 //! Les polices du jeu sont des `.woff` : ce ne sont que les tables TrueType compressées
 //! (zlib), décompressées ici en mémoire puis lues par `ab_glyph`.

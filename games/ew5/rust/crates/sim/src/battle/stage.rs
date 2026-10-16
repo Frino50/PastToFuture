@@ -82,8 +82,8 @@ impl Battle {
                     ..Default::default()
                 },
             );
-            if i >= 0 && boss {
-                self.boss.push(i as usize);
+            if let (Some(i), true) = (i, boss) {
+                self.boss.push(i);
             }
         }
         for p in self.setup.stage.portals.clone() {
@@ -99,9 +99,9 @@ impl Battle {
                     ..Default::default()
                 },
             );
-            if i >= 0 {
+            if let Some(i) = i {
                 self.portals.insert(
-                    i as usize,
+                    i,
                     Portal {
                         cave: p.kind == "portalcave",
                         spawn: p.spawn,
@@ -125,20 +125,20 @@ impl Battle {
             .collect();
     }
 
-    pub(super) fn spawn_known(&mut self, name: &str, team: u8, x: f64, opts: SpawnOpts) -> i32 {
-        let Some(&kind) = self.kind_index.get(name) else { return -1 };
+    pub(super) fn spawn_known(&mut self, name: &str, team: u8, x: f64, opts: SpawnOpts) -> Option<usize> {
+        let &kind = self.kind_index.get(name)?;
         let y = match opts.y {
             Some(y) => y,
             None => -self.random.next_f64() * LANE_DEPTH,
         };
-        self.spawn(kind, team, x, y, &opts) as i32
+        Some(self.spawn(kind, team, x, y, &opts))
     }
 
-    /// Une unité tirée de la réserve ; renvoie son numéro (-1 si aucune).
-    pub(super) fn spawn_from_pool(&mut self, pool: &str, level: u32, x: f64, group: u8, post: f64) -> i32 {
+    /// Une unité tirée de la réserve ; son numéro, si la réserve en a une.
+    pub(super) fn spawn_from_pool(&mut self, pool: &str, level: u32, x: f64, group: u8, post: f64) -> Option<usize> {
         let list = match self.setup.pools.get(pool).and_then(|p| p.get(&level)) {
             Some(l) if !l.is_empty() => l.clone(),
-            _ => return -1,
+            _ => return None,
         };
         let pick = list[(self.random.next_f64() * list.len() as f64).floor() as usize].clone();
         let v = self.setup.variants.get(&pick).cloned();
@@ -173,9 +173,8 @@ impl Battle {
                 let mouth = self.u.x[i] as f64 + CAVE_MOUTH.0;
                 let x = mouth + (self.random.next_f64() * 2.0 - 1.0) * CAVE_MOUTH.1;
                 let post = mouth - CAVE_POSTS.0 - self.random.next_f64() * CAVE_POSTS.1;
-                let n = self.spawn_from_pool(&spawn, level, x, group, post);
-                if n >= 0 {
-                    self.events.push(Event::Emerge(n as usize));
+                if let Some(n) = self.spawn_from_pool(&spawn, level, x, group, post) {
+                    self.events.push(Event::Emerge(n));
                 }
             } else {
                 let x = self.u.x[i] as f64 - 50.0 + self.random.next_f64() * 100.0;
@@ -271,7 +270,8 @@ impl Battle {
                 y: Some(y),
                 ..Default::default()
             },
-        ) >= 0
+        )
+        .is_some()
     }
 
     /// onDeath.
@@ -279,7 +279,7 @@ impl Battle {
         if self.result.is_some() {
             return;
         }
-        if i as i32 == self.hero {
+        if Some(i) == self.hero {
             self.result = Some(Outcome::Lose);
         } else if let Some(p) = self.boss.iter().position(|&b| b == i) {
             self.boss.remove(p);
@@ -340,7 +340,7 @@ impl Battle {
             }
         }
         self.world_step();
-        if self.hero >= 0 && self.u.state[self.hero as usize] == State::Dead && self.result.is_none() {
+        if self.hero.is_some_and(|h| self.u.state[h] == State::Dead) && self.result.is_none() {
             self.result = Some(Outcome::Lose);
         }
     }
@@ -384,17 +384,14 @@ impl Battle {
     }
     /// Vie du héros, de 0 à 1 (heroHp).
     pub fn hero_hp(&self) -> f64 {
-        match usize::try_from(self.hero) {
-            Ok(i) => f64::from(self.u.hp[i]) / f64::from(self.u.max_hp[i]),
-            Err(_) => 0.0,
-        }
+        self.hero.map_or(0.0, |i| f64::from(self.u.hp[i]) / f64::from(self.u.max_hp[i]))
     }
     /// Temps (s) avant le prochain renfort du groupe n.
     pub fn slot_timer(&self, n: usize) -> f64 {
         self.slot_timer[n]
     }
-    /// Index du héros (-1 avant le départ).
-    pub fn hero(&self) -> i32 {
+    /// Numéro du héros (aucun avant le départ).
+    pub fn hero(&self) -> Option<usize> {
         self.hero
     }
     pub fn setup(&self) -> &Setup {

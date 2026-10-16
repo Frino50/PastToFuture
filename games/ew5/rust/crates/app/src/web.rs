@@ -1,7 +1,6 @@
 //! Version web : le même jeu que le `.exe`, dans le canvas `#ew5` de la page (`index.html`),
 //! dessiné avec WebGPU, sinon WebGL2 (le même rendu `wgpu`). Les assets sont lus par `fetch`
-//! (`assets.rs`), les sauvegardes rangées dans le stockage du navigateur (`storage.rs`), avec les
-//! mêmes clés que la version Vue.
+//! (`assets.rs`), les sauvegardes rangées dans le stockage du navigateur (`storage.rs`).
 //!
 //! Le navigateur ne sait pas attendre : un écran demandé se charge entre deux images
 //! (`Game::load`), tout de suite (même page cachée, où il n'y a plus d'images), la dernière image

@@ -168,8 +168,13 @@ impl Battle {
         self.kind_of(i).anims[self.u.anim[i] as usize].length / self.setup.fps
     }
 
-    pub(super) fn is_alive_unit(&self, i: i32) -> bool {
-        i >= 0 && self.u.alive[i as usize] == 1 && self.u.state[i as usize] != State::Dead
+    pub(super) fn is_alive_unit(&self, i: usize) -> bool {
+        self.u.alive[i] == 1 && self.u.state[i] != State::Dead
+    }
+
+    /// Le héros, s'il est en vie.
+    pub(super) fn hero_alive(&self) -> Option<usize> {
+        self.hero.filter(|&h| self.is_alive_unit(h))
     }
 
     pub(super) fn attack_of(&self, i: usize) -> f64 {
@@ -331,17 +336,15 @@ impl Battle {
         found
     }
 
-    pub(super) fn target_in_reach(&mut self, i: usize) -> i32 {
+    /// Le premier ennemi à portée d'attaque.
+    pub(super) fn target_in_reach(&mut self, i: usize) -> Option<usize> {
         let reach = self.kind_of(i).reach;
         let dir = self.u.dir[i] as f64;
-        if self.enemies_in_box(i, reach, dir, 1) > 0 {
-            self.hit_buf[0] as i32
-        } else {
-            -1
-        }
+        (self.enemies_in_box(i, reach, dir, 1) > 0).then(|| self.hit_buf[0])
     }
 
-    pub(super) fn enemy_near_post(&self, i: usize) -> f64 {
+    /// Position de l'ennemi le plus proche du poste, s'il y en a un à vue.
+    pub(super) fn enemy_near_post(&self, i: usize) -> Option<f64> {
         let t = 1 - self.u.team[i] as usize;
         let p = self.u.post[i] as f64;
         let j = self.lower_bound(t, p - SIGHT);
@@ -358,8 +361,8 @@ impl Battle {
                 }
                 k += 1;
             }
-            return best;
+            return Some(best);
         }
-        f64::NAN
+        None
     }
 }

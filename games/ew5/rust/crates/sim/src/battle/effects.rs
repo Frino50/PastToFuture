@@ -18,7 +18,6 @@ pub struct Effects {
     pub kind: Vec<u16>,
     pub mode: Vec<Mode>,
     pub team: Vec<u8>,
-    pub owner: Vec<i32>,
     pub x: Vec<f32>,
     pub y: Vec<f32>,
     pub prev_x: Vec<f32>,
@@ -42,7 +41,6 @@ pub struct Effects {
 /// Paramètres de dégâts d'un effet.
 pub(super) struct Source {
     pub(super) team: u8,
-    pub(super) owner: i32,
     pub(super) atk: f64,
     pub(super) atk_b: f64,
     pub(super) attack_type: AttackType,
@@ -54,7 +52,6 @@ impl Source {
     pub(super) fn fixed(team: u8, atk: f64, elemental: Element) -> Self {
         Self {
             team,
-            owner: -1,
             atk,
             atk_b: 0.0,
             attack_type: AttackType::None,
@@ -71,7 +68,7 @@ impl Battle {
             cap *= 2;
         }
         let f = &mut self.fx;
-        grow_all!(f, cap; kind, mode, team, owner, x, y, prev_x, prev_y, vx, vy, rot, scale, flip, frame, life, atk, atk_b, fixed, gore);
+        grow_all!(f, cap; kind, mode, team, x, y, prev_x, prev_y, vx, vy, rot, scale, flip, frame, life, atk, atk_b, fixed, gore);
         f.attack_type.resize(cap, AttackType::None);
         f.elemental.resize(cap, Element::None);
         f.def.resize(cap, Def::None);
@@ -82,8 +79,8 @@ impl Battle {
         &self.setup.fx_kinds[self.fx.kind[i] as usize]
     }
 
-    pub(super) fn fx_add(&mut self, symbol: &str, mode: Mode, x: f64, y: f64, src: &Source, def: Def) -> i32 {
-        let Some(&k) = self.fx_index.get(symbol) else { return -1 };
+    pub(super) fn fx_add(&mut self, symbol: &str, mode: Mode, x: f64, y: f64, src: &Source, def: Def) -> Option<usize> {
+        let &k = self.fx_index.get(symbol)?;
         if self.fx_count == self.fx_cap {
             self.fx_grow(self.fx_count + 1);
         }
@@ -93,7 +90,6 @@ impl Battle {
         f.kind[i] = k as u16;
         f.mode[i] = mode;
         f.team[i] = src.team;
-        f.owner[i] = src.owner;
         f.x[i] = x as f32;
         f.prev_x[i] = x as f32;
         f.y[i] = y as f32;
@@ -112,7 +108,7 @@ impl Battle {
         f.attack_type[i] = src.attack_type;
         f.elemental[i] = src.elemental;
         f.def[i] = def;
-        i as i32
+        Some(i)
     }
 
     pub(super) fn fx_remove(&mut self, i: usize) {
@@ -127,7 +123,6 @@ impl Battle {
             kind,
             mode,
             team,
-            owner,
             x,
             y,
             prev_x,
@@ -153,7 +148,6 @@ impl Battle {
         let t = self.kind_of(u);
         Source {
             team: self.u.team[u],
-            owner: u as i32,
             atk: self.attack_of(u),
             atk_b: t.attack_building,
             attack_type: t.attack_type,
@@ -175,9 +169,7 @@ impl Battle {
         let mut tx = x + self.u.dir[u] as f64 * 100.0;
         let mut ty = y - 10.0;
         if aimed {
-            let t = self.target_in_reach(u);
-            if t >= 0 {
-                let t = t as usize;
+            if let Some(t) = self.target_in_reach(u) {
                 tx = self.u.x[t] as f64;
                 ty = self.u.y[t] as f64 - self.body_height(t) * 0.5;
             }
@@ -187,11 +179,9 @@ impl Battle {
             src.elemental = ammo.elemental;
         }
         let mode = if ammo.bomb { Mode::Bomb } else { Mode::Projectile };
-        let i = self.fx_add(&ammo.symbol, mode, x, y, &src, Def::Ammo(ammo_key));
-        if i < 0 {
+        let Some(i) = self.fx_add(&ammo.symbol, mode, x, y, &src, Def::Ammo(ammo_key)) else {
             return;
-        }
-        let i = i as usize;
+        };
         let (dx, dyy) = (tx - x, ty - y);
         let sp = speed + (dx / 20.0).abs();
         let a = atan2(dyy, dx);
@@ -207,18 +197,15 @@ impl Battle {
         let m = self.setup.magic[&key].clone();
         let mut x = self.u.x[u] as f64;
         if !m.at_caster {
-            let target = self.target_in_reach(u);
-            x = if target >= 0 {
-                self.u.x[target as usize] as f64
-            } else {
-                x + self.u.dir[u] as f64 * 250.0
+            x = match self.target_in_reach(u) {
+                Some(t) => self.u.x[t] as f64,
+                None => x + self.u.dir[u] as f64 * 250.0,
             };
         }
         let src = self.unit_source(u);
         let y = self.u.y[u] as f64;
-        let i = self.fx_add(&m.symbol, Mode::Anim, x, y, &src, Def::Magic(key));
-        if i >= 0 {
-            self.fx.flip[i as usize] = -self.u.dir[u];
+        if let Some(i) = self.fx_add(&m.symbol, Mode::Anim, x, y, &src, Def::Magic(key)) {
+            self.fx.flip[i] = -self.u.dir[u];
         }
         for (n, v) in m.cast.iter().flatten() {
             self.sound(n, *v, x);
@@ -229,10 +216,9 @@ impl Battle {
         let Some(symbol) = self.setup.hit_fx.get(name).cloned() else {
             return;
         };
-        let i = self.fx_add(&symbol, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None);
-        if i >= 0 {
-            self.fx.flip[i as usize] = (-dir) as i8;
-            self.fx.scale[i as usize] = scale as f32;
+        if let Some(i) = self.fx_add(&symbol, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None) {
+            self.fx.flip[i] = (-dir) as i8;
+            self.fx.scale[i] = scale as f32;
         }
     }
 
@@ -245,9 +231,7 @@ impl Battle {
         if !self.fx_index.contains_key(&sym) {
             return;
         }
-        let i = self.fx_add(&sym, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None);
-        if i >= 0 {
-            let i = i as usize;
+        if let Some(i) = self.fx_add(&sym, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None) {
             self.fx.flip[i] = (-dir) as i8;
             self.fx.scale[i] = (0.8 + self.random.next_f64() * 0.4) as f32;
             self.fx.gore[i] = 1;
@@ -257,14 +241,14 @@ impl Battle {
     pub(super) fn fx_body_break(&mut self, parts: &[String], x: f64, floor_y: f64, mid_y: f64, flying: bool) {
         let src = Source::fixed(0, 0.0, Element::None);
         if !flying && self.fx_index.contains_key("blood_explode_mc") {
-            let i = self.fx_add("blood_explode_mc", Mode::Visual, x, mid_y, &src, Def::None);
-            self.fx.gore[i as usize] = 1;
+            if let Some(i) = self.fx_add("blood_explode_mc", Mode::Visual, x, mid_y, &src, Def::None) {
+                self.fx.gore[i] = 1;
+            }
         }
         for sym in parts {
-            if !self.fx_index.contains_key(sym) {
+            let Some(i) = self.fx_add(sym, Mode::Part, x, floor_y, &src, Def::None) else {
                 continue;
-            }
-            let i = self.fx_add(sym, Mode::Part, x, floor_y, &src, Def::None) as usize;
+            };
             self.fx.gore[i] = 1;
             self.fx.vx[i] = (-2.0 + self.random.next_f64() * 4.0) as f32;
             self.fx.vy[i] = (-(6.0 + self.random.next_f64() * 3.0)) as f32;
@@ -278,9 +262,7 @@ impl Battle {
             return;
         }
         self.decals += 1;
-        let i = self.fx_add(&sym, Mode::Decal, x, y, &Source::fixed(0, 0.0, Element::None), Def::None);
-        if i >= 0 {
-            let i = i as usize;
+        if let Some(i) = self.fx_add(&sym, Mode::Decal, x, y, &Source::fixed(0, 0.0, Element::None), Def::None) {
             self.fx.life[i] = (100.0 + self.random.next_f64() * 100.0) as f32;
             self.fx.gore[i] = 1;
         }
@@ -294,12 +276,11 @@ impl Battle {
         let src = Source::fixed(team, s.damage, s.elemental);
         let def = || Def::Spell(name.to_string());
         if s.kind == "firstaid" {
-            let h = self.hero;
-            if h < 0 || !self.is_alive_unit(h) {
+            let Some(h) = self.hero_alive() else {
                 return false;
-            }
-            let hx = self.u.x[h as usize] as f64;
-            return self.fx_add(&s.symbol, Mode::Anim, hx, 0.0, &src, def()) >= 0;
+            };
+            let hx = self.u.x[h] as f64;
+            return self.fx_add(&s.symbol, Mode::Anim, hx, 0.0, &src, def()).is_some();
         }
         for (n, v) in s.cast.iter().flatten() {
             self.sound(n, *v, x);
@@ -311,11 +292,9 @@ impl Battle {
             for _ in 0..=50 {
                 let tx = x - 50.0 + self.random.next_f64() * 100.0;
                 let y = -320.0 - 50.0 - self.random.next_f64() * 100.0;
-                let i = self.fx_add(&s.symbol, Mode::Rain, tx - 100.0 - 320.0, y, &src, def());
-                if i < 0 {
+                let Some(i) = self.fx_add(&s.symbol, Mode::Rain, tx - 100.0 - 320.0, y, &src, def()) else {
                     return false;
-                }
-                let i = i as usize;
+                };
                 self.fx.vx[i] = (10.0 + self.random.next_f64() * 10.0) as f32;
                 self.fx.vy[i] = (10.0 + self.random.next_f64() * 10.0) as f32;
                 self.fx.life[i] = ((20.0 + self.random.next_f64() * 20.0) * 24.0) as f32;
@@ -327,11 +306,9 @@ impl Battle {
                 let px = x + p.dx;
                 let sx = px - 300.0 + self.random.next_f64() * 600.0;
                 let sy = -320.0 - 200.0;
-                let i = self.fx_add(&s.symbol, Mode::Meteor, sx, sy, &src, def());
-                if i < 0 {
+                let Some(i) = self.fx_add(&s.symbol, Mode::Meteor, sx, sy, &src, def()) else {
                     return false;
-                }
-                let i = i as usize;
+                };
                 let a = atan2(0.0 - sy, px - sx);
                 let sp = 10.0 + self.random.next_f64() * 20.0;
                 self.fx.vx[i] = (cos(a) * sp) as f32;
@@ -340,11 +317,9 @@ impl Battle {
                 continue;
             }
             let mode = if s.kind == "tornado" { Mode::Tornado } else { Mode::Anim };
-            let i = self.fx_add(&s.symbol, mode, x + p.dx, 0.0, &src, def());
-            if i < 0 {
+            let Some(i) = self.fx_add(&s.symbol, mode, x + p.dx, 0.0, &src, def()) else {
                 return false;
-            }
-            let i = i as usize;
+            };
             self.fx.scale[i] = p.scale as f32;
             self.fx.frame[i] = (-p.delay) as f32;
             if s.kind == "tornado" {
@@ -579,9 +554,10 @@ impl Battle {
     pub(super) fn fx_spell_event(&mut self, i: usize, key: &str) {
         let s = self.setup.spells[key].clone();
         if s.kind == "firstaid" {
-            let h = self.hero;
-            let amount = if h >= 0 { self.u.max_hp[h as usize] as f64 * 0.6 } else { f64::NAN };
-            self.heal(h, amount);
+            if let Some(h) = self.hero {
+                let amount = self.u.max_hp[h] as f64 * 0.6;
+                self.heal(h, amount);
+            }
             return;
         }
         let ally = matches!(s.kind.as_str(), "heal" | "rage" | "shield" | "regen");
@@ -594,7 +570,7 @@ impl Battle {
         let targets = self.fx_buf[..n].to_vec();
         for u in targets {
             match s.kind.as_str() {
-                "heal" => self.heal(u as i32, s.damage),
+                "heal" => self.heal(u, s.damage),
                 "rage" | "shield" | "regen" => self.set_buff(u, &s.kind),
                 _ => self.fx_apply_hit(i, u, &s.hit),
             }

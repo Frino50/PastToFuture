@@ -1,5 +1,4 @@
-//! Carte du monde et écrans des zones, portage de `src/ui/map/` (WorldMapScreen.vue,
-//! mapLayout.ts, WorldMapBar.vue, LevelDialog.vue).
+//! Carte du monde et écrans des zones.
 //!
 //! Carte du monde : la carte peinte en plein écran, un drapeau par zone débloquée (clic : la
 //! zone). Zone : la même carte agrandie sur le quart de la
@@ -250,7 +249,7 @@ impl MapScreen {
         ui.clicked(r)
     }
 
-    /// Barre du bas (WorldMapBar.vue) : Formation, Achievement, Options, Credits, puis Quit
+    /// Barre du bas : Formation, Achievement, Options, Credits, puis Quit
     /// (carte) ou Back (zone).
     fn bar(ui: &mut Ui, area: u8) -> Option<Nav> {
         let r = [(ui.w - 1620.0) / 2.0, ui.h - 22.0 - 84.0, 1620.0, 84.0];
@@ -404,7 +403,7 @@ fn grade(name: &str) -> (usize, u32) {
     }
 }
 
-/// Choix d'un niveau (LevelDialog.vue) : rang, titre, difficulté, description, boss, victoire
+/// Choix d'un niveau : rang, titre, difficulté, description, boss, victoire
 /// et défaite, Back et Start. Renvoie Some(true) pour Start, Some(false) pour Back.
 fn level_dialog(ui: &mut Ui, level: &LevelInfo) -> Option<bool> {
     let (kind, name) = split_title(&level.title);

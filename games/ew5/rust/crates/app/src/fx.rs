@@ -1,4 +1,4 @@
-//! Brouillard de guerre et météo, portage de `src/game/render/fog.ts` et `weather.ts`.
+//! Brouillard de guerre et météo.
 //! Ni l'un ni l'autre ne touchent à la simulation : le brouillard ne fait qu'interdire ordres
 //! et sorts au-delà de son bord, la météo est un décor (hasard non déterministe).
 

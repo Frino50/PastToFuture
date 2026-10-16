@@ -1,5 +1,4 @@
-//! Choix du héros, portage de `src/ui/hero/HeroScreen.vue` (cover_hero_select_mc,
-//! CoverHeroSelect.as), en « héros en vedette » : à gauche les trois héros en médaillons ronds,
+//! Choix du héros (cover_hero_select_mc, CoverHeroSelect.as), en « héros en vedette » : à gauche les trois héros en médaillons ronds,
 //! au centre le grand portrait du héros affiché, à droite sa fiche (faction, nom, description,
 //! sort et construction, progression), puis Back, Erase et Start.
 //!

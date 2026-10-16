@@ -1,4 +1,4 @@
-//! Écran titre, portage de `src/ui/cover/` (CoverScreen.vue, coverEmbers.ts).
+//! Écran titre.
 //!
 //! L'illustration élargie remplit l'écran (cadrée en haut), avec un bouton Play sobre (même
 //! plaque que le choix de l'illustration) à la place de celui d'origine sur la scène 700 × 476. Effets de la version HD : braises qui
@@ -6,7 +6,7 @@
 //! un éclat en croix), lueur du foyer et œil du démon qui pulsent. Au clic sur Play : zoom et
 //! fondu au noir, puis le choix du héros. Deux illustrations au choix (bouton en bas à droite,
 //! choix gardé) : l'originale élargie et une version repeinte.
-//! L'air qui tremble et les cheveux de l'ange qui ondulent (coverWarp.ts) ne sont pas repris.
+//! L'air qui tremble et les cheveux de l'ange qui ondulent ne sont pas animés.
 
 use std::f64::consts::PI;
 

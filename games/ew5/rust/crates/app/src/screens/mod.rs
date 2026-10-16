@@ -1,5 +1,4 @@
-//! Écrans du jeu hors bataille, portage de `src/ui/` (dossiers cover, hero, cutscene, map,
-//! formation, menus). Chaque écran dit quelles images il lui faut (`Screen::requests`), se
+//! Écrans du jeu hors bataille (titre, héros, prologues, carte, formation, menus). Chaque écran dit quelles images il lui faut (`Screen::requests`), se
 //! dessine avec les briques d'interface à chaque image (`Screen::frame`) et renvoie, s'il y a
 //! lieu, l'écran suivant (`Nav`). L'enchaînement est dans `game.rs`.
 
@@ -66,7 +65,7 @@ pub fn split_title(title: &str) -> (String, String) {
     }
 }
 
-/// Nombre écrit comme en JavaScript (`String(v)` : entier sans décimales).
+/// Nombre écrit sans décimale s'il est entier.
 pub fn js_number(v: f64) -> String {
     if v.fract() == 0.0 && v.abs() < 1e15 {
         format!("{}", v as i64)

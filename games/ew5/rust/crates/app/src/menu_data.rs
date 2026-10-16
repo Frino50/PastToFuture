@@ -1,5 +1,5 @@
 //! Noms des images de l'interface (portrait de chaque unité, image de chaque compétence et de
-//! chaque objet), portage de `src/ui/common/menuData.ts`. Chemins dans `ui/`, à demander avec
+//! chaque objet). Chemins dans `ui/`, à demander avec
 //! `ui::UiRequest` ; les SVG (fonds des compétences et des objets) sont dessinés à `SVG_PX`.
 
 use crate::ui::UiRequest;

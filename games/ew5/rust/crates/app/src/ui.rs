@@ -1,5 +1,4 @@
-//! Images de l'interface : `.ktx2` (BC7, réencodés une fois depuis les images AVIF de l'ancienne
-//! version Vue) et `.svg` dessinés au chargement par `resvg`. Elles sont rangées dans les pages de texture avec le reste
+//! Images de l'interface : `.ktx2` (BC7) et `.svg` dessinés au chargement par `resvg`. Elles sont rangées dans les pages de texture avec le reste
 //! (`load_unit_atlas`, images en plus), et dessinées comme n'importe quelle pièce : même appel de
 //! dessin que la bataille.
 //!

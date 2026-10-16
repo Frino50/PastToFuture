@@ -1,6 +1,5 @@
-//! Briques d'interface, portage de `src/ui/common/` : les écrans ne sont qu'un assemblage de ces
-//! briques. Mêmes images, mêmes tailles et mêmes couleurs que les composants Vue ; les effets CSS
-//! sont refaits par les formes du shader (`paint.rs`), des SVG calculés au chargement (filtres,
+//! Briques d'interface : les écrans ne sont qu'un assemblage de ces briques. Les effets (formes,
+//! ombres, filtres) sont faits par les formes du shader (`paint.rs`), des SVG calculés au chargement (filtres,
 //! ombres : `ui.rs`) et des dégradés.
 //!
 //! Les briques (méthodes de `Ui`) : `menu_screen` (gabarit des écrans plein écran : fond bois,
@@ -275,7 +274,7 @@ pub fn brick_requests() -> Vec<UiRequest> {
     v
 }
 
-/// Rivets des anneaux (repris du composant Vue).
+/// Rivets des anneaux.
 const STUDS_RIVETS: &str = r#"<circle cx="88.2" cy="50.0" r="1.9" class="rivet"/><circle cx="83.1" cy="69.1" r="1.9" class="rivet"/><circle cx="69.1" cy="83.1" r="1.9" class="rivet"/><circle cx="50.0" cy="88.2" r="1.9" class="rivet"/><circle cx="30.9" cy="83.1" r="1.9" class="rivet"/><circle cx="16.9" cy="69.1" r="1.9" class="rivet"/><circle cx="11.8" cy="50.0" r="1.9" class="rivet"/><circle cx="16.9" cy="30.9" r="1.9" class="rivet"/><circle cx="30.9" cy="16.9" r="1.9" class="rivet"/><circle cx="50.0" cy="11.8" r="1.9" class="rivet"/><circle cx="69.1" cy="16.9" r="1.9" class="rivet"/><circle cx="83.1" cy="30.9" r="1.9" class="rivet"/>"#;
 const PLATE_RIVETS: &str = r#"<circle cx="87.6" cy="65.2" r="1.7" class="rivet"/><circle cx="65.8" cy="87.3" r="1.7" class="rivet"/><circle cx="34.8" cy="87.6" r="1.7" class="rivet"/><circle cx="12.7" cy="65.8" r="1.7" class="rivet"/><circle cx="12.4" cy="34.8" r="1.7" class="rivet"/><circle cx="34.2" cy="12.7" r="1.7" class="rivet"/><circle cx="65.2" cy="12.4" r="1.7" class="rivet"/><circle cx="87.3" cy="34.2" r="1.7" class="rivet"/>"#;
 
@@ -290,7 +289,7 @@ fn band_name(band: Band, look: GearLook) -> String {
     format!("band-{band:?}:{look}").to_lowercase()
 }
 
-/// Anneaux ornés de GearFrame (dessin SVG du composant Vue, styles en ligne).
+/// Anneaux ornés de `gear_frame` (dessin SVG, styles en ligne).
 fn band_svg(band: Band, look: GearLook) -> String {
     let (steel, gold) = match look {
         GearLook::Selected => ("#ffd23f", "#fff3b0"),

@@ -1,5 +1,4 @@
-//! Sauvegarde, portage de `src/game/save.ts` (calquée sur DataManager.as). Même format JSON et
-//! mêmes clés que la version web : un emplacement par héros (`ew5-remake-save-<héros>`).
+//! Sauvegarde (calquée sur DataManager.as du jeu d'origine), en JSON : un emplacement par héros (`ew5-remake-save-<héros>`).
 //!   unités : par identifiant → statut (0 verrouillée, 1 débloquée, 2 équipée), expérience,
 //!            objet, compétences 1..9 (identifiant de compétence débloquée, 0 sinon)
 //!   niveaux : nombre de victoires par niveau normal (12), extra (8) et épreuve (5)
@@ -18,7 +17,7 @@ fn key(hero: i64) -> String {
 /// Niveaux comptés dans la progression (getStageClear : 12 normaux, 8 extra, 5 épreuves).
 const STAGE_TOTAL: usize = 25;
 
-/// Nombre écrit comme en JavaScript : sans décimale s'il est entier (15, pas 15.0).
+/// Nombre écrit sans décimale s'il est entier (15, pas 15.0), comme les sauvegardes déjà écrites.
 fn js_number<S: serde::Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
     if v.fract() == 0.0 && v.abs() < 9e15 {
         s.serialize_i64(*v as i64)

@@ -1,5 +1,4 @@
-//! Transforme l'état de la bataille en pièces pour le GPU : portage de
-//! `src/game/render/drawWorld.ts` (décor, unités, barres de vie) et de `Effects.draw`.
+//! Transforme l'état de la bataille en pièces pour le GPU : décor, unités, barres de vie, effets.
 //! - Ordre de profondeur (y) mis en cache : on ne retrie que lorsqu'une unité apparaît.
 //! - Interpolation : position entre deux pas de simulation, et matrices des pièces entre deux
 //!   images d'animation (22 images/s à l'origine → fluide à 60/120/144 Hz).
@@ -14,7 +13,7 @@ use crate::atlas::{
 };
 use crate::gpu::Instance;
 
-/// Animations de la simulation (world.ts) dans l'ordre de ses numéros, avec les mêmes
+/// Animations de la simulation (`Anim`) dans l'ordre de ses numéros, avec les mêmes
 /// remplacements quand un symbole n'en a pas.
 const ANIM_NAMES: [&str; 8] = ["standby", "move", "attack", "hit", "dead", "fly", "recover", "hit_stun"];
 

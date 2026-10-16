@@ -1,5 +1,4 @@
-//! Formation, compétences et accessoires, portage de `src/ui/formation/` (FormationScreen.vue,
-//! SkillsScreen.vue, AccessoryScreen.vue, StatBoard.vue).
+//! Formation, compétences et accessoires.
 //!
 //! Formation (WorldMapFormation.as) : à gauche le grand portrait de l'unité choisie, au centre
 //! la rangée du héros et des 6 unités équipées puis la réserve en 3 pages (12, 8 et 12 unités,

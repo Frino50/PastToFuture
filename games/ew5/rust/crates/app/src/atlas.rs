@@ -1,4 +1,4 @@
-//! Planches des unités, effets et décors : portage de `flash-toolkit/runtime/unitData.ts`.
+//! Planches des unités, effets et décors.
 //!
 //! Chaque symbole a son JSON (animations : pièces, matrices, couleurs, boîtes) et ses planches
 //! en `.ktx2` (BC7, mipmaps compris). On ne charge que les symboles d'un niveau, puis on range

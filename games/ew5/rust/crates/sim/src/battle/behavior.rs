@@ -134,8 +134,7 @@ impl Battle {
                 self.set_anim(i, State::Attack, Anim::Attack);
                 return;
             }
-            let target = self.enemy_near_post(i);
-            self.u.move_to[i] = if target.is_nan() { self.u.post[i] } else { target as f32 };
+            self.u.move_to[i] = self.enemy_near_post(i).map_or(self.u.post[i], |x| x as f32);
             self.u.action_timer[i] = AI_DELAY as f32;
         }
         let delta = self.u.move_to[i] as f64 - self.u.x[i] as f64;

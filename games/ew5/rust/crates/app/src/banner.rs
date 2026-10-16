@@ -1,5 +1,4 @@
-//! Animation de fin de bataille (clear_mc « Victory!!! », defeat_mc « Defeat!!! »), portage de
-//! `src/ui/battle/BattleEndBanner.vue` : les lettres tombent une à une, une gerbe éclate, puis
+//! Animation de fin de bataille (clear_mc « Victory!!! », defeat_mc « Defeat!!! ») : les lettres tombent une à une, une gerbe éclate, puis
 //! le mot repart. Jouée une fois à 22 images/s, par-dessus la bataille.
 //!
 //! Chaque animation est un dossier `ui/battle/<victory|defeat>/` : `animation.json` et les
