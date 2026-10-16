@@ -3,6 +3,7 @@
 //! la scène de bataille l'applique.
 
 use ew5_sim::data::GameData;
+use ew5_sim::setup::Squad;
 
 use crate::bricks::{Gauge, Heading, Layers, Ring, RuleKind, Ui};
 use crate::fonts::{rgb, Face, TextStyle};
@@ -54,7 +55,7 @@ pub struct HudState {
     pub hero_hp: f64,
     pub danger: bool,
     /// groupes choisis (-1 : héros), dans l'ordre du choix
-    pub selected: Vec<i32>,
+    pub selected: Vec<Squad>,
     /// sort choisi
     pub spell: Option<String>,
     /// pour chaque groupe : nombre en vie, renfort (0 à 1)
@@ -67,8 +68,8 @@ pub struct HudState {
 /// Ce que le joueur a demandé dans l'interface.
 #[derive(Clone, Debug, PartialEq)]
 pub enum HudAction {
-    /// choisit ou retire un groupe (-1 : héros)
-    Toggle(i32),
+    /// choisit ou retire le héros ou un groupe
+    Toggle(Squad),
     /// choisit ou retire le sort n de la liste affichée
     Spell(usize),
     AllForward,
@@ -105,10 +106,10 @@ impl HudData {
     }
 
     /// Sorts de la dernière unité choisie (showSpellList).
-    pub fn shown_spells(&self, selected: &[i32]) -> &[HudSpell] {
+    pub fn shown_spells(&self, selected: &[Squad]) -> &[HudSpell] {
         let ty = match selected.last() {
-            Some(-1) => Some(self.hero_type.as_str()),
-            Some(&n) => self.slots.get(n as usize).map(|s| s.type_id.as_str()),
+            Some(Squad::Hero) => Some(self.hero_type.as_str()),
+            Some(&Squad::Slot(n)) => self.slots.get(n).map(|s| s.type_id.as_str()),
             None => None,
         };
         ty.map_or(&[], |t| self.spells_of(t))
@@ -233,7 +234,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
 
     // héros : touche 1
     let hero_box = [x, top, 124.0, BAR_H];
-    let hero_sel = st.selected.contains(&-1);
+    let hero_sel = st.selected.contains(&Squad::Hero);
     let face = [x + 10.0, top + 11.0, 104.0, 104.0];
     let paths = portrait_layers(data.hero_id);
     ui.medallion(face, &layers(&paths, false), true, Some(ring(hero_sel, st.danger)));
@@ -243,7 +244,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
     chip(ui, x, top + 6.0, 22.0, 0.0, 1.0, "1", &key_st, &[(2.0, STEEL)], false);
     ui.progress(x, top + 127.0, 124.0, st.hero_hp, Gauge::Life, 0.0);
     if ui.clicked(hero_box) {
-        actions.push(HudAction::Toggle(-1));
+        actions.push(HudAction::Toggle(Squad::Hero));
     }
     x += 124.0 + 26.0;
 
@@ -263,7 +264,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
             face,
             &layers(&paths, false),
             true,
-            Some(ring(st.selected.contains(&(i as i32)), false)),
+            Some(ring(st.selected.contains(&Squad::Slot(i)), false)),
         );
         if ui.hovered(b) {
             ui.lighten_disc(face[0] + 39.0, face[1] + 39.0, 39.0);
@@ -295,7 +296,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
             false,
         );
         if ui.clicked(b) {
-            actions.push(HudAction::Toggle(i as i32));
+            actions.push(HudAction::Toggle(Squad::Slot(i)));
         }
     }
     x += slots_w + 26.0;

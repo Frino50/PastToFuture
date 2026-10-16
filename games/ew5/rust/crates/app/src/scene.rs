@@ -4,6 +4,7 @@
 
 use ew5_sim::battle::{Event, DT};
 use ew5_sim::data::{prepare_battle, required_assets, BattleParty, GameData, PlayerBonus, StageData};
+use ew5_sim::setup::Squad;
 use ew5_sim::{Battle, Outcome};
 
 use crate::assets::Assets;
@@ -31,7 +32,6 @@ const MAX_ZOOM: f64 = 4.0;
 pub const MARCH_X: f64 = 3500.0;
 pub const RETREAT_X: f64 = 100.0;
 /// Sélection : -1 = héros, 0..5 = groupes.
-pub const HERO: i32 = -1;
 /// Délai entre la fin de la bataille et les résultats : 24 × 5 images Flash.
 const RESULT_DELAY: f64 = 24.0 * 5.0 / 22.0;
 
@@ -84,7 +84,7 @@ pub struct BattleScene {
     pub speed: f64,
     /// menu de bataille ouvert : la bataille est en pause
     pub paused: bool,
-    pub selected: Vec<i32>,
+    pub selected: Vec<Squad>,
     pub spell: Option<(String, f64)>,
     pub keys: Vec<String>,
     scroll_accel: f64,
@@ -419,7 +419,7 @@ impl BattleScene {
             spell: self.spell.as_ref().map(|s| s.0.clone()),
             counts,
             mana: b.mana,
-            mana_max: b.setup().mana_max,
+            mana_max: b.setup().rules.mana_max,
             speed: self.speed as u8,
         }
     }
@@ -571,8 +571,13 @@ impl BattleScene {
     }
 
     /// Groupes que le joueur commande avec « tout le monde » : le héros et ses groupes.
-    pub fn all(&self) -> Vec<i32> {
-        std::iter::once(HERO).chain(0..self.battle.setup().slots.len() as i32).collect()
+    pub fn all(&self) -> Vec<Squad> {
+        std::iter::once(Squad::Hero).chain(self.slots()).collect()
+    }
+
+    /// Les groupes de la formation.
+    fn slots(&self) -> impl Iterator<Item = Squad> {
+        (0..self.battle.setup().slots.len()).map(Squad::Slot)
     }
 
     /// Ordre aux unités choisies, ou sort, au point x du monde (clicEXECUTE : rien dans le
@@ -659,10 +664,11 @@ impl BattleScene {
         let digit = code
             .strip_prefix("Digit")
             .or_else(|| code.strip_prefix("Numpad"))
-            .and_then(|d| d.parse::<i32>().ok());
+            .and_then(|d| d.parse::<usize>().ok());
         if let Some(n @ 1..=7) = digit {
-            let sel = if n == 1 { HERO } else { n - 2 };
-            if sel == HERO || (sel as usize) < self.battle.setup().slots.len() {
+            // 1 : le héros ; 2 à 7 : les groupes
+            let sel = if n == 1 { Squad::Hero } else { Squad::Slot(n - 2) };
+            if self.all().contains(&sel) {
                 self.selected = vec![sel];
                 self.spell = None;
             }
@@ -675,12 +681,12 @@ impl BattleScene {
             }
             "KeyX" => self.act(HudAction::AllForward),
             "KeyZ" => self.act(HudAction::AllRetreat),
-            "KeyC" => self.selected = (0..self.battle.setup().slots.len() as i32).collect(),
+            "KeyC" => self.selected = self.slots().collect(),
             "KeyV" => self.selected = self.all(),
             "KeyN" => self.act(HudAction::SelForward),
             "KeyB" => self.act(HudAction::SelRetreat),
             "KeyS" => {
-                self.selected = vec![HERO];
+                self.selected = vec![Squad::Hero];
                 self.act(HudAction::SelRetreat);
             }
             "KeyP" => self.act(HudAction::Menu),

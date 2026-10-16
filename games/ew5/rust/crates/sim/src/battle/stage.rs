@@ -49,8 +49,8 @@ impl Battle {
         self.result = None;
         self.mana = 0.0;
         self.mana_timer = 0.0;
-        let r = self.setup.rules.clone();
-        self.hero_flag = r.START_FLAG;
+        let start = self.setup.rules.start_flag;
+        self.hero_flag = start;
         self.boss.clear();
         self.portals.clear();
         let hero_key = self.setup.hero.clone();
@@ -59,14 +59,14 @@ impl Battle {
             0,
             -100.0,
             SpawnOpts {
-                group: Some(r.HERO_GROUP as f64),
-                post: Some(r.START_FLAG),
+                group: Some(f64::from(HERO_GROUP)),
+                post: Some(start),
                 role: Some(Role::Hero),
                 ..Default::default()
             },
         );
         for s in 0..self.setup.slots.len() {
-            self.slot_flag[s] = r.START_FLAG;
+            self.slot_flag[s] = start;
             self.slot_timer[s] = 0.0;
         }
         for u in self.setup.stage.units.clone() {
@@ -105,7 +105,7 @@ impl Battle {
                 self.portals.insert(
                     i,
                     Portal {
-                        cave: p.kind == "portalcave",
+                        cave: self.setup.kinds[self.u.kind[i] as usize].cave,
                         spawn: p.spawn,
                         level: p.level,
                         group: p.group.unwrap_or(0.0) as u8,
@@ -167,8 +167,9 @@ impl Battle {
         }
         let Some(p) = self.portals.get(&i) else { return };
         let (spawn, level, group, cave) = (p.spawn.clone(), p.level, p.group, p.cave);
-        let max = self.setup.rules.PORTAL_MAX;
-        let count = (self.group_count[group as usize] - 1) as f64;
+        let max = self.setup.rules.portal_max;
+        // ses unités en vie (le portail compte dans son groupe)
+        let count = usize::try_from(self.group_count[group as usize] - 1).unwrap_or(0);
         if count < max {
             if cave {
                 // par l'entrée, puis vers un poste devant la grotte (côté joueur)
@@ -183,7 +184,7 @@ impl Battle {
                 self.spawn_from_pool(&spawn, level, x, group, x);
             }
         }
-        if count >= max * 0.5 {
+        if count * 2 >= max {
             self.command_group(1, group, 100.0);
         }
     }
@@ -217,19 +218,25 @@ impl Battle {
         self.spawn_known(&unit, team, x, opts);
     }
 
-    /// Drapeau du héros (slot -1) ou d'un groupe (0..5).
-    pub fn set_flag(&mut self, slot: i32, x: f64) {
-        self.commands.push(Command::Flag { step: self.steps, slot, x });
+    /// Drapeau du héros ou d'un groupe de la formation.
+    pub fn set_flag(&mut self, squad: Squad, x: f64) {
+        self.commands.push(Command::Flag {
+            step: self.steps,
+            slot: squad,
+            x,
+        });
         let x = x.min(self.setup.length).max(0.0);
-        if slot < 0 {
-            self.hero_flag = x;
-            let g = self.setup.rules.HERO_GROUP;
-            self.command_group(0, g, x);
-        } else if (slot as usize) < self.setup.slots.len() {
-            let s = slot as usize;
-            self.slot_flag[s] = x;
-            let g = self.setup.slots[s].group;
-            self.command_group(0, g, x);
+        match squad {
+            Squad::Hero => {
+                self.hero_flag = x;
+                self.command_group(0, HERO_GROUP, x);
+            }
+            Squad::Slot(s) if s < self.setup.slots.len() => {
+                self.slot_flag[s] = x;
+                let g = self.setup.slots[s].group;
+                self.command_group(0, g, x);
+            }
+            Squad::Slot(_) => {}
         }
     }
 
@@ -241,7 +248,7 @@ impl Battle {
             x,
             cost,
         });
-        if self.result.is_some() || !self.setup.spells.contains_key(name) || self.mana < cost {
+        if self.result.is_some() || self.setup.spells.index(name).is_none() || self.mana < cost {
             return false;
         }
         let x = x.min(self.setup.length).max(0.0);
@@ -281,14 +288,11 @@ impl Battle {
 
     /// Sort de construction (onBuild).
     pub(super) fn build(&mut self, name: &str, x: f64) -> bool {
-        let g = self.setup.rules.BUILD_GROUP;
-        let mut n = 0.0;
-        for i in 0..self.high {
-            if self.u.alive[i] != 0 && self.u.team[i] == 0 && self.u.group[i] == g && self.u.state[i] != State::Dead {
-                n += 1.0;
-            }
-        }
-        if n >= self.setup.rules.MAX_BUILDINGS {
+        let g = BUILD_GROUP;
+        let n = (0..self.high)
+            .filter(|&i| self.u.alive[i] != 0 && self.u.team[i] == 0 && self.u.group[i] == g && self.u.state[i] != State::Dead)
+            .count();
+        if n >= self.setup.rules.max_buildings {
             return false;
         }
         let y = -LANE_DEPTH - self.random.next_f64() * 5.0;
@@ -328,7 +332,7 @@ impl Battle {
             self.mana_timer += DT;
             while self.mana_timer >= 24.0 / FLASH_FPS {
                 self.mana_timer -= 24.0 / FLASH_FPS;
-                self.mana = self.setup.mana_max.min(self.mana + 1.0);
+                self.mana = self.setup.rules.mana_max.min(self.mana + 1.0);
             }
             for s in 0..self.setup.slots.len() {
                 let slot = self.setup.slots[s].clone();
@@ -354,9 +358,9 @@ impl Battle {
                     },
                 );
             }
-            let wave_group = self.setup.rules.WAVE_GROUP;
+            let wave_group = WAVE_GROUP;
             for w in 0..self.waves.len() {
-                if self.group_count[wave_group as usize] as f64 >= self.setup.rules.WAVE_MAX {
+                if self.group_count[wave_group as usize] >= self.setup.rules.wave_max as i32 {
                     continue;
                 }
                 self.waves[w].timer -= DT;
@@ -383,6 +387,13 @@ impl Battle {
 
     pub(super) fn sound(&mut self, name: &str, volume: f64, x: f64) {
         self.events.push(Event::Sound(name.to_string(), volume, x));
+    }
+
+    /// Sons joués ensemble en x.
+    pub(super) fn play(&mut self, sounds: &Sounds, x: f64) {
+        for s in sounds {
+            self.sound(&s.name, s.volume, x);
+        }
     }
 
     /// setHitDamageText : texte au-dessus de l'unité e.
@@ -457,11 +468,11 @@ impl Battle {
     /// Zone touchée par un sort autour du point visé : (x0, x1, allié).
     pub fn spell_area(&self, name: &str) -> Option<(f64, f64, bool)> {
         let s = self.setup.spells.get(name)?;
-        if s.kind == "firstaid" || s.kind == "build" {
+        if matches!(s.kind, SpellKind::Firstaid | SpellKind::Build) {
             return None;
         }
-        let ally = matches!(s.kind.as_str(), "heal" | "rage" | "shield" | "regen");
-        if s.kind == "arrows" {
+        let ally = s.kind.on_allies();
+        if s.kind == SpellKind::Arrows {
             return Some((-50.0, 50.0, ally));
         }
         let k = self.setup.fx_kinds.get(*self.fx_index.get(&s.symbol)?)?;
@@ -481,7 +492,7 @@ impl Battle {
         if b0 > b1 {
             return None;
         }
-        if s.kind == "meteor" {
+        if s.kind == SpellKind::Meteor {
             return Some((b0 - 50.0, b1 + 50.0, ally));
         }
         let (mut x0, mut x1) = (f64::INFINITY, f64::NEG_INFINITY);

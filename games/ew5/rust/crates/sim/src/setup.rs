@@ -1,18 +1,27 @@
 //! Données d'une bataille, préparées par `data::prepare_battle` : types d'unités et leurs
 //! animations, effets, tables des projectiles / magies / sorts, et le niveau.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::ops::Index;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Boîte [x0, y0, x1, y1] dans le repère de l'animation (regard vers la gauche).
 pub type Box4 = [f64; 4];
 
-/// Sons (nom, volume) joués ensemble.
-pub type Sounds = Vec<(String, f64)>;
+/// Son joué, à ce volume (0 à 1).
+#[derive(Clone, Debug, Deserialize)]
+pub struct Sound {
+    pub name: String,
+    pub volume: f64,
+}
+
+/// Sons joués ensemble.
+pub type Sounds = Vec<Sound>;
 
 /// Type d'une attaque, et de la résistance qui s'y oppose.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Deserialize)]
+#[serde(from = "String")]
 pub enum AttackType {
     /// aucun (bâtiments)
     #[default]
@@ -49,7 +58,8 @@ impl AttackType {
 }
 
 /// Élément d'une attaque : l'état qu'il peut donner (brûlure, gel…).
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Deserialize)]
+#[serde(from = "String")]
 pub enum Element {
     #[default]
     None,
@@ -95,16 +105,6 @@ pub enum HitEffect {
     Stun,
     /// projetée en l'air
     Fly,
-}
-
-impl HitEffect {
-    pub fn parse(s: &str) -> Self {
-        match s {
-            "stun" => Self::Stun,
-            "fly" => Self::Fly,
-            _ => Self::None,
-        }
-    }
 }
 
 /// Résistance à chaque type d'attaque (1 : moitié des dégâts, -1 : moitié en plus…) ; absente
@@ -185,14 +185,20 @@ pub struct AnimRange {
     pub length: f64,
 }
 
-/// Paramètres d'un coup.
-#[derive(Clone, Debug)]
+/// Paramètres d'un coup : au plus `max_targets` cibles, dégâts × `mult`, puis `effect` avec la
+/// chance `chance` (moins la protection de la cible), recul `knock`, chance de coup fatal.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
 pub struct HitParams {
+    #[serde(rename = "targets")]
     pub max_targets: usize,
     pub mult: f64,
+    #[serde(default)]
     pub effect: HitEffect,
-    pub impact: f64,
-    pub push: f64,
+    #[serde(default)]
+    pub chance: f64,
+    #[serde(default)]
+    pub knock: f64,
+    #[serde(default)]
     pub fatality: f64,
 }
 
@@ -255,7 +261,8 @@ pub enum AttackEvent {
     },
     Shot {
         time: f64,
-        ammo: String,
+        /// rang dans `Setup::ammo`
+        ammo: usize,
         dy: f64,
         speed: f64,
         speed_rand: f64,
@@ -311,9 +318,11 @@ pub struct Kind {
     pub reduce_damage: f64,
     pub regen: f64,
     pub attack_building: f64,
-    pub blood: String,
-    /// small, medium ou big (son d'atterrissage)
-    pub size: String,
+    /// rang de sa couleur dans `Setup::blood` (aucun : ne saigne pas)
+    pub blood: Option<usize>,
+    pub size: Size,
+    /// sa magie (castMagic), rang dans `Setup::magic`
+    pub magic: Option<usize>,
     pub body_parts: Vec<String>,
     /// standby, move, attack, hit, dead, fly, recover, hit_stun
     pub anims: Vec<AnimRange>,
@@ -327,6 +336,8 @@ pub struct Kind {
     pub death_events: Vec<AttackEvent>,
     /// unités qui sortent de ce bâtiment
     pub spawns: Option<Spawner>,
+    /// grotte (portail) : ses unités sortent par son entrée
+    pub cave: bool,
     /// marche par à-coups (vide : à la vitesse de l'unité)
     pub walk: Vec<Dash>,
     pub dashes: Vec<Dash>,
@@ -362,56 +373,273 @@ pub struct FxKind {
     pub hit_boxes: Vec<Option<Box4>>,
 }
 
+/// Table nommée : définitions rangées par nom, désignées par leur rang une fois la bataille
+/// préparée.
 #[derive(Clone, Debug)]
+pub struct Table<T> {
+    names: Vec<String>,
+    defs: Vec<T>,
+}
+
+impl<T> Default for Table<T> {
+    fn default() -> Self {
+        Self {
+            names: Vec::new(),
+            defs: Vec::new(),
+        }
+    }
+}
+
+impl<T> Table<T> {
+    pub fn index(&self, name: &str) -> Option<usize> {
+        self.names.binary_search_by(|n| n.as_str().cmp(name)).ok()
+    }
+
+    pub fn get(&self, name: &str) -> Option<&T> {
+        self.index(name).map(|i| &self.defs[i])
+    }
+
+    pub fn name(&self, i: usize) -> &str {
+        &self.names[i]
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &T)> {
+        self.names.iter().map(String::as_str).zip(&self.defs)
+    }
+
+    pub fn values(&self) -> impl Iterator<Item = &T> {
+        self.defs.iter()
+    }
+
+    pub fn len(&self) -> usize {
+        self.defs.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.defs.is_empty()
+    }
+}
+
+impl<T> Index<usize> for Table<T> {
+    type Output = T;
+
+    fn index(&self, i: usize) -> &T {
+        &self.defs[i]
+    }
+}
+
+impl<T> FromIterator<(String, T)> for Table<T> {
+    fn from_iter<I: IntoIterator<Item = (String, T)>>(iter: I) -> Self {
+        let (names, defs) = iter.into_iter().collect::<BTreeMap<_, _>>().into_iter().unzip();
+        Self { names, defs }
+    }
+}
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Table<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(BTreeMap::<String, T>::deserialize(d)?.into_iter().collect())
+    }
+}
+
+/// Projectile (Ammo/*.as).
+#[derive(Clone, Debug, Deserialize)]
 pub struct AmmoDef {
     pub symbol: String,
     pub gravity: f64,
-    pub bomb: bool,
-    pub elemental: Element,
+    /// bombe : explose au sol, et frappe à cette image de son explosion
+    pub bomb: Option<f64>,
+    #[serde(default)]
+    pub element: Element,
     pub hit: HitParams,
-    pub hit_frame: Option<f64>,
+    /// impact dessiné quand une flèche touche
+    #[serde(default = "pierce")]
+    pub mark: HitMark,
     /// sons à l'impact
-    pub sound: Option<Sounds>,
+    #[serde(default)]
+    pub sounds: Sounds,
 }
 
-#[derive(Clone, Debug)]
+fn pierce() -> HitMark {
+    HitMark::Pierce
+}
+
+/// Coups d'une magie aux images `frames`.
+#[derive(Clone, Debug, Deserialize)]
 pub struct MagicHits {
     pub frames: Vec<f64>,
+    #[serde(flatten)]
     pub hit: HitParams,
 }
 
-#[derive(Clone, Debug)]
+/// Magie d'unité (castMagic → Ammo/Magic*.as) : sur la cible, ou sur l'unité (`atCaster`).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MagicDef {
     pub symbol: String,
+    #[serde(default)]
     pub at_caster: bool,
     pub hits: Vec<MagicHits>,
     /// sons au lancement, et quand la magie touche
-    pub cast: Option<Sounds>,
-    pub sound: Option<Sounds>,
+    #[serde(default)]
+    pub cast: Sounds,
+    #[serde(default)]
+    pub sounds: Sounds,
 }
 
-#[derive(Clone, Debug)]
+/// Ce que fait un sort.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SpellKind {
+    /// soigne le héros
+    Firstaid,
+    /// soigne les alliés touchés de `power` PV
+    Heal,
+    Rage,
+    Regen,
+    Shield,
+    /// pluie de flèches
+    Arrows,
+    Damage,
+    Tornado,
+    Meteor,
+    /// construit `building`
+    Build,
+}
+
+impl SpellKind {
+    /// Bonus donné aux alliés touchés.
+    pub fn buff(self) -> Option<Buff> {
+        match self {
+            Self::Rage => Some(Buff::Rage),
+            Self::Regen => Some(Buff::Regen),
+            Self::Shield => Some(Buff::Shield),
+            _ => None,
+        }
+    }
+
+    /// Sort qui touche les alliés (soins, bonus) et non les ennemis.
+    pub fn on_allies(self) -> bool {
+        self == Self::Heal || self.buff().is_some()
+    }
+}
+
+/// Bonus d'un sort : rage (attaque × 1,5), bouclier (dégâts ÷ 2), régénération.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Buff {
+    Rage,
+    Shield,
+    Regen,
+}
+
+/// Une animation d'un sort, décalée de `dx`, retardée de `delay` images Flash, à l'échelle.
+#[derive(Clone, Debug, Deserialize)]
 pub struct SpellPart {
+    #[serde(default)]
     pub dx: f64,
+    #[serde(default)]
     pub delay: f64,
+    #[serde(default = "one")]
     pub scale: f64,
 }
 
-#[derive(Clone, Debug)]
+fn one() -> f64 {
+    1.0
+}
+
+fn one_part() -> Vec<SpellPart> {
+    vec![SpellPart {
+        dx: 0.0,
+        delay: 0.0,
+        scale: 1.0,
+    }]
+}
+
+/// Sort du joueur (SpellMgr.summonSpell → Spell/*.as) : son animation frappe aux images `frames`.
+#[derive(Clone, Debug, Deserialize)]
 pub struct SpellDef {
-    pub kind: String,
+    pub kind: SpellKind,
+    #[serde(default)]
     pub symbol: String,
+    #[serde(default)]
     pub frames: Vec<f64>,
-    pub damage: f64,
-    pub elemental: Element,
+    /// dégâts, ou PV rendus par les soins
+    #[serde(default)]
+    pub power: f64,
+    #[serde(default)]
+    pub element: Element,
+    #[serde(default)]
     pub hit: HitParams,
+    #[serde(default = "one_part")]
     pub parts: Vec<SpellPart>,
     pub building: Option<String>,
     /// sons au lancement, et quand le sort touche
-    pub cast: Option<Sounds>,
-    pub sound: Option<Sounds>,
+    #[serde(default)]
+    pub cast: Sounds,
+    #[serde(default)]
+    pub sounds: Sounds,
 }
 
+/// Taille d'une unité (son quand elle retombe).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Deserialize)]
+#[serde(from = "String")]
+pub enum Size {
+    Small,
+    #[default]
+    Medium,
+    Big,
+}
+
+impl From<String> for Size {
+    fn from(s: String) -> Self {
+        Self::parse(&s)
+    }
+}
+
+impl From<String> for AttackType {
+    fn from(s: String) -> Self {
+        Self::parse(&s)
+    }
+}
+
+impl From<String> for Element {
+    fn from(s: String) -> Self {
+        Self::parse(&s)
+    }
+}
+
+impl Size {
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "small" => Self::Small,
+            "big" => Self::Big,
+            _ => Self::Medium,
+        }
+    }
+}
+
+/// Qui reçoit un ordre de drapeau : le héros, ou un groupe de la formation (écrit -1 ou son rang
+/// dans les ordres enregistrés).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(from = "i32", into = "i32")]
+pub enum Squad {
+    Hero,
+    Slot(usize),
+}
+
+impl From<i32> for Squad {
+    fn from(v: i32) -> Self {
+        usize::try_from(v).map_or(Self::Hero, Self::Slot)
+    }
+}
+
+impl From<Squad> for i32 {
+    fn from(s: Squad) -> Self {
+        match s {
+            Squad::Hero => -1,
+            Squad::Slot(n) => n as i32,
+        }
+    }
+}
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct StageUnit {
     #[serde(rename = "type")]
@@ -470,16 +698,18 @@ pub struct Slot {
     pub spawn_delay: f64,
 }
 
-#[allow(non_snake_case)]
-#[derive(Clone, Debug)]
+/// Règles de la bataille (`rules` de game.json).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Rules {
-    pub MAX_BUILDINGS: f64,
-    pub BUILD_GROUP: u8,
-    pub HERO_GROUP: u8,
-    pub START_FLAG: f64,
-    pub WAVE_GROUP: u8,
-    pub PORTAL_MAX: f64,
-    pub WAVE_MAX: f64,
+    pub mana_max: f64,
+    /// position de départ des drapeaux
+    pub start_flag: f64,
+    /// bâtiments du joueur en même temps
+    pub max_buildings: usize,
+    /// unités en vie par portail, et sorties des vagues
+    pub portal_max: usize,
+    pub wave_max: usize,
 }
 
 /// Tout ce qu'il faut pour une bataille.
@@ -487,16 +717,16 @@ pub struct Rules {
 pub struct Setup {
     pub fps: f64,
     pub length: f64,
-    pub mana_max: f64,
     pub rules: Rules,
     pub hero: String,
     pub slots: Vec<Slot>,
     pub kinds: Vec<Kind>,
     pub fx_kinds: Vec<FxKind>,
-    pub ammo: HashMap<String, AmmoDef>,
-    pub magic: HashMap<String, MagicDef>,
-    pub spells: HashMap<String, SpellDef>,
-    pub blood: HashMap<String, [String; 3]>,
+    pub ammo: Table<AmmoDef>,
+    pub magic: Table<MagicDef>,
+    pub spells: Table<SpellDef>,
+    /// giclée, grande giclée, flaque, par couleur
+    pub blood: Table<[String; 3]>,
     pub stage: Stage,
     /// réserve → niveau → unités
     pub pools: HashMap<String, HashMap<u32, Vec<String>>>,
@@ -508,7 +738,7 @@ pub struct Setup {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Command {
     #[serde(rename = "flag")]
-    Flag { step: u64, slot: i32, x: f64 },
+    Flag { step: u64, slot: Squad, x: f64 },
     #[serde(rename = "spell")]
     Spell { step: u64, name: String, x: f64, cost: f64 },
 }

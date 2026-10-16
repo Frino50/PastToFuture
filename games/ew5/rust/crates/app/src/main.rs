@@ -192,7 +192,7 @@ fn capture(args: &Args, path: &str) -> Result<(), String> {
         _ => {}
     }
     // héros choisi : ses sorts s'affichent dans la barre
-    scene.selected = vec![-1];
+    scene.selected = vec![ew5_sim::setup::Squad::Hero];
     if let Some(x) = args.mouse {
         scene.mouse = Some((x, f64::from(h) / 2.0));
     }

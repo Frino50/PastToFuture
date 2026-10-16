@@ -6,6 +6,7 @@ use ew5::assets::Assets;
 use ew5::hud::HudAction;
 use ew5::scene::{BattleScene, GameSetup};
 use ew5_sim::data::{parse_game_data, PlayerBonus};
+use ew5_sim::setup::Squad;
 
 #[test]
 fn battle_flow() {
@@ -32,9 +33,9 @@ fn battle_flow() {
     scene.fit(1920.0, 824.0, true);
 
     // choix d'un groupe, puis du héros : les sorts sont ceux du héros
-    scene.act(HudAction::Toggle(0));
-    scene.act(HudAction::Toggle(-1));
-    assert_eq!(scene.selected, vec![0, -1]);
+    scene.act(HudAction::Toggle(Squad::Slot(0)));
+    scene.act(HudAction::Toggle(Squad::Hero));
+    assert_eq!(scene.selected, vec![Squad::Slot(0), Squad::Hero]);
     scene.battle.mana = 100.0;
     scene.act(HudAction::Spell(1));
     assert_eq!(scene.spell.as_ref().map(|s| s.0.as_str()), Some("s_shield"));

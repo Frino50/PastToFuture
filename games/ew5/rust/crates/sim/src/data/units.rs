@@ -7,12 +7,7 @@ use super::*;
 pub struct HitDef {
     pub frame: f64,
     pub area: HitArea,
-    pub max_targets: usize,
-    pub mult: f64,
-    pub effect: HitEffect,
-    pub stun: f64,
-    pub knock: f64,
-    pub fatality: f64,
+    pub hit: HitParams,
     pub fx: Option<HitFx>,
     pub sounds: Sounds,
 }
@@ -52,6 +47,7 @@ pub struct UnitType {
     /// soins : image, PV
     pub heals: Vec<(f64, f64)>,
     pub spawns: Option<SpawnData>,
+    pub cave: bool,
     /// marche par à-coups et élans : première et dernière image, px par image
     pub walk: Vec<(f64, f64, f64)>,
     pub dashes: Vec<(f64, f64, f64)>,
@@ -64,7 +60,7 @@ pub struct UnitType {
     pub attack_building: f64,
     pub blood: String,
     pub name_id: String,
-    pub size: String,
+    pub size: Size,
 }
 
 pub struct TotalStats {
@@ -108,29 +104,28 @@ pub fn total_stats(data: &GameData, row: &UnitRow, bonus: Option<&PlayerBonus>) 
     if let Some(it) = item_ab {
         all.push(it);
     }
-    let sum = |k: &str| all.iter().fold(0.0, |t, a| t + a.num(k));
-    let mut health = (row.health + sum("health")).trunc();
-    health = (health + health * sum("health_boost")).trunc();
-    let mut attack = (row.attack + sum("attack")).trunc();
-    attack = (attack + attack * sum("damage_mult")).trunc();
-    let mut elemental = Element::parse(row.attack_elemental.as_deref().unwrap_or_default());
-    for a in &all {
-        if let Some(e) = a.text("attack_elemental") {
-            elemental = Element::parse(e);
-        }
-    }
+    let sum = |f: fn(&StatBonus) -> f64| all.iter().fold(0.0, |t, a| t + f(&a.bonus));
+    let mut health = (row.health + sum(|b| b.health)).trunc();
+    health = (health + health * sum(|b| b.health_boost)).trunc();
+    let mut attack = (row.attack + sum(|b| b.attack)).trunc();
+    attack = (attack + attack * sum(|b| b.damage_mult)).trunc();
+    // le dernier élément donné l'emporte
+    let elemental = all
+        .iter()
+        .rev()
+        .find_map(|a| a.bonus.attack_elemental)
+        .unwrap_or(row.attack_elemental);
     let mut resist = Resists::default();
     for t in AttackType::ALL {
-        let key = format!("resist_{}", t.name());
         let mut v = row_resist(row, t);
         for a in &ab {
-            let x = a.num(&key);
+            let x = a.bonus.resist(t);
             if x != 0.0 {
                 v = Some(x);
             }
         }
         // un objet ne remplace pas une résistance absente
-        let it = item_ab.map_or(0.0, |a| a.num(&key));
+        let it = item_ab.map_or(0.0, |a| a.bonus.resist(t));
         if it != 0.0 && v.is_some_and(|v| it > v) {
             v = Some(it);
         }
@@ -141,11 +136,11 @@ pub fn total_stats(data: &GameData, row: &UnitRow, bonus: Option<&PlayerBonus>) 
         attack,
         elemental,
         resist,
-        pop: row.pop + sum("pop"),
-        speed: row.speed + sum("speed"),
-        reduce_damage: sum("defense_mult"),
-        regen: sum("health_regen"),
-        attack_building: sum("attack_building"),
+        pop: row.pop + sum(|b| b.pop),
+        speed: row.speed + sum(|b| b.speed),
+        reduce_damage: sum(|b| b.defense_mult),
+        regen: sum(|b| b.health_regen),
+        attack_building: sum(|b| b.attack_building),
     }
 }
 
@@ -158,7 +153,6 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         .iter()
         .find(|u| u.name_id == base)
         .ok_or_else(|| format!("Unité inconnue : {name}"))?;
-    let sounds_of = |list: &[SoundData]| -> Sounds { list.iter().map(|s| (s.name.clone(), s.volume)).collect() };
     let mut hits: Vec<HitDef> = kind
         .into_iter()
         .flat_map(|k| &k.hits)
@@ -166,14 +160,9 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
             h.frames.iter().map(move |&frame| HitDef {
                 frame,
                 area: h.area,
-                max_targets: h.targets,
-                mult: h.mult,
-                effect: h.effect,
-                stun: h.stun,
-                knock: h.knock,
-                fatality: h.fatality,
+                hit: h.hit,
                 fx: h.fx.clone(),
-                sounds: sounds_of(&h.sounds),
+                sounds: h.sounds.clone(),
             })
         })
         .collect();
@@ -203,6 +192,7 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         .flat_map(|h| h.frames.iter().map(move |&f| (f, h.amount)))
         .collect();
     let spawns = kind.and_then(|k| k.spawns.clone());
+    let cave = kind.is_some_and(|k| k.cave);
     let sounds = kind
         .into_iter()
         .flat_map(|k| &k.sounds)
@@ -226,7 +216,7 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         name: row.name_str.clone(),
         hp: st.health,
         attack: st.attack,
-        attack_type: AttackType::parse(&row.attack_type),
+        attack_type: row.attack_type,
         speed: st.speed * FLASH_FPS,
         cooldown: row.wait_action,
         spawn_delay: row.wait_spawn,
@@ -239,6 +229,7 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         magic,
         heals,
         spawns,
+        cave,
         walk,
         dashes,
         dies,
@@ -250,6 +241,6 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         attack_building: st.attack_building,
         blood: row.blood_color.clone().unwrap_or_default(),
         name_id: row.name_id.clone(),
-        size: row.unit_size.clone().unwrap_or_else(|| "medium".into()),
+        size: row.unit_size,
     })
 }

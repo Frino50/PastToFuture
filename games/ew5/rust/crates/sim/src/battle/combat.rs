@@ -45,7 +45,7 @@ impl Battle {
             self.fatality(e, h.fatality);
             return;
         }
-        self.reactions(e, dmg, h.effect, h.impact, dir * h.push.abs(), elemental);
+        self.reactions(e, dmg, h.effect, h.chance, dir * h.knock.abs(), elemental);
         self.command_ai(e);
     }
 
@@ -143,20 +143,18 @@ impl Battle {
 
     pub(super) fn bleed(&mut self, e: usize) {
         let k = self.kind_of(e);
-        if k.blood.is_empty() {
-            return;
-        }
-        let (blood, b) = (k.blood.clone(), k.body);
+        let Some(blood) = k.blood else { return };
+        let b = k.body;
         let s = self.u.scale[e] as f64;
         let h = (b[3] - b[1]) * s;
         let off = 20.0 + self.random.next_f64() * 50f64.min(h - 20.0);
         let y = self.u.y[e] as f64 + self.u.lift[e] as f64;
         let big = if self.random.next_f64() < 0.3 { 1 } else { 2 };
         let (x, dir) = (self.u.x[e] as f64, self.u.dir[e] as f64);
-        self.fx_blood(&blood, big, x, y - off, dir);
+        self.fx_blood(blood, big, x, y - off, dir);
         if self.u.state[e] != State::Fly {
             let y = self.u.y[e] as f64;
-            self.fx_blood_splat(&blood, x, y);
+            self.fx_blood_splat(blood, x, y);
         }
     }
 
@@ -237,22 +235,23 @@ impl Battle {
         self.say(e, format!("+{}", whole(amount.floor())), 2.0);
     }
 
-    pub(super) fn set_buff(&mut self, e: usize, kind: &str) {
+    /// Bonus d'un sort ; il remplace celui que l'unité avait.
+    pub(super) fn set_buff(&mut self, e: usize, buff: Buff) {
         if !self.is_alive_unit(e) || self.u.role[e] == Role::Structure {
             return;
         }
-        let said = match kind {
-            "rage" if self.u.t_rage[e] <= 0.0 => Some(("RAGE", 1.0)),
-            "shield" if self.u.t_shield[e] <= 0.0 => Some(("SHIELD", 5.0)),
-            "regen" if self.u.t_regen[e] <= 0.0 => Some(("REGEN", 2.0)),
-            _ => None,
+        let (timer, text, style) = match buff {
+            Buff::Rage => (&self.u.t_rage, "RAGE", 1.0),
+            Buff::Shield => (&self.u.t_shield, "SHIELD", 5.0),
+            Buff::Regen => (&self.u.t_regen, "REGEN", 2.0),
         };
-        if let Some((text, style)) = said {
+        if timer[e] <= 0.0 {
             self.say(e, text.to_string(), style);
         }
-        self.u.t_rage[e] = if kind == "rage" { BUFF_TIME as f32 } else { 0.0 };
-        self.u.t_shield[e] = if kind == "shield" { BUFF_TIME as f32 } else { 0.0 };
-        self.u.t_regen[e] = if kind == "regen" { BUFF_TIME as f32 } else { 0.0 };
+        let on = |b: Buff| if b == buff { BUFF_TIME as f32 } else { 0.0 };
+        self.u.t_rage[e] = on(Buff::Rage);
+        self.u.t_shield[e] = on(Buff::Shield);
+        self.u.t_regen[e] = on(Buff::Regen);
     }
 
     /// updateTimerStat : une minuterie d'état passe-t-elle un multiple de 60 images ?

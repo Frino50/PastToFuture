@@ -16,7 +16,7 @@
 //!
 //! Compétences et accessoires : cases rondes cerclées d'acier (`Ui::ring_frame`), sans engrenage.
 
-use ew5_sim::data::{total_stats, AbilityRow, GameData, PlayerBonus};
+use ew5_sim::data::{total_stats, AbilityRow, GameData, PlayerBonus, StatBonus};
 use ew5_sim::setup::AttackType;
 
 use super::{js_number, GameCtx, Nav, Screen};
@@ -67,11 +67,7 @@ fn unit_sheet(data: &GameData, save: &Save, id: i64) -> (String, Vec<StatLine>) 
     let row = data.units.iter().find(|u| u.id == id);
     let st = row.map(|r| total_stats(data, r, Some(&save.bonus(data, &r.name_id))));
     let v = |f: fn(&ew5_sim::data::TotalStats) -> f64| st.as_ref().map_or(String::new(), |s| js_number(f(s)));
-    let res = |r: &str| {
-        st.as_ref()
-            .map_or("", |s| resist_str(s.resist.of(AttackType::parse(r))))
-            .to_string()
-    };
+    let res = |t: AttackType| st.as_ref().map_or("", |s| resist_str(s.resist.of(t))).to_string();
     let line = |k, v: String, x: String| StatLine {
         k,
         v,
@@ -80,12 +76,16 @@ fn unit_sheet(data: &GameData, save: &Save, id: i64) -> (String, Vec<StatLine>) 
     };
     let lines = vec![
         line("Health", v(|s| s.health), String::new()),
-        line("Power", v(|s| s.attack), row.map_or(String::new(), |r| r.attack_type.clone())),
+        line(
+            "Power",
+            v(|s| s.attack),
+            row.map_or(String::new(), |r| r.attack_type.name().to_string()),
+        ),
         line("Pop. Size", v(|s| s.pop), String::new()),
-        line("Resist Strike", String::new(), res("strike")),
-        line("Resist Slash", String::new(), res("slash")),
-        line("Resist Pierce", String::new(), res("pierce")),
-        line("Resist Magic", String::new(), res("magic")),
+        line("Resist Strike", String::new(), res(AttackType::Strike)),
+        line("Resist Slash", String::new(), res(AttackType::Slash)),
+        line("Resist Pierce", String::new(), res(AttackType::Pierce)),
+        line("Resist Magic", String::new(), res(AttackType::Magic)),
     ];
     (row.map_or(String::new(), |r| r.name_str.clone()), lines)
 }
@@ -769,7 +769,7 @@ impl FormationScreen {
                     .and_then(|i| ability(&ctx.data, &i.ability_name_id))
             };
             let (a0, a1) = (of_item(worn), of_item(self.acc_item));
-            let num = |a: Option<&AbilityRow>, k: &str| a.map_or(0.0, |a| a.num(k));
+            let num = |a: Option<&AbilityRow>, f: fn(&StatBonus) -> f64| a.map_or(0.0, |a| f(&a.bonus));
             let signed = |v: f64| {
                 if v == 0.0 {
                     String::new()
@@ -779,9 +779,9 @@ impl FormationScreen {
                     js_number(v)
                 }
             };
-            stats[0].delta = signed((base.health * num(a1, "health_boost") - base.health * num(a0, "health_boost")).trunc());
-            stats[1].delta = signed((base.attack * num(a1, "damage_mult") - base.attack * num(a0, "damage_mult")).trunc());
-            stats[2].delta = signed(num(a1, "pop") - num(a0, "pop"));
+            stats[0].delta = signed((base.health * num(a1, |b| b.health_boost) - base.health * num(a0, |b| b.health_boost)).trunc());
+            stats[1].delta = signed((base.attack * num(a1, |b| b.damage_mult) - base.attack * num(a0, |b| b.damage_mult)).trunc());
+            stats[2].delta = signed(num(a1, |b| b.pop) - num(a0, |b| b.pop));
         }
         stat_board(ui, c[0], c[1] + 188.0, c[2], Some(c[3] - 188.0), Some(&name), &stats);
 

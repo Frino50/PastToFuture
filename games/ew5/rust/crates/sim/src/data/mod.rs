@@ -1,7 +1,6 @@
 //! Données du jeu et préparation d'une bataille :
-//! - `game.json` et les types d'unités (statistiques avec compétences et objet, coups, tirs,
-//!   magies, sons de leur attaque) ;
-//! - les tables des projectiles, magies, sorts, impacts et du sang ;
+//! - `game.json` : règles, unités, coups et tirs de chaque sorte d'unité, projectiles, magies,
+//!   sorts, sang, niveaux ; et les types d'unités (statistiques avec compétences et objet) ;
 //! - les symboles à charger pour un niveau (`required_assets`) ;
 //! - les réglages de la bataille pour la simulation (`prepare_battle`), à partir des
 //!   animations chargées.
@@ -11,10 +10,9 @@ use std::collections::{BTreeMap, HashMap};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::random::Random;
 use crate::setup::{
-    AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Dash, Element, FxKind, Guards, HitEffect, HitFx, HitMark, HitParams, Kind, MagicDef,
-    MagicHits, Resists, Rules, Setup, Slot, Sounds, Spawner, SpellDef, SpellPart, Stage, StagePortal, StageUnit, StageWave, Variant,
+    AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Dash, Element, FxKind, Guards, HitFx, HitMark, HitParams, Kind, MagicDef, Resists,
+    Rules, Setup, Size, Slot, Sounds, Spawner, SpellDef, Stage, StagePortal, StageUnit, StageWave, Table, Variant,
 };
 
 mod prepare;
@@ -38,13 +36,15 @@ pub struct UnitRow {
     pub desc: String,
     pub pop: f64,
     pub health: f64,
-    pub unit_size: Option<String>,
+    #[serde(default)]
+    pub unit_size: Size,
     pub blood_color: Option<String>,
     pub enable_hit: bool,
     pub enable_move: bool,
     pub attack: f64,
-    pub attack_type: String,
-    pub attack_elemental: Option<String>,
+    pub attack_type: AttackType,
+    #[serde(default)]
+    pub attack_elemental: Element,
     /// absentes pour les bâtiments : pas de résistance inscrite
     pub resist_strike: Option<f64>,
     pub resist_slash: Option<f64>,
@@ -64,7 +64,7 @@ pub struct UnitRow {
     pub abilities: Vec<String>,
 }
 
-/// Compétence ou effet d'objet : tous les champs numériques facultatifs.
+/// Compétence ou effet d'objet, et ce qu'il ajoute aux statistiques.
 #[derive(Deserialize, Clone, Debug)]
 pub struct AbilityRow {
     pub id: i64,
@@ -77,22 +77,40 @@ pub struct AbilityRow {
     pub rank: f64,
     pub spell_manacost: Option<f64>,
     #[serde(flatten)]
-    pub fields: HashMap<String, Value>,
+    pub bonus: StatBonus,
 }
 
-impl AbilityRow {
-    /// `Number(a[k]) || 0`
-    /// Champ numérique (`Number(a[k]) || 0`).
-    pub fn num(&self, k: &str) -> f64 {
-        match self.fields.get(k) {
-            Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0),
-            Some(Value::Bool(true)) => 1.0,
-            Some(Value::String(s)) => s.trim().parse().unwrap_or(0.0),
-            _ => 0.0,
+/// Ce qu'une compétence ou un objet ajoute (0 : rien) : PV et attaque (en points, puis en part),
+/// part des dégâts évités, résistances (qui remplacent celles de l'unité), élément, vitesse,
+/// PV rendus, dégâts aux bâtiments, population.
+#[derive(Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+pub struct StatBonus {
+    pub health: f64,
+    pub health_boost: f64,
+    pub attack: f64,
+    pub damage_mult: f64,
+    pub defense_mult: f64,
+    pub resist_strike: f64,
+    pub resist_slash: f64,
+    pub resist_pierce: f64,
+    pub resist_magic: f64,
+    pub attack_elemental: Option<Element>,
+    pub speed: f64,
+    pub health_regen: f64,
+    pub attack_building: f64,
+    pub pop: f64,
+}
+
+impl StatBonus {
+    pub fn resist(&self, t: AttackType) -> f64 {
+        match t {
+            AttackType::None => 0.0,
+            AttackType::Strike => self.resist_strike,
+            AttackType::Slash => self.resist_slash,
+            AttackType::Pierce => self.resist_pierce,
+            AttackType::Magic => self.resist_magic,
         }
-    }
-    fn text(&self, k: &str) -> Option<&str> {
-        self.fields.get(k).and_then(|v| v.as_str()).filter(|s| !s.is_empty())
     }
 }
 
@@ -114,6 +132,9 @@ pub struct ItemRow {
 pub struct KindData {
     pub base: Option<String>,
     pub symbol: String,
+    /// grotte : ses unités sortent par son entrée, tout au long de la bataille
+    #[serde(default)]
+    pub cave: bool,
     #[serde(default)]
     pub hits: Vec<HitData>,
     #[serde(default)]
@@ -137,24 +158,19 @@ pub struct KindData {
     pub sounds: Vec<SoundData>,
 }
 
-/// Coup porté aux images `frames` : au plus `targets` ennemis dans la zone de frappe, dégâts
-/// × `mult`, puis effet (sauf protection), sonné `stun` s, recul `knock`, chance de coup fatal.
+/// Coup porté aux images `frames` (voir `HitParams`), dans la zone `area`.
 #[derive(Deserialize, Clone, Debug)]
 pub struct HitData {
     pub frames: Vec<f64>,
     #[serde(default)]
     pub area: HitArea,
-    pub targets: usize,
-    pub mult: f64,
-    pub effect: HitEffect,
-    pub stun: f64,
-    pub knock: f64,
-    pub fatality: f64,
+    #[serde(flatten)]
+    pub hit: HitParams,
     /// impact visuel si le coup touche
     pub fx: Option<HitFx>,
     /// sons joués si le coup touche
     #[serde(default)]
-    pub sounds: Vec<SoundData>,
+    pub sounds: Sounds,
 }
 
 /// Tir aux images `frames` : projectile `ammo` lancé à `dy` du sol, à la vitesse `speed` plus
@@ -244,7 +260,15 @@ pub struct GameData {
     pub units: Vec<UnitRow>,
     pub items: Vec<ItemRow>,
     pub abilities: Vec<AbilityRow>,
+    pub rules: Rules,
     pub kinds: HashMap<String, KindData>,
+    pub ammo: Table<AmmoDef>,
+    pub magic: Table<MagicDef>,
+    pub spells: Table<SpellDef>,
+    /// giclée, grande giclée, flaque, par couleur
+    pub blood: Table<[String; 3]>,
+    /// morceaux du corps quand une unité éclate : `<préfixe>_part0..2`
+    pub body_parts: HashMap<String, String>,
     pub enemy_variants: HashMap<String, EnemyVariant>,
     /// réserve → niveau → unités
     pub wave_pools: HashMap<String, HashMap<u32, Vec<String>>>,
@@ -264,6 +288,14 @@ impl GameData {
     /// Ligne de `units` d'une sorte d'unité (son propre nom si elle n'en précise pas).
     pub fn base_of<'a>(&'a self, name: &'a str) -> &'a str {
         self.kinds.get(name).and_then(|k| k.base.as_deref()).unwrap_or(name)
+    }
+
+    /// Morceaux du corps d'une unité qui éclate (aucun si elle n'en a pas).
+    pub fn body_parts_of(&self, name_id: &str) -> Vec<String> {
+        self.body_parts
+            .get(name_id)
+            .map(|p| (0..3).map(|k| format!("{p}_part{k}")).collect())
+            .unwrap_or_default()
     }
 }
 

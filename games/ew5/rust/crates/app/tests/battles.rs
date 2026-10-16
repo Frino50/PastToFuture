@@ -91,7 +91,11 @@ fn create(data: &GameData, stage: i64, hero: &str, seed: u32) -> Scenario {
         let x = dice.next() * length;
         if spells.is_empty() || dice.next() < 0.6 {
             let slot = (dice.next() * (formation.len() as f64 + 1.0)) as i32 - 1;
-            commands.push(Command::Flag { step, slot, x });
+            commands.push(Command::Flag {
+                step,
+                slot: slot.into(),
+                x,
+            });
         } else {
             let name = dice.pick(&spells).clone();
             commands.push(Command::Spell { step, name, x, cost: 0.0 });

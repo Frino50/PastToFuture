@@ -26,7 +26,10 @@ use stage::{Portal, SpawnOpts, Wave};
 pub use units::Units;
 
 use crate::random::Random;
-use crate::setup::{AttackEvent, AttackType, Box4, Command, Dash, Element, FxKind, HitEffect, HitMark, HitParams, Kind, Setup};
+use crate::setup::{
+    AttackEvent, AttackType, Box4, Buff, Command, Dash, Element, FxKind, HitEffect, HitMark, HitParams, Kind, Setup, Size, Sounds,
+    SpellKind, Squad,
+};
 use crate::simmath::{atan2, cos, sin, DRAG_30, DRAG_98};
 
 pub const FLASH_FPS: f64 = 22.0;
@@ -34,6 +37,10 @@ pub const FLASH_FPS: f64 = 22.0;
 pub const DT: f64 = 1.0 / 30.0;
 /// Images Flash par pas de simulation.
 pub const FF: f64 = FLASH_FPS / 30.0;
+/// Groupes du héros, des bâtiments du joueur et des ennemis venus des vagues.
+const HERO_GROUP: u8 = 1;
+const BUILD_GROUP: u8 = 2;
+const WAVE_GROUP: u8 = 90;
 const LANE_DEPTH: f64 = 20.0;
 const FADE_TIME: f64 = 1.0;
 const AI_DELAY: f64 = 12.0 / FLASH_FPS;

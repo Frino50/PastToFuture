@@ -89,10 +89,10 @@ impl Battle {
                 self.set_anim(i, State::Hit, Anim::Recover);
                 // son d'atterrissage selon la taille de l'unité
                 let x = self.u.x[i] as f64;
-                match self.setup.kinds[kind].size.as_str() {
-                    "small" => self.sound("hit_landing", 1.0, x),
-                    "medium" => self.sound("hit_landing2", 0.6, x),
-                    _ => self.sound("hit_landing2", 1.0, x),
+                match self.setup.kinds[kind].size {
+                    Size::Small => self.sound("hit_landing", 1.0, x),
+                    Size::Medium => self.sound("hit_landing2", 0.6, x),
+                    Size::Big => self.sound("hit_landing2", 1.0, x),
                 }
             }
             return;
@@ -275,9 +275,7 @@ impl Battle {
                         let (x, y, dir, s) = (self.u.x[i] as f64, self.u.y[i] as f64, self.u.dir[i] as f64, self.u.scale[i] as f64);
                         self.fx_visual(f.kind, x - dir * f.dx * s, y + f.dy * s, dir, f.scale);
                     }
-                    for (name, vol) in &sounds {
-                        self.sound(name, *vol, self.u.x[i] as f64);
-                    }
+                    self.play(&sounds, self.u.x[i] as f64);
                 }
             }
             AttackEvent::Sound { name, volume, .. } => self.sound(&name, volume, self.u.x[i] as f64),
@@ -290,7 +288,7 @@ impl Battle {
                 ..
             } => {
                 let sp = speed + self.random.next_f64() * speed_rand;
-                self.fx_shoot(i, &ammo, dy, sp, aimed);
+                self.fx_shoot(i, ammo, dy, sp, aimed);
             }
             AttackEvent::Magic { .. } => self.fx_magic(i),
             AttackEvent::Die { .. } => self.die(i),

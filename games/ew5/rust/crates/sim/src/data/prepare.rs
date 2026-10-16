@@ -5,7 +5,6 @@ use super::*;
 
 /// Bâtiments invocables par les sorts b_*.
 pub(super) const BUILDINGS: [&str; 7] = ["towerarrow", "towerfire", "towerice", "towerthunder", "wall", "altar", "castle"];
-pub const START_FLAG: f64 = 100.0;
 
 /// Liste sans doublons, dans l'ordre d'ajout.
 pub(super) fn add_unique(v: &mut Vec<String>, s: &str) {
@@ -68,10 +67,9 @@ pub fn required_assets(
 ) -> Result<(Vec<String>, String), String> {
     let stage = stage_data(data, stage_id)?;
     let mut names = stage_unit_names(data, stage, hero, formation);
-    let spell_table = spell_table();
     for sp in spells {
-        if let Some(b) = spell_table.get(sp).and_then(|s| s.building.clone()) {
-            add_unique(&mut names, &b);
+        if let Some(b) = data.spells.get(sp).and_then(|s| s.building.as_deref()) {
+            add_unique(&mut names, b);
         }
     }
     add_spawned(data, &mut names);
@@ -83,48 +81,34 @@ pub fn required_assets(
         add_unique(&mut symbols, s);
     }
     add_unique(&mut symbols, "blood_explode_mc");
-    let (ammo, magic) = (ammo_table(), magic_table());
-    let mut bloods: Vec<String> = Vec::new();
     for n in &names {
         let Ok(t) = unit_type_from(data, n, None) else { continue };
         add_unique(&mut symbols, &t.symbol);
-        if !t.blood.is_empty() {
-            add_unique(&mut bloods, &t.blood);
+        if let Some(list) = data.blood.get(&t.blood) {
+            for b in list {
+                add_unique(&mut symbols, b);
+            }
         }
-        for p in body_part_symbols(&t.name_id) {
+        for p in data.body_parts_of(&t.name_id) {
             add_unique(&mut symbols, &p);
         }
         for shot in &t.shots {
-            add_unique(&mut symbols, &ammo.get(&shot.ammo).unwrap_or(&ammo["ARROW"]).symbol);
+            add_unique(&mut symbols, &data.ammo[ammo_of(&data.ammo, &shot.ammo)].symbol);
         }
         if !t.magic.is_empty() {
-            let player = n == hero || formation.contains(n);
-            if player {
-                for k in MAGIC_ORDER {
-                    add_unique(&mut symbols, &magic[k].symbol);
+            // une unité du joueur peut recevoir un élément de son objet : toutes les magies
+            if n == hero || formation.contains(n) {
+                for m in data.magic.values() {
+                    add_unique(&mut symbols, &m.symbol);
                 }
-            } else {
-                add_unique(&mut symbols, &magic.get(t.elemental.name()).unwrap_or(&magic["dark"]).symbol);
+            } else if let Some(m) = magic_of(&data.magic, t.elemental) {
+                add_unique(&mut symbols, &data.magic[m].symbol);
             }
         }
     }
     for sp in spells {
-        if let Some(s) = spell_table.get(sp).filter(|s| !s.symbol.is_empty()) {
+        if let Some(s) = data.spells.get(sp).filter(|s| !s.symbol.is_empty()) {
             add_unique(&mut symbols, &s.symbol);
-        }
-    }
-    for (_, list) in BLOOD {
-        for b in list {
-            let used = bloods.iter().any(|c| {
-                if c == "red" {
-                    !b.contains("_purple_") && !b.contains("_black_")
-                } else {
-                    b.contains(&format!("_{c}_"))
-                }
-            });
-            if used {
-                add_unique(&mut symbols, b);
-            }
         }
     }
     if let Some(w) = weather_symbol(stage.background_variant.unwrap_or(0.0)) {
@@ -136,6 +120,16 @@ pub fn required_assets(
         stage.background.clone()
     };
     Ok((symbols, bg))
+}
+
+/// Projectile de ce nom, sinon la flèche.
+pub(super) fn ammo_of(ammo: &Table<AmmoDef>, name: &str) -> usize {
+    ammo.index(name).or_else(|| ammo.index("ARROW")).unwrap_or(0)
+}
+
+/// Magie d'un élément, sinon celle des ténèbres.
+pub(super) fn magic_of(magic: &Table<MagicDef>, element: Element) -> Option<usize> {
+    magic.index(element.name()).or_else(|| magic.index("dark"))
 }
 
 /// Ce que la simulation lit d'une animation chargée (planche d'un symbole).
@@ -197,7 +191,7 @@ pub fn prepare_battle(
             }
             continue;
         };
-        kinds.push(world_kind(&t, &a, fps));
+        kinds.push(world_kind(data, &t, &a, fps));
         available.push(t);
     }
     let hero_key = format!("+{}", party.hero);
@@ -219,30 +213,27 @@ pub fn prepare_battle(
             })
         })
         .collect();
-    let (ammo, magic, spells) = (ammo_table(), magic_table(), spell_table());
-    // effets : dans un ordre fixe, ceux qui sont chargés
+    // effets : dans l'ordre des tables, ceux qui sont chargés
     let mut fx_names = Vec::new();
-    for k in AMMO_ORDER {
-        add_unique(&mut fx_names, &ammo[k].symbol);
+    for a in data.ammo.values() {
+        add_unique(&mut fx_names, &a.symbol);
     }
-    for k in MAGIC_ORDER {
-        add_unique(&mut fx_names, &magic[k].symbol);
+    for m in data.magic.values() {
+        add_unique(&mut fx_names, &m.symbol);
     }
-    for k in SPELL_ORDER {
-        if !spells[k].symbol.is_empty() {
-            add_unique(&mut fx_names, &spells[k].symbol);
-        }
+    for s in data.spells.values().filter(|s| !s.symbol.is_empty()) {
+        add_unique(&mut fx_names, &s.symbol);
     }
     for m in HitMark::ALL {
         add_unique(&mut fx_names, m.symbol());
     }
-    for (_, list) in BLOOD {
+    for list in data.blood.values() {
         for b in list {
             add_unique(&mut fx_names, b);
         }
     }
-    for (n, _) in BODY_PARTS {
-        for p in body_part_symbols(n) {
+    for n in data.body_parts.keys() {
+        for p in data.body_parts_of(n) {
             add_unique(&mut fx_names, &p);
         }
     }
@@ -295,24 +286,15 @@ pub fn prepare_battle(
     let setup = Setup {
         fps,
         length: stage.length,
-        mana_max: 100.0,
-        rules: Rules {
-            MAX_BUILDINGS: 4.0,
-            BUILD_GROUP: 2,
-            HERO_GROUP: 1,
-            START_FLAG,
-            WAVE_GROUP: 90,
-            PORTAL_MAX: 10.0,
-            WAVE_MAX: 25.0,
-        },
+        rules: data.rules.clone(),
         hero: hero_key,
         slots,
         kinds,
         fx_kinds,
-        ammo,
-        magic,
-        spells,
-        blood: BLOOD.iter().map(|(k, v)| (k.to_string(), v.map(String::from))).collect(),
+        ammo: data.ammo.clone(),
+        magic: data.magic.clone(),
+        spells: data.spells.clone(),
+        blood: data.blood.clone(),
         stage: Stage {
             units: stage.units.clone(),
             portals: stage.portals.clone(),
@@ -335,7 +317,7 @@ const ATTACK: usize = 2;
 const DEAD: usize = 4;
 
 /// Une sorte d'unité de la bataille : animations, événements d'attaque.
-pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
+pub(super) fn world_kind(data: &GameData, t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
     let get = |n: &str| a.anims.get(n).copied();
     let fallback = || {
         get("standby")
@@ -369,19 +351,11 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
             HitArea::Body => a.body,
             HitArea::Hit => hit_box(h.frame),
         };
-        let hit = HitParams {
-            max_targets: h.max_targets,
-            mult: h.mult,
-            effect: h.effect,
-            impact: h.stun,
-            push: h.knock,
-            fatality: h.fatality,
-        };
         placed.push((
             k,
             AttackEvent::Hit {
                 time,
-                hit,
+                hit: h.hit,
                 area,
                 fx: h.fx.clone(),
                 sounds: h.sounds.clone(),
@@ -390,7 +364,7 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
     }
     for s in &t.shots {
         let Some((k, time)) = place(s.frame) else { continue };
-        let ammo = s.ammo.clone();
+        let ammo = ammo_of(&data.ammo, &s.ammo);
         let (dy, speed, speed_rand, aimed) = (s.dy, s.speed, s.speed_rand, s.aimed);
         placed.push((
             k,
@@ -468,9 +442,14 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
         reduce_damage: t.reduce_damage,
         regen: t.regen,
         attack_building: t.attack_building,
-        blood: t.blood.clone(),
-        size: t.size.clone(),
-        body_parts: body_part_symbols(&t.name_id),
+        blood: data.blood.index(&t.blood),
+        size: t.size,
+        magic: if t.magic.is_empty() {
+            None
+        } else {
+            magic_of(&data.magic, t.elemental)
+        },
+        body_parts: data.body_parts_of(&t.name_id),
         attacks: events.iter().any(|e| !matches!(e, AttackEvent::Sound { .. })),
         ranged: events
             .iter()
@@ -486,6 +465,7 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
             every: s.every.map(|f| f / FLASH_FPS),
             max: s.max,
         }),
+        cave: t.cave,
         walk,
         dashes,
     }

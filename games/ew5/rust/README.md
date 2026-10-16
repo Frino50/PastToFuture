@@ -50,7 +50,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 | Règles de bataille (IA, déplacements, coups, sorts, projectiles) | `crates/sim/src/battle/` (unités, combat, comportement, effets, niveau) |
 | Réglages de règles (`Rules`), ordres du joueur, format des données de bataille | `crates/sim/src/setup.rs` |
 | Lecture de `game.json`, préparation d'une bataille (unités, effets, niveau) | `crates/sim/src/data/` |
-| Statistiques et attaques des unités, niveaux, réserves d'ennemis | `public/assets/data/game.json` (voir plus bas) |
+| Règles, statistiques et attaques des unités, projectiles, magies, sorts, niveaux, réserves d'ennemis | `public/assets/data/game.json` (voir plus bas) |
 | Enchaînement des écrans, clavier et souris | `crates/app/src/game.rs` |
 | Un écran hors bataille (accueil, héros, carte et fenêtre de niveau, formation, menus, prologues) | `crates/app/src/screens/` (un fichier par écran) |
 | Bataille : caméra, commandes, touches | `crates/app/src/scene.rs` |
@@ -83,7 +83,7 @@ Les touches de bataille sont celles de l'original (voir le [README de la version
 - Site publié (`pnpm ew5-rust:build`) : un manifeste (`assets/manifest.json`, fait par `asset-manifest.mjs`) donne l'empreinte de chaque fichier. Le jeu demande chaque fichier avec son empreinte dans l'adresse et le garde dans le cache du navigateur (Cache API) : une deuxième visite ne retélécharge rien. Une image remplacée change d'empreinte, donc d'adresse : elle est prise au rechargement suivant, et l'ancienne quitte le cache.
 - En développement (`trunk serve`, sans manifeste), le jeu redemande au serveur si chaque fichier a changé : une image remplacée est prise au rechargement de la page.
 - Le son s'ouvre au premier clic ou à la première touche, comme le veut le navigateur.
-- Essayé dans Chrome sous Windows ; pas encore dans Firefox ni Safari.
+- Essayé dans Chrome et Firefox sous Windows ; pas encore dans Safari.
 
 ## Assets
 
@@ -91,7 +91,7 @@ Tout est nommé en anglais et rangé par usage. Les images sont des **textures c
 
 | Dossier | Contenu |
 |---|---|
-| `data/` | `game.json` (unités, objets, compétences, niveaux, carte) et `cutscenes.json` (textes des prologues et fins) |
+| `data/` | `game.json` (tout le contenu du jeu : règles, unités, projectiles, magies, sorts, niveaux, carte) et `cutscenes.json` (textes des prologues et fins) |
 | `audio/` | Musiques (`bgm_*`) et bruitages |
 | `sprites/` | Planches animées, rangées par type (`units/`, `buildings/`, `projectiles/`, `effects/`, `decor/`, `hud/`) : pour chaque symbole, une fiche `<symbole>.json` (poses, animations) et ses images `<symbole>_0.ktx2`… |
 | `backgrounds/` | Décors de bataille : `<décor>.json` et ses images `<décor>-ground.ktx2` (devant) et `<décor>-backdrop.ktx2` (derrière) |
@@ -101,19 +101,37 @@ Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 
 
 ### `game.json`
 
-Les données du jeu, lisibles et modifiables à la main : `units` (statistiques de chaque unité), `items`, `abilities`, `enemyVariants` (ennemis renforcés), `wavePools` (réserves des portails et des vagues), `stages` (niveaux), `worldMap`, et `kinds`, ce que fait chaque sorte d'unité, image par image de sa planche. Une image de l'animation d'attaque joue pendant l'attaque, une image du repos à chaque tour de cette animation, une image de la mort pendant que l'unité meurt :
+Tout le contenu du jeu, lisible et modifiable à la main, sans recompiler :
+
+| Section | Contenu |
+|---|---|
+| `rules` | mana maximale, position de départ des drapeaux, bâtiments en même temps, unités par portail et par vague |
+| `units` | statistiques de chaque unité (PV, attaque, résistances, protections, vitesse, population…) |
+| `items`, `abilities` | objets et compétences, et ce qu'ils ajoutent aux statistiques (`health`, `attack`, `resist_slash`, `attack_elemental`…) |
+| `kinds` | ce que fait chaque sorte d'unité (voir ci-dessous) |
+| `ammo` | projectiles : planche, gravité, `bomb` (explose au sol, frappe à cette image), élément, coup, impact dessiné, sons |
+| `magic` | magies des unités, par élément : coups aux images de l'animation, sons ; `atCaster` : sur l'unité plutôt que sur sa cible |
+| `spells` | sorts du joueur : `kind` (`heal`, `rage`, `shield`, `regen`, `firstaid`, `damage`, `tornado`, `meteor`, `arrows`, `build`), images où il frappe, `power` (dégâts ou soins), élément, coup, `parts` (animations décalées de `dx`, retardées de `delay` images, à l'échelle `scale`), bâtiment construit, sons |
+| `blood` | sang de chaque couleur : giclée, grande giclée, flaque |
+| `bodyParts` | morceaux du corps quand une unité éclate |
+| `enemyVariants`, `wavePools` | ennemis renforcés, réserves des portails et des vagues |
+| `stages`, `worldMap` | niveaux et carte du monde |
+
+Un coup (dans `kinds`, `ammo`, `magic`, `spells`) frappe au plus `targets` ennemis, dégâts × `mult` ; avec la chance `chance` (moins la protection de la cible), il donne l'effet `stun` (recul, sonnée) ou `fly` (projetée), recul `knock` ; `fatality` : chance que la cible tuée éclate en morceaux.
+
+`kinds`, ce que fait chaque sorte d'unité, image par image de sa planche. Une image de l'animation d'attaque joue pendant l'attaque, une image du repos à chaque tour de cette animation, une image de la mort pendant que l'unité meurt :
 
 ```json
 "heroknight": {
   "symbol": "heroknight_mc",
-  "hits": [{ "frames": [68, 86], "targets": 2, "mult": 0.2, "effect": "stun", "stun": 0.8, "knock": 2, "fatality": 0.2,
+  "hits": [{ "frames": [68, 86], "targets": 2, "mult": 0.2, "effect": "stun", "chance": 0.8, "knock": 2, "fatality": 0.2,
              "fx": { "kind": "fatal", "dx": -60, "dy": -50, "scale": 1.2 }, "sounds": [{ "name": "hit_slash2", "volume": 0.6 }] }],
   "sounds": [{ "frames": [64], "name": "voice_heroknight", "volume": 0.7 }]
 }
 ```
 
 - `base` : la ligne de `units` dont elle prend les statistiques (par défaut, son propre nom) ; `symbol` : sa planche ;
-- `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image (ou le corps de l'unité avec `area: "body"`, comme la brûlure du phénix au repos), dégâts × `mult`, effet `stun` (recul) ou `fly` (projeté), durée `stun`, recul `knock`, chance de coup fatal `fatality` ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
+- `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image (ou le corps de l'unité avec `area: "body"`, comme la brûlure du phénix au repos), le coup lui-même (`targets`, `mult`, `effect`, `chance`, `knock`, `fatality`, voir plus haut) ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
 - `shots` : tirs (`ammo` : `ARROW`, `SPEAR`, `STONE`, `BOMB`…, hauteur `dy`, vitesse `speed` plus un tirage jusqu'à `speedRandom`, `aimed` : vers l'ennemi visé) ;
 - `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames` ;
 - `heals` : soins de `amount` PV (± 10 %) aux alliés dans la zone de frappe de l'image (autels, châteaux) ;
