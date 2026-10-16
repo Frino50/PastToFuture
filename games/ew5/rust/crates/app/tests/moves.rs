@@ -6,6 +6,7 @@ use ew5::assets::Assets;
 use ew5::scene::{BattleScene, GameSetup};
 use ew5_sim::battle::{Event, State, DT};
 use ew5_sim::data::{parse_game_data, PlayerBonus};
+use ew5_sim::setup::Squad;
 use ew5_sim::Battle;
 
 /// Bataille du niveau 1 avec `unit` dans la formation, contre un seul ennemi très résistant
@@ -94,6 +95,48 @@ fn phoenix_burns_at_rest() {
         }
     }
     panic!("le phénix au repos doit brûler l'ennemi qui le touche");
+}
+
+/// Le héros marche tout droit vers la caverne de gobelins du niveau 3 : ses coups ont des élans
+/// (le chevalier avance pendant son attaque), qui doivent s'arrêter au contact. Il reste devant la
+/// caverne tant qu'elle tient, au lieu de la traverser et de continuer.
+#[test]
+fn hero_dashes_stop_at_the_cave() {
+    let assets = Assets::new();
+    let Ok(bytes) = pollster::block_on(assets.read("data/game.json")) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    let data = parse_game_data(&bytes).unwrap();
+    let setup = GameSetup {
+        stage: 3,
+        hero: "heroknight".into(),
+        formation: vec!["hobbit".into(), "dwarf".into()],
+        spells: vec![("heroknight".into(), vec![])],
+        bonus: vec![("heroknight".into(), PlayerBonus::default())],
+    };
+    let mut b = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1)).unwrap().battle;
+    let cave = (0..b.high()).find(|&i| kind_key(&b, i) == "portalcave").expect("caverne");
+    let hero = b.hero().expect("héros");
+    b.set_flag(Squad::Hero, ew5::scene::MARCH_X);
+    let mut attacks = 0;
+    for step in 0..(60.0 / DT) as usize {
+        b.step();
+        b.take_events();
+        let u = b.units();
+        if u.state[cave] == State::Dead || u.state[hero] == State::Dead {
+            break;
+        }
+        attacks += usize::from(u.state[hero] == State::Attack);
+        assert!(
+            u.x[hero] < u.x[cave],
+            "le héros en {} a traversé la caverne en {} (pas {step}, {:?})",
+            u.x[hero],
+            u.x[cave],
+            u.state[hero]
+        );
+    }
+    assert!(attacks > 0, "le héros n'a jamais attaqué");
 }
 
 /// Secondes mises par la première unité `unit` de la formation pour aller de son entrée à x = 50

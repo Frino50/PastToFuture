@@ -151,9 +151,11 @@ impl Battle {
             // pendant la recharge de son attaque, ne dépasse pas un ennemi : à distance, s'arrête
             // dès qu'il est à portée ; au corps à corps, avance jusqu'à le toucher (l'avant de son
             // corps)
-            let b = self.setup.kinds[kind].body;
-            let area = if k_ranged { k_reach } else { [b[0], b[1], 0.0, b[3]] };
-            self.enemies_in_box(i, area, enemy_side, 1) == 0
+            if k_ranged {
+                self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
+            } else {
+                !self.enemy_at_front(i, enemy_side)
+            }
         } else {
             !k_ranged || st == State::Move || retreating || ready || self.enemies_in_box(i, k_reach, enemy_side, 1) == 0
         };
@@ -230,10 +232,13 @@ impl Battle {
         }
     }
 
-    /// Élans de l'animation en cours (setDashMove) : l'unité avance droit devant.
+    /// Élans de l'animation en cours (setDashMove) : l'unité avance droit devant, jusqu'à toucher
+    /// un ennemi (l'élan d'un coup ne traverse ni unité ni bâtiment). Seul le bomber mourant fonce
+    /// dans le tas pour y exploser.
     fn dash(&mut self, i: usize, kind: usize, before: f64) {
         let step = travel(&self.setup.kinds[kind].dashes, self.u.anim[i] as usize, before);
-        if step != 0.0 {
+        let dir = self.u.dir[i] as f64;
+        if step != 0.0 && (self.u.state[i] == State::Dead || !self.enemy_at_front(i, dir)) {
             self.u.x[i] = (self.u.x[i] as f64 + self.u.dir[i] as f64 * step) as f32;
         }
     }

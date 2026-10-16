@@ -67,7 +67,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 
 - **21:9** : vue de bataille plus large et plus haute (`VIEW_H`, `scene.rs`), écrans qui s'adaptent à la fenêtre sans bandes noires, image nette à toute résolution.
 - **Écrans refaits** : accueil, choix du héros, carte, formation, menus, résultats. **Repeints** : Goblin, Little Hobbit, Troll, la grotte, les décors de forêt et des ruines, la goutte de pluie.
-- **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir.
+- **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir. Les élans d'un coup (chevalier, taureau, démon) s'arrêtent aussi au contact : ils ne traversent plus une unité, une caverne ou un bâtiment.
 - **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant, tout au long de la bataille et pas seulement quand le joueur approche ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
@@ -137,7 +137,7 @@ Un coup (dans `kinds`, `ammo`, `magic`, `spells`) frappe au plus `targets` ennem
 - `heals` : soins de `amount` PV (± 10 %) aux alliés dans la zone de frappe de l'image (autels, châteaux) ;
 - `spawns` : unités qui sortent d'un bâtiment (`unit`), une toutes les `every` images (tirage entre les deux), au plus `max` en vie (châteaux) ;
 - `walk` : marche par à-coups, l'unité n'avance que pendant ces images de sa marche, à `speed` px par image (golem, Diablos, les bonds de Gaia) ;
-- `dashes` : élans, l'unité avance de `speed` px par image entre deux images (`[76, 101]`) ;
+- `dashes` : élans, l'unité avance de `speed` px par image entre deux images (`[76, 101]`), jusqu'à toucher un ennemi (sauf pendant la mort : le bomber fonce dans le tas) ;
 - `dies` : images où l'unité se tue : le bomber passe ainsi à son animation de mort, où il fonce puis explose.
 
 Les batailles de référence (`cargo test`) disent si une modification change le déroulement des batailles.

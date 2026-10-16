@@ -350,6 +350,12 @@ impl Battle {
         found
     }
 
+    /// Un ennemi touche l'avant du corps de i (de son centre au bout de son corps, vers `dir`).
+    pub(super) fn enemy_at_front(&mut self, i: usize, dir: f64) -> bool {
+        let b = self.kind_of(i).body;
+        self.enemies_in_box(i, [b[0], b[1], 0.0, b[3]], dir, 1) > 0
+    }
+
     /// Le premier ennemi à portée d'attaque.
     pub(super) fn target_in_reach(&mut self, i: usize) -> Option<usize> {
         let reach = self.kind_of(i).reach;
