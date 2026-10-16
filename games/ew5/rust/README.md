@@ -66,8 +66,8 @@ cargo install wasm-bindgen-cli --version 0.2.129
 
 - **21:9** : vue de bataille plus large et plus haute (`VIEW_H`, `scene.rs`), écrans qui s'adaptent à la fenêtre sans bandes noires, image nette à toute résolution.
 - **Écrans refaits** : accueil, choix du héros, carte, formation, menus, résultats. **Repeints** : Goblin, Little Hobbit, Troll, la grotte, les décors de forêt et des ruines, la goutte de pluie.
-- **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir (`HOLD_IN_REACH`).
-- **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant (`CAVE_EXIT`), tout au long de la bataille et pas seulement quand le joueur approche (`CAVE_ALWAYS`) ; une grotte par décor (forêt, ruines, désert, glace, lave).
+- **Bataille** : une unité ne dépasse plus un ennemi pendant la recharge de son attaque. Au corps à corps elle avance jusqu'à le toucher, à distance elle reste à portée de tir.
+- **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant, tout au long de la bataille et pas seulement quand le joueur approche ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.
@@ -102,8 +102,8 @@ Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 
 
 `cargo test` vérifie :
 
-- **la simulation** : elle rejoue les batailles de `references/` et doit retrouver exactement le même état. Ces batailles ont été enregistrées par l'ancienne version TypeScript : un changement de règle les fait échouer. Pour changer une règle, l'ajouter comme réglage de `Rules` (`crates/sim/src/setup.rs`), absent des références donc désactivé pour elles, et l'activer dans `prepare_battle` (`crates/sim/src/data.rs`), comme `HOLD_IN_REACH` ;
-- la préparation des batailles, les écrans, la sauvegarde et les sons.
+- **les batailles** (`crates/app/tests/battles.rs`) : 10 scénarios (`references/battles.json` : niveau, héros, armée, sorts, graine, 100 ordres) sont préparés comme en jeu, rejoués, et doivent retrouver tous les 100 pas la même empreinte de l'état visible (unités, positions, points de vie, mana, résultat). Une réorganisation du code ne doit rien y changer. Après un changement voulu des règles, réécrire les empreintes : `EW5_WRITE_REFERENCES=1 cargo test --release -p ew5 --test battles` ;
+- l'IA, les écrans, la sauvegarde, les sons, les fonctions mathématiques et le hasard de la simulation.
 
 Captures sans fenêtre, pour regarder un écran ou une bataille :
 

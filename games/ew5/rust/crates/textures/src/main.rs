@@ -69,14 +69,14 @@ fn premultiplied(path: &Path) -> Result<(Vec<f32>, u32, u32), String> {
     match info.color_type {
         png::ColorType::Rgba => rgba.extend(buf[..n * 4].iter().map(|&v| f32::from(v))),
         png::ColorType::GrayscaleAlpha => {
-            for p in buf[..n * 2].chunks_exact(2) {
+            for p in buf[..n * 2].as_chunks::<2>().0 {
                 let (g, a) = (f32::from(p[0]), f32::from(p[1]));
                 rgba.extend([g, g, g, a]);
             }
         }
         other => return Err(format!("format PNG non pris en charge : {other:?}")),
     }
-    for p in rgba.chunks_exact_mut(4) {
+    for p in rgba.as_chunks_mut::<4>().0 {
         let a = p[3] / 255.0;
         for c in &mut p[..3] {
             *c *= a;
@@ -88,7 +88,7 @@ fn premultiplied(path: &Path) -> Result<(Vec<f32>, u32, u32), String> {
 /// Niveau de mipmap : flottants → octets (arrondis), compressé en BC7.
 fn bc7(level: &[f32], w: u32, h: u32) -> (Vec<u8>, Vec<u8>) {
     let px: Vec<u8> = level.iter().map(|&v| v.round().clamp(0.0, 255.0) as u8).collect();
-    let opaque = px.chunks_exact(4).all(|p| p[3] == 255);
+    let opaque = px.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
     let settings = if opaque {
         intel_tex_2::bc7::opaque_basic_settings()
     } else {
@@ -108,7 +108,7 @@ fn psnr(blocks: &[u8], px: &[u8], w: u32, w0: u32, h0: u32) -> f64 {
     let bw = (w / 4) as usize;
     let mut out = [0u8; 64];
     let (mut sum, mut n) = (0.0f64, 0u64);
-    for (i, block) in blocks.chunks_exact(16).enumerate() {
+    for (i, block) in blocks.as_chunks::<16>().0.iter().enumerate() {
         let (bx, by) = ((i % bw) as u32 * 4, (i / bw) as u32 * 4);
         if bx >= w0 || by >= h0 {
             continue;

@@ -385,7 +385,7 @@ pub fn decode_png(png_bytes: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
 /// PNG → image RGBA prémultipliée, à sa taille propre.
 fn png_image(bytes: &[u8]) -> Option<RgbaImage> {
     let (mut pixels, width, height) = decode_png(bytes)?;
-    for p in pixels.chunks_exact_mut(4) {
+    for p in pixels.as_chunks_mut::<4>().0 {
         let a = u16::from(p[3]);
         for c in &mut p[..3] {
             *c = ((u16::from(*c) * a + 127) / 255) as u8;
@@ -418,7 +418,7 @@ fn apply_filters(im: &mut RgbaImage, filters: &[Filter]) {
     if filters.is_empty() {
         return;
     }
-    for px in im.pixels.chunks_exact_mut(4) {
+    for px in im.pixels.as_chunks_mut::<4>().0 {
         let a = f32::from(px[3]) / 255.0;
         if a == 0.0 {
             continue;

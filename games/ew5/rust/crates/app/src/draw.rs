@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use ew5_sim::battle::{DEAD, DT, FF, FLY, M_DECAL};
+use ew5_sim::battle::{Mode, State, DT, FF};
 use ew5_sim::Battle;
 
 use crate::atlas::{
@@ -307,7 +307,7 @@ impl WorldArt {
             let range = anims[u.anim[i] as usize];
             let t = u.anim_time[i] as f64 + alpha * DT;
             let mut fade = 1.0;
-            if u.state[i] == DEAD && !structure {
+            if u.state[i] == State::Dead && !structure {
                 let dur = range.length / fps;
                 if t > dur {
                     fade = (1.0 - (t - dur)).max(0.0);
@@ -381,7 +381,7 @@ impl WorldArt {
             // barre de vie au-dessus du corps (au milieu pour les géants), masquée en vol, à la mort
             // et pendant la sortie d'une grotte
             if let Some(bars) = &bars {
-                if u.state[i] != DEAD && u.state[i] != FLY && shade.is_none() {
+                if u.state[i] != State::Dead && u.state[i] != State::Fly && shade.is_none() {
                     let body = data.body;
                     let h = body[3] - body[1];
                     let by = if h * sc > 300.0 { -h * 0.5 } else { -(h + 10.0) };
@@ -402,7 +402,7 @@ impl WorldArt {
     pub fn draw_effects(&self, out: &mut Vec<Instance>, atlas: &UnitAtlas, b: &Battle, alpha: f64, decals: bool) {
         let f = b.effects();
         for i in 0..b.fx_count() {
-            if f.frame[i] < 0.0 || (f.mode[i] == M_DECAL) != decals || (f.gore[i] != 0 && !self.blood) {
+            if f.frame[i] < 0.0 || (f.mode[i] == Mode::Decal) != decals || (f.gore[i] != 0 && !self.blood) {
                 continue;
             }
             let Some(data) = atlas.units.get(&self.fx_kinds[f.kind[i] as usize]) else {

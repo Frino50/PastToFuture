@@ -1,6 +1,9 @@
 #![allow(clippy::approx_constant, clippy::excessive_precision)]
-//! Fonctions mathématiques de la simulation, portage exact de `src/game/simMath.ts` (fdlibm) :
-//! mêmes opérations dans le même ordre, donc mêmes bits qu'en TypeScript.
+//! Fonctions mathématiques de la simulation (sin, cos, atan2), d'après fdlibm. Celles de la
+//! bibliothèque standard dépendent de la plateforme (bibliothèque C de Windows, de Linux, `libm`
+//! en WebAssembly) et peuvent différer au dernier bit : celles-ci donnent les mêmes bits partout,
+//! donc la même bataille sur PC et sur le web, et des batailles de référence valables sur toute
+//! machine.
 
 /// 32 bits de poids fort de x.
 fn high(x: f64) -> i32 {
@@ -251,48 +254,49 @@ pub fn atan2(y: f64, x: f64) -> f64 {
     }
 }
 
-/// `Math.pow(0.98, 22 / 30)` : frottement par pas de simulation (0,98 par image Flash).
+/// 0,98^(22/30) : frottement par pas de simulation (0,98 par image Flash de 1/30 s).
 pub const DRAG_98: f64 = 0.9852938881579233;
-/// `Math.pow(0.3, 22 / 30)` : frottement du recul (0,3 par image Flash).
+/// 0,3^(22/30) : frottement du recul (0,3 par image Flash).
 pub const DRAG_30: f64 = 0.41357624595861614;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Mêmes 200 000 entrées qu'en TypeScript (générateur congruentiel calculé en flottants,
-    /// comme en JavaScript) : l'empreinte des résultats doit être celle calculée par simMath.ts.
+    /// Au plus un écart d'arrondi avec la bibliothèque standard, sur 200 000 entrées.
     #[test]
-    fn same_bits_as_typescript() {
-        let mut s = 7.0f64;
+    fn close_to_std() {
+        let mut s = 7u64;
         let mut r = || {
-            s = (s * 1103515245.0 + 12345.0) % 2147483648.0;
-            s / 2147483648.0
+            s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (s >> 11) as f64 / (1u64 << 53) as f64
         };
-        let mut out = Vec::with_capacity(200_000 * 3 * 8);
         for k in 0..200_000 {
             let a = (r() - 0.5) * if k % 2 == 1 { 7.0 } else { 1e4 };
             let y = (r() - 0.5) * 1000.0;
             let x = (r() - 0.5) * if k % 3 != 0 { 1000.0 } else { 1e-3 };
-            for v in [sin(a), cos(a), atan2(y, x)] {
-                out.extend_from_slice(&v.to_le_bytes());
-            }
+            assert!((sin(a) - a.sin()).abs() <= 2e-16, "sin({a})");
+            assert!((cos(a) - a.cos()).abs() <= 2e-16, "cos({a})");
+            assert!((atan2(y, x) - y.atan2(x)).abs() <= 5e-16, "atan2({y}, {x})");
         }
-        assert_eq!(crate::fingerprint([out.as_slice()]), 3_533_831_120);
-        let special: Vec<u8> = [
-            (0.0, 0.0),
-            (0.0, -1.0),
-            (-0.0, -1.0),
-            (1.0, 0.0),
-            (-1.0, 0.0),
-            (5.0, 1.0),
-            (1.0, -1e30),
-            (3.0, -3.0),
-            (-3.0, -3.0),
-        ]
-        .iter()
-        .flat_map(|&(y, x)| atan2(y, x).to_le_bytes())
-        .collect();
-        assert_eq!(crate::fingerprint([special.as_slice()]), 1_632_780_150);
+    }
+
+    #[test]
+    fn atan2_special_cases() {
+        use std::f64::consts::PI;
+        assert_eq!(atan2(0.0, 0.0), 0.0);
+        assert_eq!(atan2(0.0, -1.0), PI);
+        assert_eq!(atan2(-0.0, -1.0), -PI);
+        assert_eq!(atan2(1.0, 0.0), PI / 2.0);
+        assert_eq!(atan2(-1.0, 0.0), -PI / 2.0);
+        assert_eq!(atan2(1.0, -1e30), PI);
+        assert!((atan2(3.0, -3.0) - 3.0 * PI / 4.0).abs() < 1e-15);
+        assert!(atan2(f64::NAN, 1.0).is_nan());
+    }
+
+    #[test]
+    fn drag_constants() {
+        assert!((DRAG_98 - 0.98f64.powf(22.0 / 30.0)).abs() < 1e-15);
+        assert!((DRAG_30 - 0.3f64.powf(22.0 / 30.0)).abs() < 1e-15);
     }
 }

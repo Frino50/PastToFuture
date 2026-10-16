@@ -267,8 +267,8 @@ impl DamageTexts {
             style,
             ..Default::default()
         };
-        t.vx = -0.5 + self.random.next();
-        t.vy = 3.0 + self.random.next();
+        t.vx = -0.5 + self.random.next_f64();
+        t.vy = 3.0 + self.random.next_f64();
         for c in text.chars().take(MAX_CHARS) {
             let Some(k) = CHARS.find(c) else { continue };
             t.chars[t.len] = k as u8;

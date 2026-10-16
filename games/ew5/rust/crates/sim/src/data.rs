@@ -793,7 +793,7 @@ pub fn spell_table() -> HashMap<String, SpellDef> {
     let mut meteors = |n: usize| {
         (0..n)
             .map(|k| SpellPart {
-                dx: -50.0 + spread.next() * 100.0,
+                dx: -50.0 + spread.next_f64() * 100.0,
                 delay: k as f64 * 20.0,
                 scale: 1.0,
             })
@@ -1338,9 +1338,6 @@ pub fn prepare_battle(
             WAVE_GROUP: 90,
             PORTAL_MAX: 10.0,
             WAVE_MAX: 25.0,
-            HOLD_IN_REACH: true,
-            CAVE_EXIT: true,
-            CAVE_ALWAYS: true,
         },
         hero: hero_key,
         slots,

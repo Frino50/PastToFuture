@@ -633,7 +633,7 @@ impl Renderer {
 fn decode_bc7_level(blocks: &[u8], w: u32, h: u32) -> Vec<u8> {
     let (w, h) = (w as usize, h as usize);
     let mut px = vec![0u8; w * h * 4];
-    for (k, block) in blocks.chunks_exact(16).take((w / 4) * (h / 4)).enumerate() {
+    for (k, block) in blocks.as_chunks::<16>().0.iter().take((w / 4) * (h / 4)).enumerate() {
         let (bx, by) = (k % (w / 4), k / (w / 4));
         bcdec_rs::bc7(block, &mut px[(by * 4 * w + bx * 4) * 4..], w * 4);
     }

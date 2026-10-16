@@ -1,6 +1,6 @@
-//! Hasard de la simulation et empreinte d'état : portage de `src/game/random.ts`, au bit près.
+//! Hasard de la simulation : générateur à graine (mulberry32), le même sur toutes les machines.
 
-/// Générateur mulberry32 (entiers 32 bits), identique à `Random` de random.ts.
+/// Générateur mulberry32 (entiers 32 bits) : rapide, et la même suite partout pour une graine.
 #[derive(Clone, Debug)]
 pub struct Random {
     /// État interne : le lire et le remettre permet de reprendre une suite.
@@ -17,9 +17,8 @@ impl Random {
         self.state = seed;
     }
 
-    /// Nombre dans [0, 1), comme `Math.random` (et `Random.next` en TypeScript, même nom).
-    #[allow(clippy::should_implement_trait)]
-    pub fn next(&mut self) -> f64 {
+    /// Nombre dans [0, 1).
+    pub fn next_f64(&mut self) -> f64 {
         self.state = self.state.wrapping_add(0x6d2b_79f5);
         let s = self.state;
         let mut t = (s ^ (s >> 15)).wrapping_mul(s | 1);
@@ -28,27 +27,15 @@ impl Random {
     }
 }
 
-/// Empreinte FNV-1a 32 bits d'une suite d'octets (les tableaux typés de TypeScript, en
-/// little-endian), comme `fingerprint` de random.ts.
-pub fn fingerprint<'a>(chunks: impl IntoIterator<Item = &'a [u8]>) -> u32 {
-    let mut hash: u32 = 0x811c_9dc5;
-    for chunk in chunks {
-        for &b in chunk {
-            hash = (hash ^ u32::from(b)).wrapping_mul(0x0100_0193);
-        }
-    }
-    hash
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Valeurs de référence produites par random.ts (TypeScript).
+    /// La suite d'une graine ne doit jamais changer : les batailles de référence en dépendent.
     #[test]
-    fn same_sequence_as_typescript() {
+    fn same_sequence_for_a_seed() {
         let mut r = Random::new(1234);
-        let got: Vec<f64> = (0..5).map(|_| r.next()).collect();
+        let got: Vec<f64> = (0..5).map(|_| r.next_f64()).collect();
         assert_eq!(
             got,
             [
@@ -61,15 +48,12 @@ mod tests {
         );
         assert_eq!(r.state, 567_895_707);
         let mut r0 = Random::new(0);
-        assert_eq!((r0.next(), r0.next()), (0.26642920868471265, 0.0003297457005828619));
+        assert_eq!((r0.next_f64(), r0.next_f64()), (0.26642920868471265, 0.0003297457005828619));
     }
 
     #[test]
-    fn same_fingerprint_as_typescript() {
-        let f64s: Vec<u8> = [1.0f64, 2.5, -3.0].iter().flat_map(|v| v.to_le_bytes()).collect();
-        let f32s: Vec<u8> = [0.1f32, 7.0].iter().flat_map(|v| v.to_le_bytes()).collect();
-        let u8s = [1u8, 2, 3];
-        assert_eq!(fingerprint([f64s.as_slice(), f32s.as_slice(), u8s.as_slice()]), 846_003_478);
-        assert_eq!(fingerprint([]), 2_166_136_261);
+    fn stays_in_unit_interval() {
+        let mut r = Random::new(42);
+        assert!((0..100_000).map(|_| r.next_f64()).all(|v| (0.0..1.0).contains(&v)));
     }
 }

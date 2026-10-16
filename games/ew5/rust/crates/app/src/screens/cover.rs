@@ -130,7 +130,7 @@ struct Particle {
 struct Rng(u64);
 
 impl Rng {
-    fn next(&mut self) -> f64 {
+    fn next_f64(&mut self) -> f64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -158,22 +158,22 @@ impl System {
         if self.parts.len() >= e.max {
             return;
         }
-        let u = rng.next();
+        let u = rng.next_f64();
         let top = e.slope.map_or(e.y0, |(y0, _)| y0 + (e.y0 - y0) * u);
-        let size = e.size.0 + rng.next() * rng.next() * e.size.1;
+        let size = e.size.0 + rng.next_f64() * rng.next_f64() * e.size.1;
         let mut p = Particle {
             x: e.x0 + (e.x1 - e.x0) * u,
-            y: top + (e.y1 - top) * rng.next(),
-            vx: e.vx + (rng.next() - 0.5) * e.spread,
-            vy: e.vy * (0.6 + rng.next() * 0.8),
+            y: top + (e.y1 - top) * rng.next_f64(),
+            vx: e.vx + (rng.next_f64() - 0.5) * e.spread,
+            vy: e.vy * (0.6 + rng.next_f64() * 0.8),
             age: 0.0,
-            life: (e.life.0 + rng.next() * e.life.1) * e.slope.map_or(1.0, |(_, l)| l + (1.0 - l) * u),
+            life: (e.life.0 + rng.next_f64() * e.life.1) * e.slope.map_or(1.0, |(_, l)| l + (1.0 - l) * u),
             size,
-            bright: rng.next(),
-            phase: rng.next() * PI * 2.0,
+            bright: rng.next_f64(),
+            phase: rng.next_f64() * PI * 2.0,
             flare: false,
         };
-        p.flare = rng.next() < e.flare && size > e.size.0 + e.size.1 * 0.25;
+        p.flare = rng.next_f64() < e.flare && size > e.size.0 + e.size.1 * 0.25;
         self.parts.push(p);
     }
 
@@ -185,7 +185,7 @@ impl System {
             self.spawn(rng);
         }
         for p in &mut self.parts {
-            p.age = rng.next() * p.life;
+            p.age = rng.next_f64() * p.life;
             p.x += p.vx * p.age;
             p.y += p.vy * p.age;
         }

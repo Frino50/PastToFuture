@@ -183,7 +183,7 @@ impl Weather {
                 p.y += p.vy * FF;
             } else {
                 p.x -= 5.0 * FF;
-                p.y += rnd.next() * 50.0 * FF;
+                p.y += rnd.next_f64() * 50.0 * FF;
             }
             p.life -= FF;
             p.life > 0.0
@@ -195,10 +195,10 @@ impl Weather {
         }
         let w = right - left;
         if snow {
-            self.delay = 2.0 * self.random.next();
+            self.delay = 2.0 * self.random.next_f64();
             let n = (w / SCREEN_W).round().max(1.0) as usize;
             for _ in 0..n {
-                let x = left + self.random.next() * w;
+                let x = left + self.random.next_f64() * w;
                 self.add(x, TOP - 10.0);
             }
         } else {
@@ -206,8 +206,8 @@ impl Weather {
             let h = bottom - TOP;
             let n = (200.0 * w / SCREEN_W * h / RAIN_H).round() as usize;
             for _ in 0..n {
-                let x = left + self.random.next() * w;
-                let y = TOP + self.random.next() * h;
+                let x = left + self.random.next_f64() * w;
+                let y = TOP + self.random.next_f64() * h;
                 self.add(x, y);
             }
         }
@@ -226,11 +226,11 @@ impl Weather {
             ..Default::default()
         };
         if self.snow {
-            p.scale = 0.5 + self.random.next();
-            p.vy = 1.0 + self.random.next() * 2.0;
-            p.k = -std::f64::consts::PI + self.random.next() * std::f64::consts::PI;
+            p.scale = 0.5 + self.random.next_f64();
+            p.vy = 1.0 + self.random.next_f64() * 2.0;
+            p.k = -std::f64::consts::PI + self.random.next_f64() * std::f64::consts::PI;
         } else {
-            p.scale = ((self.random.next() * 0.8 + 0.3) * 10.0).round() / 10.0;
+            p.scale = ((self.random.next_f64() * 0.8 + 0.3) * 10.0).round() / 10.0;
         }
         self.particles.push(p);
     }

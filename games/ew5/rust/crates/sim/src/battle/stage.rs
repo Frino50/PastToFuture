@@ -1,0 +1,471 @@
+//! Le niveau : départ de la bataille, unités placées, portails et vagues, ordres du joueur
+//! (drapeaux, sorts, constructions), pas de simulation, et ce que le jeu lit de la bataille.
+
+use super::*;
+
+/// Options de `World.spawn`.
+#[derive(Default)]
+pub(super) struct SpawnOpts {
+    pub(super) group: Option<f64>,
+    pub(super) post: Option<f64>,
+    pub(super) hp: Option<f64>,
+    pub(super) attack: Option<f64>,
+    pub(super) scale: Option<f64>,
+    pub(super) role: Option<Role>,
+    pub(super) y: Option<f64>,
+}
+
+pub(super) struct Wave {
+    pub(super) pool: String,
+    pub(super) level: f64,
+    pub(super) delay: f64,
+    pub(super) timer: f64,
+}
+
+pub(super) struct Portal {
+    pub(super) spawn: String,
+    pub(super) level: f64,
+    pub(super) group: u8,
+    /// grotte (`portalcave`) : ses unités sortent par son entrée (règle `CAVE_EXIT`)
+    pub(super) cave: bool,
+}
+
+/// Entrée d'une grotte, par rapport à son x : centre de l'ouverture et demi-largeur où les
+/// unités apparaissent.
+pub const CAVE_MOUTH: (f64, f64) = (3.0, 12.0);
+/// Postes des unités sorties d'une grotte : de 20 à 100 unités devant son entrée.
+pub(super) const CAVE_POSTS: (f64, f64) = (20.0, 80.0);
+
+impl Battle {
+    /// Remet la bataille au départ (StageBattle.reset).
+    pub fn reset(&mut self) {
+        self.random.seed(self.seed);
+        self.clear();
+        self.steps = 0;
+        self.commands.clear();
+        self.time = 0.0;
+        self.result = None;
+        self.mana = 0.0;
+        self.mana_timer = 0.0;
+        let r = self.setup.rules.clone();
+        self.hero_flag = r.START_FLAG;
+        self.boss.clear();
+        self.portals.clear();
+        let hero_key = self.setup.hero.clone();
+        self.hero = self.spawn_known(
+            &hero_key,
+            0,
+            -100.0,
+            SpawnOpts {
+                group: Some(r.HERO_GROUP as f64),
+                post: Some(r.START_FLAG),
+                role: Some(Role::Hero),
+                ..Default::default()
+            },
+        );
+        for s in 0..self.setup.slots.len() {
+            self.slot_flag[s] = r.START_FLAG;
+            self.slot_timer[s] = 0.0;
+        }
+        for u in self.setup.stage.units.clone() {
+            let boss = u.role == "boss";
+            let i = self.spawn_known(
+                &u.unit,
+                1,
+                u.x,
+                SpawnOpts {
+                    group: u.group,
+                    hp: u.hp,
+                    attack: u.attack,
+                    scale: u.scale,
+                    role: if boss { Some(Role::Boss) } else { None },
+                    ..Default::default()
+                },
+            );
+            if i >= 0 && boss {
+                self.boss.push(i as usize);
+            }
+        }
+        for p in self.setup.stage.portals.clone() {
+            let y = -LANE_DEPTH - self.random.next_f64() * 5.0;
+            let i = self.spawn_known(
+                &p.kind,
+                1,
+                p.x,
+                SpawnOpts {
+                    group: p.group,
+                    hp: p.hp,
+                    y: Some(y),
+                    ..Default::default()
+                },
+            );
+            if i >= 0 {
+                self.portals.insert(
+                    i as usize,
+                    Portal {
+                        cave: p.kind == "portalcave",
+                        spawn: p.spawn,
+                        level: p.level,
+                        group: p.group.unwrap_or(0.0) as u8,
+                    },
+                );
+            }
+        }
+        self.waves = self
+            .setup
+            .stage
+            .waves
+            .iter()
+            .map(|w| Wave {
+                pool: w.pool.clone(),
+                level: w.level,
+                delay: w.delay,
+                timer: w.delay * 1.5,
+            })
+            .collect();
+    }
+
+    pub(super) fn spawn_known(&mut self, name: &str, team: u8, x: f64, opts: SpawnOpts) -> i32 {
+        let Some(&kind) = self.kind_index.get(name) else { return -1 };
+        let y = match opts.y {
+            Some(y) => y,
+            None => -self.random.next_f64() * LANE_DEPTH,
+        };
+        self.spawn(kind, team, x, y, &opts) as i32
+    }
+
+    /// Une unité tirée de la réserve ; renvoie son numéro (-1 si aucune).
+    pub(super) fn spawn_from_pool(&mut self, pool: &str, level: f64, x: f64, group: u8, post: f64) -> i32 {
+        let list = match self.setup.pools.get(pool).and_then(|p| p.get(&js_key(level))) {
+            Some(l) if !l.is_empty() => l.clone(),
+            _ => return -1,
+        };
+        let pick = list[(self.random.next_f64() * list.len() as f64).floor() as usize].clone();
+        let v = self.setup.variants.get(&pick).cloned();
+        let name = v.as_ref().map_or(pick.clone(), |v| v.unit.clone());
+        self.spawn_known(
+            &name,
+            1,
+            x,
+            SpawnOpts {
+                group: Some(group as f64),
+                post: Some(post),
+                hp: v.as_ref().and_then(|v| v.hp),
+                attack: v.as_ref().and_then(|v| v.attack),
+                scale: v.as_ref().and_then(|v| v.scale),
+                ..Default::default()
+            },
+        )
+    }
+
+    /// ZBuildPortal.spamUnit (onStructureAction).
+    pub(super) fn portal_action(&mut self, i: usize) {
+        if self.result.is_some() {
+            return;
+        }
+        let Some(p) = self.portals.get(&i) else { return };
+        let (spawn, level, group, cave) = (p.spawn.clone(), p.level, p.group, p.cave);
+        let max = self.setup.rules.PORTAL_MAX;
+        let count = (self.group_count[group as usize] - 1) as f64;
+        if count < max {
+            if cave {
+                // par l'entrée, puis vers un poste devant la grotte (côté joueur)
+                let mouth = self.u.x[i] as f64 + CAVE_MOUTH.0;
+                let x = mouth + (self.random.next_f64() * 2.0 - 1.0) * CAVE_MOUTH.1;
+                let post = mouth - CAVE_POSTS.0 - self.random.next_f64() * CAVE_POSTS.1;
+                let n = self.spawn_from_pool(&spawn, level, x, group, post);
+                if n >= 0 {
+                    self.events.push(Event::Emerge(n as usize));
+                }
+            } else {
+                let x = self.u.x[i] as f64 - 50.0 + self.random.next_f64() * 100.0;
+                self.spawn_from_pool(&spawn, level, x, group, x);
+            }
+        }
+        if count >= max * 0.5 {
+            self.command_group(1, group, 100.0);
+        }
+    }
+
+    /// Drapeau du héros (slot -1) ou d'un groupe (0..5).
+    pub fn set_flag(&mut self, slot: i32, x: f64) {
+        self.commands.push(Command::Flag { step: self.steps, slot, x });
+        let x = x.min(self.setup.length).max(0.0);
+        if slot < 0 {
+            self.hero_flag = x;
+            let g = self.setup.rules.HERO_GROUP;
+            self.command_group(0, g, x);
+        } else if (slot as usize) < self.setup.slots.len() {
+            let s = slot as usize;
+            self.slot_flag[s] = x;
+            let g = self.setup.slots[s].group;
+            self.command_group(0, g, x);
+        }
+    }
+
+    /// Lance un sort du joueur s'il reste assez de mana, et le paie.
+    pub fn cast_spell(&mut self, name: &str, x: f64, cost: f64) -> bool {
+        self.commands.push(Command::Spell {
+            step: self.steps,
+            name: name.to_string(),
+            x,
+            cost,
+        });
+        if self.result.is_some() || !self.setup.spells.contains_key(name) || self.mana < cost {
+            return false;
+        }
+        let x = x.min(self.setup.length).max(0.0);
+        if !self.fx_cast(name, x, 0) {
+            return false;
+        }
+        self.mana -= cost;
+        true
+    }
+
+    /// Applique un ordre enregistré.
+    pub fn apply(&mut self, c: &Command) {
+        match c {
+            Command::Flag { slot, x, .. } => self.set_flag(*slot, *x),
+            Command::Spell { name, x, cost, .. } => {
+                self.cast_spell(name, *x, *cost);
+            }
+        }
+    }
+
+    /// Rejoue depuis le début jusqu'au pas n° `steps` avec ces ordres.
+    pub fn replay(&mut self, commands: &[Command], steps: u64) {
+        self.reset();
+        let mut c = 0;
+        while self.steps < steps {
+            while c < commands.len() && commands[c].step() <= self.steps {
+                self.apply(&commands[c]);
+                c += 1;
+            }
+            self.step();
+        }
+        while c < commands.len() && commands[c].step() <= self.steps {
+            self.apply(&commands[c]);
+            c += 1;
+        }
+    }
+
+    /// Sort de construction (onBuild).
+    pub(super) fn build(&mut self, name: &str, x: f64) -> bool {
+        let g = self.setup.rules.BUILD_GROUP;
+        let mut n = 0.0;
+        for i in 0..self.high {
+            if self.u.alive[i] != 0 && self.u.team[i] == 0 && self.u.group[i] == g && self.u.state[i] != State::Dead {
+                n += 1.0;
+            }
+        }
+        if n >= self.setup.rules.MAX_BUILDINGS {
+            return false;
+        }
+        let y = -LANE_DEPTH - self.random.next_f64() * 5.0;
+        self.spawn_known(
+            name,
+            0,
+            x,
+            SpawnOpts {
+                group: Some(g as f64),
+                y: Some(y),
+                ..Default::default()
+            },
+        ) >= 0
+    }
+
+    /// onDeath.
+    pub(super) fn on_death(&mut self, i: usize) {
+        if self.result.is_some() {
+            return;
+        }
+        if i as i32 == self.hero {
+            self.result = Some(Outcome::Lose);
+        } else if let Some(p) = self.boss.iter().position(|&b| b == i) {
+            self.boss.remove(p);
+            if self.boss.is_empty() {
+                self.result = Some(Outcome::Win);
+            }
+        }
+    }
+
+    /// Un pas de simulation (StageBattle.step).
+    pub fn step(&mut self) {
+        self.steps += 1;
+        if self.result.is_none() {
+            self.time += DT;
+            self.mana_timer += DT;
+            while self.mana_timer >= 24.0 / FLASH_FPS {
+                self.mana_timer -= 24.0 / FLASH_FPS;
+                self.mana = self.setup.mana_max.min(self.mana + 1.0);
+            }
+            for s in 0..self.setup.slots.len() {
+                let slot = self.setup.slots[s].clone();
+                if self.group_count[slot.group as usize] as f64 >= slot.pop {
+                    continue;
+                }
+                self.slot_timer[s] -= DT;
+                if self.slot_timer[s] > 0.0 {
+                    continue;
+                }
+                self.slot_timer[s] = slot.spawn_delay * 24.0 / FLASH_FPS;
+                let y = -self.random.next_f64() * LANE_DEPTH;
+                let post = self.slot_flag[s] - 50.0 + self.random.next_f64() * 100.0;
+                self.spawn(
+                    slot.kind,
+                    0,
+                    -100.0,
+                    y,
+                    &SpawnOpts {
+                        group: Some(slot.group as f64),
+                        post: Some(post),
+                        ..Default::default()
+                    },
+                );
+            }
+            let wave_group = self.setup.rules.WAVE_GROUP;
+            for w in 0..self.waves.len() {
+                if self.group_count[wave_group as usize] as f64 >= self.setup.rules.WAVE_MAX {
+                    continue;
+                }
+                self.waves[w].timer -= DT;
+                if self.waves[w].timer > 0.0 {
+                    continue;
+                }
+                self.waves[w].timer = self.waves[w].delay + self.random.next_f64() * 50.0 / FLASH_FPS;
+                let (pool, level) = (self.waves[w].pool.clone(), self.waves[w].level);
+                let x = self.setup.length + 100.0 + self.random.next_f64() * 100.0;
+                let post = self.random.next_f64() * 100.0 - 50.0;
+                self.spawn_from_pool(&pool, level, x, wave_group, post);
+            }
+        }
+        self.world_step();
+        if self.hero >= 0 && self.u.state[self.hero as usize] == State::Dead && self.result.is_none() {
+            self.result = Some(Outcome::Lose);
+        }
+    }
+
+    /// Sons et textes émis depuis le dernier appel.
+    pub fn take_events(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events)
+    }
+
+    pub(super) fn sound(&mut self, name: &str, volume: f64, x: f64) {
+        self.events.push(Event::Sound(name.to_string(), volume, x));
+    }
+
+    /// setHitDamageText : texte au-dessus de l'unité e.
+    pub(super) fn say(&mut self, e: usize, text: String, style: f64) {
+        let b = self.kind_of(e).body;
+        let y = self.u.y[e] as f64 + self.u.lift[e] as f64 - (b[3] - b[1]) * self.u.scale[e] as f64;
+        self.events.push(Event::Text(text, style, self.u.x[e] as f64, y));
+    }
+
+    /// Unités (de 0 à `high()`), en lecture.
+    pub fn units(&self) -> &Units {
+        &self.u
+    }
+    /// Effets (de 0 à `fx_count()`), en lecture.
+    pub fn effects(&self) -> &Effects {
+        &self.fx
+    }
+    pub fn high(&self) -> usize {
+        self.high
+    }
+    pub fn fx_count(&self) -> usize {
+        self.fx_count
+    }
+    /// Change à chaque apparition (le rendu retrie alors la profondeur).
+    pub fn spawn_version(&self) -> u32 {
+        self.spawn_version
+    }
+    pub fn kills(&self) -> [u32; 2] {
+        self.kills
+    }
+    /// Vie du héros, de 0 à 1 (heroHp).
+    pub fn hero_hp(&self) -> f64 {
+        match usize::try_from(self.hero) {
+            Ok(i) => f64::from(self.u.hp[i]) / f64::from(self.u.max_hp[i]),
+            Err(_) => 0.0,
+        }
+    }
+    /// Temps (s) avant le prochain renfort du groupe n.
+    pub fn slot_timer(&self, n: usize) -> f64 {
+        self.slot_timer[n]
+    }
+    /// Index du héros (-1 avant le départ).
+    pub fn hero(&self) -> i32 {
+        self.hero
+    }
+    pub fn setup(&self) -> &Setup {
+        &self.setup
+    }
+    /// Effectif vivant de chaque groupe (barre de bataille).
+    pub fn group_count(&self, group: u8) -> i32 {
+        self.group_count[group as usize]
+    }
+    /// Teinte d'état à afficher (TINTS de world.ts : brûlure, poison, gel, foudre, rage,
+    /// bouclier, régénération), ajout RVB sur 255.
+    pub fn tint(&self, i: usize) -> Option<[u32; 3]> {
+        let u = &self.u;
+        if u.t_burn[i] > 0.0 {
+            Some([120, 30, 0])
+        } else if u.t_poison[i] > 0.0 {
+            Some([30, 0, 120])
+        } else if u.t_freeze[i] > 0.0 {
+            Some([0, 60, 180])
+        } else if u.t_shock[i] > 0.0 {
+            Some([90, 180, 30])
+        } else if u.t_rage[i] > 0.0 {
+            Some([30, 0, 0])
+        } else if u.t_shield[i] > 0.0 {
+            Some([30, 30, 10])
+        } else if u.t_regen[i] > 0.0 {
+            Some([0, 30, 0])
+        } else {
+            None
+        }
+    }
+    /// Zone touchée par un sort autour du point visé (Effects.spellArea) : (x0, x1, allié).
+    pub fn spell_area(&self, name: &str) -> Option<(f64, f64, bool)> {
+        let s = self.setup.spells.get(name)?;
+        if s.kind == "firstaid" || s.kind == "build" {
+            return None;
+        }
+        let ally = matches!(s.kind.as_str(), "heal" | "rage" | "shield" | "regen");
+        if s.kind == "arrows" {
+            return Some((-50.0, 50.0, ally));
+        }
+        let k = self.setup.fx_kinds.get(*self.fx_index.get(&s.symbol)?)?;
+        let (mut b0, mut b1) = (f64::INFINITY, f64::NEG_INFINITY);
+        for &f in &s.frames {
+            let i = f as usize;
+            let area = i
+                .checked_sub(1)
+                .and_then(|j| k.hit_boxes.get(j).copied().flatten())
+                .or_else(|| k.hit_boxes.get(i).copied().flatten())
+                .or(k.reach);
+            if let Some(a) = area {
+                b0 = b0.min(a[0]);
+                b1 = b1.max(a[2]);
+            }
+        }
+        if b0 > b1 {
+            return None;
+        }
+        if s.kind == "meteor" {
+            return Some((b0 - 50.0, b1 + 50.0, ally));
+        }
+        let (mut x0, mut x1) = (f64::INFINITY, f64::NEG_INFINITY);
+        for p in &s.parts {
+            x0 = x0.min(p.dx + b0 * p.scale);
+            x1 = x1.max(p.dx + b1 * p.scale);
+        }
+        Some((x0, x1, ally))
+    }
+
+    /// Unités vivantes.
+    pub fn alive(&self) -> u32 {
+        self.alive_count
+    }
+}
