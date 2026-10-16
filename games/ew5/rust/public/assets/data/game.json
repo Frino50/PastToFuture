@@ -2185,6 +2185,7 @@
           "sounds": [{"name":"hit_slash2","volume":0.6}]
         }
       ],
+      "dashes": [{"frames":[62,80],"speed":3},{"frames":[109,112],"speed":2}],
       "sounds": [
         {"frames":[64],"name":"voice_heroknight","volume":0.7},
         {"frames":[111],"name":"hit_ground2","volume":1},
@@ -2498,6 +2499,8 @@
           "sounds": [{"name":"hit_strike3","volume":0.3}]
         }
       ],
+      "dashes": [{"frames":[76,101],"speed":5}],
+      "dies": [62],
       "sounds": [{"frames":[113],"name":"hit_explode","volume":0.5}]
     },
     "taurus": {
@@ -2515,6 +2518,7 @@
           "sounds": [{"name":"hit_strike","volume":0.6}]
         }
       ],
+      "dashes": [{"frames":[89,98],"speed":4}],
       "sounds": [{"frames":[89],"name":"se_swing2","volume":0.6},{"frames":[96],"name":"hit_ground4","volume":0.3}]
     },
     "tank": {
@@ -2903,6 +2907,7 @@
           "sounds": [{"name":"hit_strike","volume":0.5}]
         }
       ],
+      "dashes": [{"frames":[128,210],"speed":2}],
       "sounds": [{"frames":[125],"name":"se_tornado2","volume":0.9},{"frames":[124],"name":"se_swing3","volume":0.7}]
     },
     "baal": {
@@ -2931,6 +2936,7 @@
       "hits": [
         {
           "frames": [9,21],
+          "area": "body",
           "targets": 5,
           "mult": 0.2,
           "effect": "stun",

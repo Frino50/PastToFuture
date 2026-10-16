@@ -101,7 +101,7 @@ Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 
 
 ### `game.json`
 
-Les données du jeu, lisibles et modifiables à la main : `units` (statistiques de chaque unité), `items`, `abilities`, `enemyVariants` (ennemis renforcés), `wavePools` (réserves des portails et des vagues), `stages` (niveaux), `worldMap`, et `kinds`, l'attaque de chaque sorte d'unité, image par image de son animation :
+Les données du jeu, lisibles et modifiables à la main : `units` (statistiques de chaque unité), `items`, `abilities`, `enemyVariants` (ennemis renforcés), `wavePools` (réserves des portails et des vagues), `stages` (niveaux), `worldMap`, et `kinds`, ce que fait chaque sorte d'unité, image par image de sa planche. Une image de l'animation d'attaque joue pendant l'attaque, une image du repos à chaque tour de cette animation, une image de la mort pendant que l'unité meurt :
 
 ```json
 "heroknight": {
@@ -113,9 +113,11 @@ Les données du jeu, lisibles et modifiables à la main : `units` (statistiques 
 ```
 
 - `base` : la ligne de `units` dont elle prend les statistiques (par défaut, son propre nom) ; `symbol` : sa planche ;
-- `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image, dégâts × `mult`, effet `stun` (recul) ou `fly` (projeté), durée `stun`, recul `knock`, chance de coup fatal `fatality` ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
+- `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image (ou le corps de l'unité avec `area: "body"`, comme la brûlure du phénix au repos), dégâts × `mult`, effet `stun` (recul) ou `fly` (projeté), durée `stun`, recul `knock`, chance de coup fatal `fatality` ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
 - `shots` : tirs (`ammo` : `ARROW`, `SPEAR`, `STONE`, `BOMB`…, hauteur `dy`, vitesse `speed` plus un tirage jusqu'à `speedRandom`, `aimed` : vers l'ennemi visé) ;
-- `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames`.
+- `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames` ;
+- `dashes` : élans, l'unité avance de `speed` px par image entre deux images (`[76, 101]`) ;
+- `dies` : images où l'unité se tue : le bomber passe ainsi à son animation de mort, où il fonce puis explose.
 
 Les batailles de référence (`cargo test`) disent si une modification change le déroulement des batailles.
 
@@ -124,6 +126,7 @@ Les batailles de référence (`cargo test`) disent si une modification change le
 `cargo test` vérifie :
 
 - **les batailles** (`crates/app/tests/battles.rs`) : 10 scénarios (`references/battles.json` : niveau, héros, armée, sorts, graine, 100 ordres) sont préparés comme en jeu, rejoués, et doivent retrouver tous les 100 pas la même empreinte de l'état visible (unités, positions, points de vie, mana, résultat). Une réorganisation du code ne doit rien y changer. Après un changement voulu des règles, réécrire les empreintes : `EW5_WRITE_REFERENCES=1 cargo test --release -p ew5 --test battles` ;
+- le bomber qui se tue, fonce et explose, le phénix qui brûle au repos (`crates/app/tests/moves.rs`) ;
 - l'IA, les écrans, la sauvegarde, les sons, les fonctions mathématiques et le hasard de la simulation.
 
 Captures sans fenêtre, pour regarder un écran ou une bataille :

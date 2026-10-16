@@ -316,6 +316,9 @@ pub fn prepare_battle(
 }
 
 pub(super) const ANIM_NAMES: [&str; 8] = ["standby", "move", "attack", "hit", "dead", "fly", "recover", "hit_stun"];
+const STANDBY: usize = 0;
+const ATTACK: usize = 2;
+const DEAD: usize = 4;
 
 /// Une sorte d'unité de la bataille : animations, événements d'attaque.
 pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
@@ -334,50 +337,92 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
                 .unwrap_or_else(fallback)
         })
         .collect();
-    let atk = get("attack")
-        .or_else(|| get("standby"))
-        .or_else(|| get("all"))
-        .unwrap_or(AnimRange { start: 0.0, length: 1.0 });
-    let rel = |frame: f64| (frame - 1.0 - atk.start) / fps;
-    let mut events: Vec<AttackEvent> = Vec::new();
+    // animation qui contient une image (attaque, repos ou mort) et instant depuis son début
+    let place = |frame: f64| -> Option<(usize, f64)> {
+        [ATTACK, STANDBY, DEAD].into_iter().find_map(|k| {
+            let r = get(ANIM_NAMES[k])?;
+            let at = frame - 1.0 - r.start;
+            (at >= 0.0 && at < r.length).then_some((k, at / fps))
+        })
+    };
+    let mut placed: Vec<(usize, AttackEvent)> = Vec::new();
     for h in &t.hits {
-        events.push(AttackEvent::Hit {
-            time: rel(h.frame),
-            hit: HitParams {
-                max_targets: h.max_targets,
-                mult: h.mult,
-                effect: h.effect,
-                impact: h.stun,
-                push: h.knock,
-                fatality: h.fatality,
+        let Some((k, time)) = place(h.frame) else { continue };
+        let area = match h.area {
+            HitArea::Body => a.body,
+            HitArea::Hit => a.hit_boxes.get((h.frame - 1.0) as usize).copied().flatten().unwrap_or(a.reach),
+        };
+        let hit = HitParams {
+            max_targets: h.max_targets,
+            mult: h.mult,
+            effect: h.effect,
+            impact: h.stun,
+            push: h.knock,
+            fatality: h.fatality,
+        };
+        placed.push((
+            k,
+            AttackEvent::Hit {
+                time,
+                hit,
+                area,
+                fx: h.fx.clone(),
+                sounds: h.sounds.clone(),
             },
-            area: a.hit_boxes.get((h.frame - 1.0) as usize).copied().flatten().unwrap_or(a.reach),
-            fx: h.fx.clone(),
-            sounds: h.sounds.clone(),
-        });
+        ));
     }
     for s in &t.shots {
-        events.push(AttackEvent::Shot {
-            time: rel(s.frame),
-            ammo: s.ammo.clone(),
-            dy: s.dy,
-            speed: s.speed,
-            speed_rand: s.speed_rand,
-            aimed: s.aimed,
-        });
+        let Some((k, time)) = place(s.frame) else { continue };
+        let ammo = s.ammo.clone();
+        let (dy, speed, speed_rand, aimed) = (s.dy, s.speed, s.speed_rand, s.aimed);
+        placed.push((
+            k,
+            AttackEvent::Shot {
+                time,
+                ammo,
+                dy,
+                speed,
+                speed_rand,
+                aimed,
+            },
+        ));
     }
-    for &f in &t.magic {
-        events.push(AttackEvent::Magic { time: rel(f) });
-    }
+    placed.extend(
+        t.magic
+            .iter()
+            .filter_map(|&f| place(f))
+            .map(|(k, time)| (k, AttackEvent::Magic { time })),
+    );
     for (f, name, volume) in &t.sounds {
-        events.push(AttackEvent::Sound {
-            time: rel(*f),
-            name: name.clone(),
-            volume: *volume,
-        });
+        let Some((k, time)) = place(*f) else { continue };
+        let (name, volume) = (name.clone(), *volume);
+        placed.push((k, AttackEvent::Sound { time, name, volume }));
     }
-    events.retain(|e| e.time() >= 0.0);
-    events.sort_by(|x, y| x.time().partial_cmp(&y.time()).unwrap());
+    placed.extend(
+        t.dies
+            .iter()
+            .filter_map(|&f| place(f))
+            .map(|(k, time)| (k, AttackEvent::Die { time })),
+    );
+    let take = |anim: usize| -> Vec<AttackEvent> {
+        let mut v: Vec<AttackEvent> = placed.iter().filter(|(k, _)| *k == anim).map(|(_, e)| e.clone()).collect();
+        v.sort_by(|x, y| x.time().total_cmp(&y.time()));
+        v
+    };
+    let events = take(ATTACK);
+    let dashes = t
+        .dashes
+        .iter()
+        .filter_map(|&(first, last, speed)| {
+            let (anim, from) = place(first)?;
+            Some(Dash {
+                anim,
+                from,
+                to: from + (last - first + 1.0) / fps,
+                speed,
+            })
+        })
+        .collect();
     Kind {
         key: t.key.clone(),
         hp: t.hp,
@@ -404,5 +449,8 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
         body: a.body,
         reach: a.reach,
         events,
+        idle_events: take(STANDBY),
+        death_events: take(DEAD),
+        dashes,
     }
 }

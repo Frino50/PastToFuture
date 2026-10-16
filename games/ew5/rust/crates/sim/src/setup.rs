@@ -269,12 +269,18 @@ pub enum AttackEvent {
         name: String,
         volume: f64,
     },
+    /// l'unité se tue (setDead)
+    Die {
+        time: f64,
+    },
 }
 
 impl AttackEvent {
     pub fn time(&self) -> f64 {
         match self {
-            Self::Hit { time, .. } | Self::Shot { time, .. } | Self::Magic { time } | Self::Sound { time, .. } => *time,
+            Self::Hit { time, .. } | Self::Shot { time, .. } | Self::Magic { time } | Self::Sound { time, .. } | Self::Die { time } => {
+                *time
+            }
         }
     }
 }
@@ -306,7 +312,21 @@ pub struct Kind {
     pub reach: Box4,
     pub attacks: bool,
     pub ranged: bool,
+    /// événements de l'attaque, du repos (qui boucle) et de la mort, triés par instant
     pub events: Vec<AttackEvent>,
+    pub idle_events: Vec<AttackEvent>,
+    pub death_events: Vec<AttackEvent>,
+    pub dashes: Vec<Dash>,
+}
+
+/// Élan : pendant l'animation `anim` (rang dans `Kind::anims`), de `from` à `to` (s depuis son
+/// début), l'unité avance de `speed` px par image Flash.
+#[derive(Clone, Copy, Debug)]
+pub struct Dash {
+    pub anim: usize,
+    pub from: f64,
+    pub to: f64,
+    pub speed: f64,
 }
 
 /// Effet (projectile, magie, sort, impact, sang) : durée et zones de frappe de son animation.

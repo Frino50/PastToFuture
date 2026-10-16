@@ -6,6 +6,7 @@ use super::*;
 #[derive(Clone, Debug)]
 pub struct HitDef {
     pub frame: f64,
+    pub area: HitArea,
     pub max_targets: usize,
     pub mult: f64,
     pub effect: HitEffect,
@@ -48,6 +49,9 @@ pub struct UnitType {
     pub hits: Vec<HitDef>,
     pub shots: Vec<ShotDef>,
     pub magic: Vec<f64>,
+    /// élans : première et dernière image, px par image
+    pub dashes: Vec<(f64, f64, f64)>,
+    pub dies: Vec<f64>,
     pub sounds: Vec<(f64, String, f64)>,
     pub structure: bool,
     pub can_hit: bool,
@@ -157,6 +161,7 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         .flat_map(|h| {
             h.frames.iter().map(move |&frame| HitDef {
                 frame,
+                area: h.area,
                 max_targets: h.targets,
                 mult: h.mult,
                 effect: h.effect,
@@ -184,6 +189,12 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         })
         .collect();
     let magic = kind.map(|k| k.magic.clone()).unwrap_or_default();
+    let dashes = kind
+        .into_iter()
+        .flat_map(|k| &k.dashes)
+        .map(|d| (d.frames[0], d.frames[1], d.speed))
+        .collect();
+    let dies = kind.map(|k| k.dies.clone()).unwrap_or_default();
     let sounds = kind
         .into_iter()
         .flat_map(|k| &k.sounds)
@@ -218,6 +229,8 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         hits,
         shots,
         magic,
+        dashes,
+        dies,
         sounds,
         structure: !row.enable_move,
         can_hit: row.enable_hit,

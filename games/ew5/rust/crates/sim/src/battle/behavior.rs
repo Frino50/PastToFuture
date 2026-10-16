@@ -26,8 +26,10 @@ impl Battle {
         let before = self.u.anim_time[i] as f64;
         self.u.anim_time[i] = (before + DT) as f32;
         self.u.action_timer[i] = (self.u.action_timer[i] as f64 - DT) as f32;
+        self.dash(i, kind, before);
 
         if self.u.state[i] == State::Dead {
+            self.run_death(i, kind, before);
             if self.u.role[i] != Role::Structure
                 && self.u.role[i] != Role::Hero
                 && self.u.anim_time[i] as f64 > self.anim_duration(i) + FADE_TIME
@@ -123,6 +125,12 @@ impl Battle {
         }
 
         // Move / Idle
+        if st == State::Idle && self.u.anim[i] == Anim::Standby {
+            self.run_idle(i, kind, before);
+            if self.u.state[i] != State::Idle {
+                return;
+            }
+        }
         let enemy_side: f64 = if self.u.team[i] == 0 { 1.0 } else { -1.0 };
         let retreating = (self.u.move_to[i] as f64 - self.u.x[i] as f64) * enemy_side < -4.0;
         let ready = self.u.action_timer[i] <= 0.0;
@@ -175,52 +183,105 @@ impl Battle {
             let Some(ev) = self.setup.kinds[kind].events.get(ne).cloned() else {
                 return;
             };
-            let time = ev.time();
-            if !(before < time && self.u.anim_time[i] as f64 >= time) {
+            if !crossed(before, self.u.anim_time[i] as f64, ev.time()) {
                 return;
             }
             self.u.next_event[i] = self.u.next_event[i].wrapping_add(1);
-            match ev {
-                AttackEvent::Hit { hit, area, fx, sounds, .. } => {
-                    let dir = self.u.dir[i] as f64;
-                    let n = self.enemies_in_box(i, area, dir, hit.max_targets);
-                    let targets: Vec<usize> = self.hit_buf[..n].to_vec();
-                    let (attack_type, elemental, atk_b) = {
-                        let k = &self.setup.kinds[kind];
-                        (k.attack_type, k.elemental, k.attack_building)
-                    };
-                    for e in targets {
-                        let atk = self.attack_of(i);
-                        let dir = self.u.dir[i] as f64;
-                        self.hit_by(self.u.team[i], atk, attack_type, elemental, dir, e, &hit, atk_b);
-                    }
-                    if n > 0 {
-                        if let Some(f) = fx {
-                            let (x, y, dir, s) = (self.u.x[i] as f64, self.u.y[i] as f64, self.u.dir[i] as f64, self.u.scale[i] as f64);
-                            self.fx_visual(f.kind, x - dir * f.dx * s, y + f.dy * s, dir, f.scale);
-                        }
-                        for (name, vol) in &sounds {
-                            self.sound(name, *vol, self.u.x[i] as f64);
-                        }
-                    }
-                }
-                AttackEvent::Sound { name, volume, .. } => self.sound(&name, volume, self.u.x[i] as f64),
-                AttackEvent::Shot {
-                    ammo,
-                    dy,
-                    speed,
-                    speed_rand,
-                    aimed,
-                    ..
-                } => {
-                    let sp = speed + self.random.next_f64() * speed_rand;
-                    self.fx_shoot(i, &ammo, dy, sp, aimed);
-                }
-                AttackEvent::Magic { .. } => self.fx_magic(i),
-            }
+            self.fire(i, kind, ev);
             if self.u.state[i] != State::Attack {
                 return;
             }
         }
     }
+
+    /// Événements du repos (animation qui boucle) franchis pendant ce pas.
+    fn run_idle(&mut self, i: usize, kind: usize, before: f64) {
+        let d = self.anim_duration(i);
+        if d <= 0.0 {
+            return;
+        }
+        let (a, b) = (before % d, self.u.anim_time[i] as f64 % d);
+        for n in 0..self.setup.kinds[kind].idle_events.len() {
+            let ev = self.setup.kinds[kind].idle_events[n].clone();
+            let t = ev.time();
+            let hit = if a <= b { crossed(a, b, t) } else { t > a || t <= b };
+            if hit {
+                self.fire(i, kind, ev);
+                if self.u.state[i] != State::Idle {
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Événements de l'animation de mort franchis pendant ce pas (l'explosion du bomber).
+    fn run_death(&mut self, i: usize, kind: usize, before: f64) {
+        for n in 0..self.setup.kinds[kind].death_events.len() {
+            let ev = self.setup.kinds[kind].death_events[n].clone();
+            if crossed(before, self.u.anim_time[i] as f64, ev.time()) {
+                self.fire(i, kind, ev);
+            }
+        }
+    }
+
+    /// Élans de l'animation en cours (setDashMove) : l'unité avance droit devant.
+    fn dash(&mut self, i: usize, kind: usize, before: f64) {
+        let anim = self.u.anim[i] as usize;
+        let step: f64 = self.setup.kinds[kind]
+            .dashes
+            .iter()
+            .filter(|d| d.anim == anim && before >= d.from && before < d.to)
+            .map(|d| d.speed * FF)
+            .sum();
+        if step != 0.0 {
+            self.u.x[i] = (self.u.x[i] as f64 + self.u.dir[i] as f64 * step) as f32;
+        }
+    }
+
+    fn fire(&mut self, i: usize, kind: usize, ev: AttackEvent) {
+        match ev {
+            AttackEvent::Hit { hit, area, fx, sounds, .. } => {
+                let dir = self.u.dir[i] as f64;
+                let n = self.enemies_in_box(i, area, dir, hit.max_targets);
+                let targets: Vec<usize> = self.hit_buf[..n].to_vec();
+                let (attack_type, elemental, atk_b) = {
+                    let k = &self.setup.kinds[kind];
+                    (k.attack_type, k.elemental, k.attack_building)
+                };
+                for e in targets {
+                    let atk = self.attack_of(i);
+                    let dir = self.u.dir[i] as f64;
+                    self.hit_by(self.u.team[i], atk, attack_type, elemental, dir, e, &hit, atk_b);
+                }
+                if n > 0 {
+                    if let Some(f) = fx {
+                        let (x, y, dir, s) = (self.u.x[i] as f64, self.u.y[i] as f64, self.u.dir[i] as f64, self.u.scale[i] as f64);
+                        self.fx_visual(f.kind, x - dir * f.dx * s, y + f.dy * s, dir, f.scale);
+                    }
+                    for (name, vol) in &sounds {
+                        self.sound(name, *vol, self.u.x[i] as f64);
+                    }
+                }
+            }
+            AttackEvent::Sound { name, volume, .. } => self.sound(&name, volume, self.u.x[i] as f64),
+            AttackEvent::Shot {
+                ammo,
+                dy,
+                speed,
+                speed_rand,
+                aimed,
+                ..
+            } => {
+                let sp = speed + self.random.next_f64() * speed_rand;
+                self.fx_shoot(i, &ammo, dy, sp, aimed);
+            }
+            AttackEvent::Magic { .. } => self.fx_magic(i),
+            AttackEvent::Die { .. } => self.die(i),
+        }
+    }
+}
+
+/// Instant `t` franchi pendant un pas de `before` à `now` ; un instant 0 l'est au premier pas.
+fn crossed(before: f64, now: f64, t: f64) -> bool {
+    (before < t || before == 0.0 && t == 0.0) && now >= t
 }

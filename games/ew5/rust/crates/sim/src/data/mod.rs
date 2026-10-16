@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::random::Random;
 use crate::setup::{
-    AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Element, FxKind, Guards, HitEffect, HitFx, HitMark, HitParams, Kind, MagicDef,
+    AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Dash, Element, FxKind, Guards, HitEffect, HitFx, HitMark, HitParams, Kind, MagicDef,
     MagicHits, Resists, Rules, Setup, Slot, Sounds, SpellDef, SpellPart, Stage, StagePortal, StageUnit, StageWave, Variant,
 };
 
@@ -108,7 +108,8 @@ pub struct ItemRow {
 }
 
 /// Sorte d'unité : sa ligne de `units` (`base`, son propre nom par défaut), sa planche, et ce
-/// que fait son animation d'attaque. Les images (`frames`) sont celles de la planche, à partir de 1.
+/// que font ses animations. Les images (`frames`) sont celles de la planche, à partir de 1 ; une
+/// image de l'attaque, du repos (qui boucle) ou de la mort joue pendant cette animation.
 #[derive(Deserialize, Clone, Debug)]
 pub struct KindData {
     pub base: Option<String>,
@@ -121,6 +122,11 @@ pub struct KindData {
     #[serde(default)]
     pub magic: Vec<f64>,
     #[serde(default)]
+    pub dashes: Vec<DashData>,
+    /// images où l'unité se tue (le bomber, qui explose ensuite dans son animation de mort)
+    #[serde(default)]
+    pub dies: Vec<f64>,
+    #[serde(default)]
     pub sounds: Vec<SoundData>,
 }
 
@@ -129,6 +135,8 @@ pub struct KindData {
 #[derive(Deserialize, Clone, Debug)]
 pub struct HitData {
     pub frames: Vec<f64>,
+    #[serde(default)]
+    pub area: HitArea,
     pub targets: usize,
     pub mult: f64,
     pub effect: HitEffect,
@@ -154,6 +162,22 @@ pub struct ShotData {
     pub speed_random: f64,
     #[serde(default)]
     pub aimed: bool,
+}
+
+/// Élan : l'unité avance de `speed` px par image, de la première à la dernière image de `frames`.
+#[derive(Deserialize, Clone, Debug)]
+pub struct DashData {
+    pub frames: [f64; 2],
+    pub speed: f64,
+}
+
+/// Zone d'un coup : celle de frappe de l'image (par défaut), ou le corps de l'unité.
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum HitArea {
+    #[default]
+    Hit,
+    Body,
 }
 
 /// Son (`frames` : images où il est joué ; vide pour les sons d'un coup qui touche).

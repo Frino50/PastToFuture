@@ -123,17 +123,22 @@ impl Battle {
     pub(super) fn apply_damage(&mut self, e: usize, dmg: f64, by_team: usize) {
         self.u.hp[e] = (self.u.hp[e] as f64 - dmg) as f32;
         if self.u.hp[e] <= 0.0 {
-            self.u.hp[e] = 0.0;
             self.kills[by_team] += 1;
-            self.u.lift[e] = 0.0;
-            self.u.lift_v[e] = 0.0;
-            self.set_anim(e, State::Dead, Anim::Dead);
             if self.u.role[e] == Role::Hero || self.u.role[e] == Role::Boss {
                 let name = if self.u.team[e] == 0 { "hit_slayhero" } else { "hit_slayhero2" };
                 self.sound(name, 0.8, self.u.x[e] as f64);
             }
-            self.on_death(e);
+            self.die(e);
         }
+    }
+
+    /// Mort d'une unité, tuée ou de son fait (setDead : le bomber, qui explose ensuite).
+    pub(super) fn die(&mut self, e: usize) {
+        self.u.hp[e] = 0.0;
+        self.u.lift[e] = 0.0;
+        self.u.lift_v[e] = 0.0;
+        self.set_anim(e, State::Dead, Anim::Dead);
+        self.on_death(e);
     }
 
     pub(super) fn bleed(&mut self, e: usize) {
