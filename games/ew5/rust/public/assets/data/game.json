@@ -2197,7 +2197,7 @@
       "symbol": "heroqueen_mc",
       "hits": [
         {
-          "frames": [64,67,70,73],
+          "frames": [64],
           "targets": 3,
           "mult": 0.4,
           "effect": "stun",
@@ -2205,6 +2205,39 @@
           "knock": 3,
           "fatality": 0.5,
           "fx": {"kind":"fatal","dx":-180,"dy":-40,"scale":1.5},
+          "sounds": [{"name":"hit_stab","volume":0.6}]
+        },
+        {
+          "frames": [67],
+          "targets": 3,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1.2,
+          "knock": 3,
+          "fatality": 0.5,
+          "fx": {"kind":"fatal","dx":-250,"dy":-45,"scale":1.5},
+          "sounds": [{"name":"hit_stab","volume":0.6}]
+        },
+        {
+          "frames": [70],
+          "targets": 3,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1.2,
+          "knock": 3,
+          "fatality": 0.5,
+          "fx": {"kind":"fatal","dx":-340,"dy":-40,"scale":1.5},
+          "sounds": [{"name":"hit_stab","volume":0.6}]
+        },
+        {
+          "frames": [73],
+          "targets": 3,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1.2,
+          "knock": 3,
+          "fatality": 0.5,
+          "fx": {"kind":"fatal","dx":-360,"dy":-45,"scale":1.5},
           "sounds": [{"name":"hit_stab","volume":0.6}]
         }
       ],
@@ -2504,7 +2537,7 @@
           "sounds": [{"name":"hit_slash2","volume":0.8}]
         },
         {
-          "frames": [171,178,185,192,199],
+          "frames": [171],
           "targets": 5,
           "mult": 0.2,
           "effect": "fly",
@@ -2512,6 +2545,50 @@
           "knock": 3,
           "fatality": 1,
           "fx": {"kind":"slash","dx":-25,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [178],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-125,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [185],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-250,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [192],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-350,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [199],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-450,"dy":-70,"scale":3},
           "sounds": [{"name":"hit_stab3","volume":0.7}]
         }
       ],
@@ -2599,7 +2676,7 @@
       "symbol": "lich_mc",
       "hits": [
         {
-          "frames": [81,96,101,106,117,122,127],
+          "frames": [81],
           "targets": 5,
           "mult": 0.2,
           "effect": "fly",
@@ -2607,6 +2684,72 @@
           "knock": 3,
           "fatality": 0.6,
           "fx": {"kind":"fatal","dx":-90,"dy":-70,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [96],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-150,"dy":-140,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [101],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-180,"dy":-150,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [106],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-200,"dy":-160,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [117],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-160,"dy":-130,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [122],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-70,"dy":-110,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [127],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":0,"dy":-100,"scale":2},
           "sounds": [{"name":"hit_stab3","volume":0.5}]
         }
       ],
@@ -2671,7 +2814,7 @@
       "symbol": "tiger_mc",
       "hits": [
         {
-          "frames": [61,65,68,89,93,96],
+          "frames": [61],
           "targets": 5,
           "mult": 0.4,
           "effect": "stun",
@@ -2679,6 +2822,61 @@
           "knock": 3,
           "fatality": 0.6,
           "fx": {"kind":"fatal","dx":-70,"dy":-70,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [65],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-200,"dy":-100,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [68],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-300,"dy":-50,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [89],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-300,"dy":-70,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [93],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-200,"dy":-100,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [96],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-70,"dy":-50,"scale":2},
           "sounds": [{"name":"hit_stab3","volume":0.5}]
         }
       ],
@@ -2898,7 +3096,7 @@
       "symbol": "tigerevil_mc",
       "hits": [
         {
-          "frames": [61,65,68,89,93,96],
+          "frames": [61],
           "targets": 5,
           "mult": 0.4,
           "effect": "stun",
@@ -2906,6 +3104,61 @@
           "knock": 3,
           "fatality": 0.6,
           "fx": {"kind":"fatal","dx":-70,"dy":-70,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [65],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-200,"dy":-100,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [68],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-300,"dy":-50,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [89],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-300,"dy":-70,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [93],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-200,"dy":-100,"scale":2},
+          "sounds": [{"name":"hit_stab3","volume":0.5}]
+        },
+        {
+          "frames": [96],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "stun": 1,
+          "knock": 3,
+          "fatality": 0.6,
+          "fx": {"kind":"fatal","dx":-70,"dy":-50,"scale":2},
           "sounds": [{"name":"hit_stab3","volume":0.5}]
         }
       ],
@@ -2933,7 +3186,7 @@
           "sounds": [{"name":"hit_slash2","volume":0.8}]
         },
         {
-          "frames": [171,178,185,192,199],
+          "frames": [171],
           "targets": 5,
           "mult": 0.2,
           "effect": "fly",
@@ -2941,6 +3194,50 @@
           "knock": 3,
           "fatality": 1,
           "fx": {"kind":"slash","dx":-25,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [178],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-125,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [185],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-250,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [192],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-350,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [199],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-450,"dy":-70,"scale":3},
           "sounds": [{"name":"hit_stab3","volume":0.7}]
         }
       ],
@@ -3013,7 +3310,7 @@
           "sounds": [{"name":"hit_slash2","volume":0.8}]
         },
         {
-          "frames": [171,178,185,192,199],
+          "frames": [171],
           "targets": 5,
           "mult": 0.2,
           "effect": "fly",
@@ -3021,6 +3318,50 @@
           "knock": 3,
           "fatality": 1,
           "fx": {"kind":"slash","dx":-25,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [178],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-125,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [185],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-250,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [192],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-350,"dy":-70,"scale":3},
+          "sounds": [{"name":"hit_stab3","volume":0.7}]
+        },
+        {
+          "frames": [199],
+          "targets": 5,
+          "mult": 0.2,
+          "effect": "fly",
+          "stun": 1.5,
+          "knock": 3,
+          "fatality": 1,
+          "fx": {"kind":"slash","dx":-450,"dy":-70,"scale":3},
           "sounds": [{"name":"hit_stab3","volume":0.7}]
         }
       ],
