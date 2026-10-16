@@ -212,11 +212,8 @@ impl Battle {
         }
     }
 
-    pub(super) fn fx_visual(&mut self, name: &str, x: f64, y: f64, dir: f64, scale: f64) {
-        let Some(symbol) = self.setup.hit_fx.get(name).cloned() else {
-            return;
-        };
-        if let Some(i) = self.fx_add(&symbol, Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None) {
+    pub(super) fn fx_visual(&mut self, mark: HitMark, x: f64, y: f64, dir: f64, scale: f64) {
+        if let Some(i) = self.fx_add(mark.symbol(), Mode::Visual, x, y, &Source::fixed(0, 0.0, Element::None), Def::None) {
             self.fx.flip[i] = (-dir) as i8;
             self.fx.scale[i] = scale as f32;
         }
@@ -407,13 +404,13 @@ impl Battle {
                 for (sn, v) in ammo.sound.iter().flatten() {
                     self.sound(sn, *v, self.fx.x[i] as f64);
                 }
-                let name = if ammo.symbol == "stone_mc" {
-                    "strikeEffect"
+                let mark = if ammo.symbol == "stone_mc" {
+                    HitMark::Strike
                 } else {
-                    "pierceEffect"
+                    HitMark::Pierce
                 };
                 let (x, y, dir) = (self.fx.x[i] as f64, self.fx.y[i] as f64, sign_or(self.fx.vx[i] as f64, 1.0));
-                self.fx_visual(name, x, y, dir, 1.0);
+                self.fx_visual(mark, x, y, dir, 1.0);
                 self.fx_remove(i);
                 return true;
             }

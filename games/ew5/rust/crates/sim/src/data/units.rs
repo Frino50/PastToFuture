@@ -1,12 +1,12 @@
 //! Types d'unités : statistiques avec compétences et objet, et ce qu'en tire la simulation
-//! (coups, tirs, magies, sons), lu des scripts d'attaque extraits du jeu Flash.
+//! (coups, tirs, magies, sons), image par image.
 
 use super::*;
 
 #[derive(Clone, Debug)]
 pub struct HitDef {
     pub frame: f64,
-    pub max_targets: f64,
+    pub max_targets: usize,
     pub mult: f64,
     pub effect: HitEffect,
     pub stun: f64,
@@ -141,177 +141,54 @@ pub fn total_stats(data: &GameData, row: &UnitRow, bonus: Option<&PlayerBonus>) 
     }
 }
 
-/// Argument d'un script d'attaque lu comme texte : rien → vide, nombre entier sans décimale.
-pub(super) fn arg_text(v: Option<&Value>) -> String {
-    match v {
-        None | Some(Value::Null) => String::new(),
-        Some(Value::String(s)) => s.clone(),
-        Some(Value::Bool(b)) => b.to_string(),
-        Some(Value::Number(n)) => {
-            let f = n.as_f64().unwrap_or(0.0);
-            if f.fract() == 0.0 && f.abs() < 1e21 {
-                format!("{}", f as i64)
-            } else {
-                format!("{f}")
-            }
-        }
-        Some(v) => v.to_string(),
-    }
-}
-
-/// Argument d'un script d'attaque lu comme nombre : rien → d, texte vide → 0, illisible → NaN.
-pub(super) fn arg_number(v: Option<&Value>, d: f64) -> f64 {
-    match v {
-        None | Some(Value::Null) => d,
-        Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
-        Some(Value::Bool(b)) => f64::from(u8::from(*b)),
-        Some(Value::String(s)) => {
-            let t = s.trim();
-            if t.is_empty() {
-                0.0
-            } else {
-                t.parse().unwrap_or(f64::NAN)
-            }
-        }
-        _ => f64::NAN,
-    }
-}
-
-/// Premier groupe de chiffres après `prefix` (suivi d'espaces) dans `s` ; `optional` : le
-/// préfixe peut manquer.
-pub(super) fn digits_after(s: &str, prefix: char, optional: bool) -> Option<f64> {
-    let b = s.as_bytes();
-    for i in 0..b.len() {
-        let mut j = i;
-        if b[j] == prefix as u8 {
-            j += 1;
-        } else if !optional {
-            continue;
-        }
-        while j < b.len() && b[j].is_ascii_whitespace() {
-            j += 1;
-        }
-        let start = j;
-        while j < b.len() && b[j].is_ascii_digit() {
-            j += 1;
-        }
-        if j > start {
-            return s[start..j].parse().ok();
-        }
-    }
-    None
-}
-
-/// « clip.x - 60 » → -60 (`/([+-])\s*(\d+)/`).
-pub(super) fn signed_offset(v: Option<&Value>) -> f64 {
-    let s = arg_text(v);
-    let b = s.as_bytes();
-    for i in 0..b.len() {
-        if b[i] == b'+' || b[i] == b'-' {
-            let mut j = i + 1;
-            while j < b.len() && b[j].is_ascii_whitespace() {
-                j += 1;
-            }
-            let start = j;
-            while j < b.len() && b[j].is_ascii_digit() {
-                j += 1;
-            }
-            if j > start {
-                let n: f64 = s[start..j].parse().unwrap_or(0.0);
-                return if b[i] == b'-' { -n } else { n };
-            }
-        }
-    }
-    0.0
-}
-
 /// Type d'unité à partir de son nom ; avec `bonus`, la version du joueur (clé « +nom »).
 pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) -> Result<UnitType, String> {
-    let sym = data.unit_symbols.get(name);
-    let base = sym.map_or(name, |s| s.base.as_str());
+    let kind = data.kinds.get(name);
+    let base = data.base_of(name);
     let row = data
         .units
         .iter()
         .find(|u| u.name_id == base)
         .ok_or_else(|| format!("Unité inconnue : {name}"))?;
-    let script = data.unit_scripts.get(name).or_else(|| data.unit_scripts.get(base));
-    let events: &[ScriptEvent] = script.map_or(&[], |s| &s.events);
-    let mut hits = Vec::new();
-    for ev in events {
-        let Some(h) = ev.actions.iter().find(|a| a.name == "setHitTest") else {
-            continue;
-        };
-        let arg = |k: usize| h.args.get(k);
-        let fxa = ev
-            .actions
-            .iter()
-            .find(|a| a.name.ends_with("Effect") && a.name != "playSoundEffect");
-        let fx = fxa.map(|a| HitFx {
-            name: a.name.clone(),
-            dx: signed_offset(a.args.first()),
-            dy: signed_offset(a.args.get(1)),
-            scale: arg_number(a.args.get(2), 1.0),
-        });
-        let sounds: Sounds = ev
-            .actions
-            .iter()
-            .filter(|a| a.name == "playSoundEffect" && a.on_hit)
-            .map(|a| (arg_text(a.args.first()), arg_number(a.args.get(1), 1.0)))
-            .collect();
-        for &frame in &ev.frames {
-            hits.push(HitDef {
+    let sounds_of = |list: &[SoundData]| -> Sounds { list.iter().map(|s| (s.name.clone(), s.volume)).collect() };
+    let mut hits: Vec<HitDef> = kind
+        .into_iter()
+        .flat_map(|k| &k.hits)
+        .flat_map(|h| {
+            h.frames.iter().map(move |&frame| HitDef {
                 frame,
-                max_targets: arg_number(arg(2), 3.0),
-                mult: arg_number(arg(3), 1.0),
-                effect: match arg(4) {
-                    None | Some(Value::Null) => HitEffect::Stun,
-                    v => HitEffect::parse(&arg_text(v)),
-                },
-                stun: arg_number(arg(5), 0.0),
-                knock: arg_number(arg(6), 0.0),
-                fatality: arg_number(arg(7), 0.0),
-                fx: fx.clone(),
-                sounds: sounds.clone(),
-            });
-        }
-    }
-    hits.sort_by(|a, b| a.frame.partial_cmp(&b.frame).unwrap());
-    let mut shots = Vec::new();
-    let mut magic = Vec::new();
-    let mut sounds = Vec::new();
-    for ev in events {
-        for a in &ev.actions {
-            if a.name == "castArrow" {
-                let s2 = arg_text(a.args.get(2));
-                let s3 = arg_text(a.args.get(3));
-                let ammo = match a.args.first() {
-                    Some(Value::String(s)) if !s.is_empty() => s.clone(),
-                    Some(v @ Value::Number(_)) if v.as_f64() != Some(0.0) => arg_text(Some(v)),
-                    Some(Value::Bool(true)) => "true".into(),
-                    _ => "ARROW".into(),
-                };
-                for &frame in &ev.frames {
-                    shots.push(ShotDef {
-                        frame,
-                        ammo: ammo.clone(),
-                        dy: -digits_after(&s2, '-', false).unwrap_or(0.0),
-                        speed: digits_after(&s3, '=', true).unwrap_or(0.0),
-                        speed_rand: digits_after(&s3, '*', false).unwrap_or(0.0),
-                        aimed: a.args.get(4) == Some(&Value::Bool(true)),
-                    });
-                }
-            } else if a.name == "castMagic" {
-                magic.extend_from_slice(&ev.frames);
-            }
-        }
-        for a in &ev.actions {
-            if a.name == "playSoundEffect" && !a.on_hit {
-                for &frame in &ev.frames {
-                    sounds.push((frame, arg_text(a.args.first()), arg_number(a.args.get(1), 1.0)));
-                }
-            }
-        }
-    }
+                max_targets: h.targets,
+                mult: h.mult,
+                effect: h.effect,
+                stun: h.stun,
+                knock: h.knock,
+                fatality: h.fatality,
+                fx: h.fx.clone(),
+                sounds: sounds_of(&h.sounds),
+            })
+        })
+        .collect();
+    hits.sort_by(|a, b| a.frame.total_cmp(&b.frame));
+    let shots = kind
+        .into_iter()
+        .flat_map(|k| &k.shots)
+        .flat_map(|s| {
+            s.frames.iter().map(move |&frame| ShotDef {
+                frame,
+                ammo: s.ammo.clone(),
+                dy: s.dy,
+                speed: s.speed,
+                speed_rand: s.speed_random,
+                aimed: s.aimed,
+            })
+        })
+        .collect();
+    let magic = kind.map(|k| k.magic.clone()).unwrap_or_default();
+    let sounds = kind
+        .into_iter()
+        .flat_map(|k| &k.sounds)
+        .flat_map(|s| s.frames.iter().map(move |&frame| (frame, s.name.clone(), s.volume)))
+        .collect();
     let st = total_stats(data, row, bonus);
     let guard = Guards {
         stun: row.guard_stun,
@@ -326,7 +203,7 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
         id: name.to_string(),
         key: if bonus.is_some() { format!("+{name}") } else { name.to_string() },
         num: row.id,
-        symbol: sym.map_or_else(|| format!("{name}_mc"), |s| s.symbol.clone()),
+        symbol: kind.map_or_else(|| format!("{name}_mc"), |k| k.symbol.clone()),
         name: row.name_str.clone(),
         hp: st.health,
         attack: st.attack,

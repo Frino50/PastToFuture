@@ -41,15 +41,16 @@ cargo install wasm-bindgen-cli --version 0.2.129
 | `crates/app/` | Le jeu (crate `ew5`) : écrans, dessin, son, sauvegarde ; version web et `.exe` |
 | `crates/textures/` | L'outil des textures (crate `ew5-textures`) : PNG → `.ktx2` |
 | `public/` | Assets du jeu et fichiers du site |
-| `references/` | Batailles enregistrées par l'ancienne version TypeScript, rejouées par les tests |
+| `references/` | Batailles de référence, rejouées par les tests |
 
 ## Où modifier quoi
 
 | Pour… | Fichier |
 |---|---|
-| Règles de bataille (IA, déplacements, coups, sorts, projectiles) | `crates/sim/src/battle.rs` |
+| Règles de bataille (IA, déplacements, coups, sorts, projectiles) | `crates/sim/src/battle/` (unités, combat, comportement, effets, niveau) |
 | Réglages de règles (`Rules`), ordres du joueur, format des données de bataille | `crates/sim/src/setup.rs` |
-| Lecture de `game.json`, préparation d'une bataille (unités, effets, niveau) | `crates/sim/src/data.rs` |
+| Lecture de `game.json`, préparation d'une bataille (unités, effets, niveau) | `crates/sim/src/data/` |
+| Statistiques et attaques des unités, niveaux, réserves d'ennemis | `public/assets/data/game.json` (voir plus bas) |
 | Enchaînement des écrans, clavier et souris | `crates/app/src/game.rs` |
 | Un écran hors bataille (accueil, héros, carte et fenêtre de niveau, formation, menus, prologues) | `crates/app/src/screens/` (un fichier par écran) |
 | Bataille : caméra, commandes, touches | `crates/app/src/scene.rs` |
@@ -97,6 +98,26 @@ Tout est nommé en anglais et rangé par usage. Les images sont des **textures c
 | `ui/` | Interface : fonds, boutons, carte, curseurs d'ordre, cadres, polices, portraits, médaillons, compétences, objets, succès |
 
 Les assets ont été extraits une fois du jeu Flash, puis agrandis par IA (× 2 pour les unités et les décors, × 4 pour l'interface). Ils ne sont plus régénérés : on les modifie ou on les remplace directement. Pour remplacer une image, voir le [README du jeu](../README.md#images-refaites-à-la-main).
+
+### `game.json`
+
+Les données du jeu, lisibles et modifiables à la main : `units` (statistiques de chaque unité), `items`, `abilities`, `enemyVariants` (ennemis renforcés), `wavePools` (réserves des portails et des vagues), `stages` (niveaux), `worldMap`, et `kinds`, l'attaque de chaque sorte d'unité, image par image de son animation :
+
+```json
+"heroknight": {
+  "symbol": "heroknight_mc",
+  "hits": [{ "frames": [68, 86], "targets": 2, "mult": 0.2, "effect": "stun", "stun": 0.8, "knock": 2, "fatality": 0.2,
+             "fx": { "kind": "fatal", "dx": -60, "dy": -50, "scale": 1.2 }, "sounds": [{ "name": "hit_slash2", "volume": 0.6 }] }],
+  "sounds": [{ "frames": [64], "name": "voice_heroknight", "volume": 0.7 }]
+}
+```
+
+- `base` : la ligne de `units` dont elle prend les statistiques (par défaut, son propre nom) ; `symbol` : sa planche ;
+- `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image, dégâts × `mult`, effet `stun` (recul) ou `fly` (projeté), durée `stun`, recul `knock`, chance de coup fatal `fatality` ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
+- `shots` : tirs (`ammo` : `ARROW`, `SPEAR`, `STONE`, `BOMB`…, hauteur `dy`, vitesse `speed` plus un tirage jusqu'à `speedRandom`, `aimed` : vers l'ennemi visé) ;
+- `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames`.
+
+Les batailles de référence (`cargo test`) disent si une modification change le déroulement des batailles.
 
 ## Vérifier
 

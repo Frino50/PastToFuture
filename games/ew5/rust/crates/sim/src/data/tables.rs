@@ -450,17 +450,6 @@ pub fn spell_table() -> HashMap<String, SpellDef> {
     t.into_iter().map(|(n, d)| (n.to_string(), d)).collect()
 }
 
-/// Impacts visuels des coups : fonction des scripts d'attaque → symbole.
-pub const HIT_FX: [(&str, &str); 7] = [
-    ("slashEffect", "hit_slash_mc"),
-    ("pierceEffect", "hit_pierce_mc"),
-    ("strikeEffect", "hit_strike_mc"),
-    ("crushEffect", "hit_crush_mc"),
-    ("fatalEffect", "hit_fatal_mc"),
-    ("magicEffect", "hit_magic_mc"),
-    ("impactEffect", "hit_impact_mc"),
-];
-
 /// Sang : giclée, grande giclée, flaque, selon la couleur.
 pub const BLOOD: [(&str, [&str; 3]); 3] = [
     ("red", ["blood_spurt_mc", "blood_spurt2_mc", "blood_splat_mc"]),

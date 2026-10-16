@@ -197,9 +197,9 @@ impl Battle {
                     if n > 0 {
                         if let Some(f) = fx {
                             let (x, y, dir, s) = (self.u.x[i] as f64, self.u.y[i] as f64, self.u.dir[i] as f64, self.u.scale[i] as f64);
-                            self.fx_visual(&f.name, x - dir * f.dx * s, y + f.dy * s, dir, f.scale);
+                            self.fx_visual(f.kind, x - dir * f.dx * s, y + f.dy * s, dir, f.scale);
                         }
-                        for (name, vol) in sounds.iter().flatten() {
+                        for (name, vol) in &sounds {
                             self.sound(name, *vol, self.u.x[i] as f64);
                         }
                     }

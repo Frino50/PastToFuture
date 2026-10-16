@@ -182,19 +182,19 @@ impl MapScreen {
             .units
             .iter()
             .find(|u| u.role == "boss")?;
-        let sym = data.unit_symbols.get(&boss.unit);
+        let base = data.base_of(&boss.unit);
+        let symbol = data.kinds.get(&boss.unit).map(|k| &k.symbol);
         let unit = data
             .units
             .iter()
             .find(|u| u.name_id == boss.unit)
             .or_else(|| {
-                sym.and_then(|s| {
-                    data.units
-                        .iter()
-                        .find(|u| u.name_id != s.base && data.unit_symbols.get(&u.name_id).is_some_and(|o| o.symbol == s.symbol))
-                })
+                // une autre unité avec la même planche (un boss variante d'une unité connue)
+                data.units
+                    .iter()
+                    .find(|u| u.name_id != base && symbol.is_some() && data.kinds.get(&u.name_id).map(|k| &k.symbol) == symbol)
             })
-            .or_else(|| sym.and_then(|s| data.units.iter().find(|u| u.name_id == s.base)))?;
+            .or_else(|| data.units.iter().find(|u| u.name_id == base))?;
         Some((unit.id, unit.name_str.clone()))
     }
 

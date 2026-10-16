@@ -130,3 +130,5 @@ Attention aux animations faites de poses presque identiques (l'attente surtout) 
 | 79 variantes d'ennemis et 9 réserves de vagues | `CharacterMgr.as` |
 | 25 batailles (décor, météo, longueur, unités, portails, vagues, récompenses) | `BattleControlEnemy.as` |
 | Carte du monde : 4 zones, titres, descriptions, objectifs, déblocages | `WorldMapArea1-4.as` |
+
+La version Rust a sa propre copie (`rust/public/assets/data/game.json`), où les attaques sont écrites en données claires plutôt qu'en appels ActionScript (`kinds`, voir le [README Rust](rust/README.md#gamejson)).

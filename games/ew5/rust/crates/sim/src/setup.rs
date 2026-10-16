@@ -86,7 +86,8 @@ impl Element {
 }
 
 /// Ce qu'un coup fait à sa cible si elle n'y résiste pas.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum HitEffect {
     #[default]
     None,
@@ -195,10 +196,47 @@ pub struct HitParams {
     pub fatality: f64,
 }
 
-/// Impact visuel d'un coup (nom de la fonction d'origine, `slashEffect`…), décalé et à l'échelle.
-#[derive(Clone, Debug)]
+/// Impact visuel d'un coup : une planche `hit_*_mc`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HitMark {
+    Slash,
+    Pierce,
+    Strike,
+    Crush,
+    Fatal,
+    Magic,
+    Impact,
+}
+
+impl HitMark {
+    pub const ALL: [Self; 7] = [
+        Self::Slash,
+        Self::Pierce,
+        Self::Strike,
+        Self::Crush,
+        Self::Fatal,
+        Self::Magic,
+        Self::Impact,
+    ];
+
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Self::Slash => "hit_slash_mc",
+            Self::Pierce => "hit_pierce_mc",
+            Self::Strike => "hit_strike_mc",
+            Self::Crush => "hit_crush_mc",
+            Self::Fatal => "hit_fatal_mc",
+            Self::Magic => "hit_magic_mc",
+            Self::Impact => "hit_impact_mc",
+        }
+    }
+}
+
+/// Impact visuel d'un coup qui touche, décalé (`dx` < 0 : devant l'unité) et à l'échelle.
+#[derive(Clone, Debug, Deserialize)]
 pub struct HitFx {
-    pub name: String,
+    pub kind: HitMark,
     pub dx: f64,
     pub dy: f64,
     pub scale: f64,
@@ -213,7 +251,7 @@ pub enum AttackEvent {
         area: Box4,
         fx: Option<HitFx>,
         /// sons joués si le coup touche
-        sounds: Option<Sounds>,
+        sounds: Sounds,
     },
     Shot {
         time: f64,
@@ -416,7 +454,6 @@ pub struct Setup {
     pub ammo: HashMap<String, AmmoDef>,
     pub magic: HashMap<String, MagicDef>,
     pub spells: HashMap<String, SpellDef>,
-    pub hit_fx: HashMap<String, String>,
     pub blood: HashMap<String, [String; 3]>,
     pub stage: Stage,
     /// réserve → niveau → unités

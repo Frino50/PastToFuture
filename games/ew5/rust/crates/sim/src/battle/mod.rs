@@ -26,7 +26,7 @@ use stage::{Portal, SpawnOpts, Wave};
 pub use units::Units;
 
 use crate::random::Random;
-use crate::setup::{AttackEvent, AttackType, Box4, Command, Element, FxKind, HitEffect, HitParams, Kind, Setup};
+use crate::setup::{AttackEvent, AttackType, Box4, Command, Element, FxKind, HitEffect, HitMark, HitParams, Kind, Setup};
 use crate::simmath::{atan2, cos, sin, DRAG_30, DRAG_98};
 
 pub const FLASH_FPS: f64 = 22.0;

@@ -1,6 +1,6 @@
 //! Données du jeu et préparation d'une bataille :
 //! - `game.json` et les types d'unités (statistiques avec compétences et objet, coups, tirs,
-//!   magies, sons, lus des scripts d'attaque extraits du jeu Flash) ;
+//!   magies, sons de leur attaque) ;
 //! - les tables des projectiles, magies, sorts, impacts et du sang ;
 //! - les symboles à charger pour un niveau (`required_assets`) ;
 //! - les réglages de la bataille pour la simulation (`prepare_battle`), à partir des
@@ -13,8 +13,8 @@ use serde_json::Value;
 
 use crate::random::Random;
 use crate::setup::{
-    AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Element, FxKind, Guards, HitEffect, HitFx, HitParams, Kind, MagicDef, MagicHits,
-    Resists, Rules, Setup, Slot, Sounds, SpellDef, SpellPart, Stage, StagePortal, StageUnit, StageWave, Variant,
+    AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Element, FxKind, Guards, HitEffect, HitFx, HitMark, HitParams, Kind, MagicDef,
+    MagicHits, Resists, Rules, Setup, Slot, Sounds, SpellDef, SpellPart, Stage, StagePortal, StageUnit, StageWave, Variant,
 };
 
 mod prepare;
@@ -107,32 +107,62 @@ pub struct ItemRow {
     pub ability_name_id: String,
 }
 
+/// Sorte d'unité : sa ligne de `units` (`base`, son propre nom par défaut), sa planche, et ce
+/// que fait son animation d'attaque. Les images (`frames`) sont celles de la planche, à partir de 1.
 #[derive(Deserialize, Clone, Debug)]
-pub struct ScriptAction {
-    #[serde(rename = "fn")]
-    pub name: String,
-    #[serde(default)]
-    pub args: Vec<Value>,
-    #[serde(default, rename = "onHit")]
-    pub on_hit: bool,
-}
-
-#[derive(Deserialize, Clone, Debug)]
-pub struct ScriptEvent {
-    pub frames: Vec<f64>,
-    pub actions: Vec<ScriptAction>,
-}
-
-#[derive(Deserialize, Clone, Debug)]
-pub struct UnitScript {
-    #[serde(default)]
-    pub events: Vec<ScriptEvent>,
-}
-
-#[derive(Deserialize, Clone, Debug)]
-pub struct UnitSymbol {
+pub struct KindData {
+    pub base: Option<String>,
     pub symbol: String,
-    pub base: String,
+    #[serde(default)]
+    pub hits: Vec<HitData>,
+    #[serde(default)]
+    pub shots: Vec<ShotData>,
+    /// images où l'unité lance sa magie
+    #[serde(default)]
+    pub magic: Vec<f64>,
+    #[serde(default)]
+    pub sounds: Vec<SoundData>,
+}
+
+/// Coup porté aux images `frames` : au plus `targets` ennemis dans la zone de frappe, dégâts
+/// × `mult`, puis effet (sauf protection), sonné `stun` s, recul `knock`, chance de coup fatal.
+#[derive(Deserialize, Clone, Debug)]
+pub struct HitData {
+    pub frames: Vec<f64>,
+    pub targets: usize,
+    pub mult: f64,
+    pub effect: HitEffect,
+    pub stun: f64,
+    pub knock: f64,
+    pub fatality: f64,
+    /// impact visuel si le coup touche
+    pub fx: Option<HitFx>,
+    /// sons joués si le coup touche
+    #[serde(default)]
+    pub sounds: Vec<SoundData>,
+}
+
+/// Tir aux images `frames` : projectile `ammo` lancé à `dy` du sol, à la vitesse `speed` plus
+/// un tirage jusqu'à `speedRandom` ; `aimed` : vers l'ennemi visé (sinon droit devant).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ShotData {
+    pub frames: Vec<f64>,
+    pub ammo: String,
+    pub dy: f64,
+    pub speed: f64,
+    pub speed_random: f64,
+    #[serde(default)]
+    pub aimed: bool,
+}
+
+/// Son (`frames` : images où il est joué ; vide pour les sons d'un coup qui touche).
+#[derive(Deserialize, Clone, Debug)]
+pub struct SoundData {
+    #[serde(default)]
+    pub frames: Vec<f64>,
+    pub name: String,
+    pub volume: f64,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -166,8 +196,7 @@ pub struct GameData {
     pub units: Vec<UnitRow>,
     pub items: Vec<ItemRow>,
     pub abilities: Vec<AbilityRow>,
-    pub unit_symbols: HashMap<String, UnitSymbol>,
-    pub unit_scripts: HashMap<String, UnitScript>,
+    pub kinds: HashMap<String, KindData>,
     pub enemy_variants: HashMap<String, EnemyVariant>,
     /// réserve → niveau → unités
     pub wave_pools: HashMap<String, HashMap<u32, Vec<String>>>,
@@ -181,6 +210,13 @@ pub struct GameData {
 pub struct PlayerBonus {
     pub abilities: Vec<i64>,
     pub item: i64,
+}
+
+impl GameData {
+    /// Ligne de `units` d'une sorte d'unité (son propre nom si elle n'en précise pas).
+    pub fn base_of<'a>(&'a self, name: &'a str) -> &'a str {
+        self.kinds.get(name).and_then(|k| k.base.as_deref()).unwrap_or(name)
+    }
 }
 
 /// Lecture de game.json.

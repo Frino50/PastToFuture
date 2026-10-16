@@ -64,8 +64,8 @@ pub fn required_assets(
         }
     }
     let mut symbols: Vec<String> = Vec::new();
-    for (_, s) in HIT_FX {
-        add_unique(&mut symbols, s);
+    for m in HitMark::ALL {
+        add_unique(&mut symbols, m.symbol());
     }
     for s in HEALTH_BAR_SYMBOLS {
         add_unique(&mut symbols, s);
@@ -220,8 +220,8 @@ pub fn prepare_battle(
             add_unique(&mut fx_names, &spells[k].symbol);
         }
     }
-    for (_, s) in HIT_FX {
-        add_unique(&mut fx_names, s);
+    for m in HitMark::ALL {
+        add_unique(&mut fx_names, m.symbol());
     }
     for (_, list) in BLOOD {
         for b in list {
@@ -299,7 +299,6 @@ pub fn prepare_battle(
         ammo,
         magic,
         spells,
-        hit_fx: HIT_FX.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
         blood: BLOOD.iter().map(|(k, v)| (k.to_string(), v.map(String::from))).collect(),
         stage: Stage {
             units: stage.units.clone(),
@@ -345,7 +344,7 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
         events.push(AttackEvent::Hit {
             time: rel(h.frame),
             hit: HitParams {
-                max_targets: h.max_targets as usize,
+                max_targets: h.max_targets,
                 mult: h.mult,
                 effect: h.effect,
                 impact: h.stun,
@@ -354,7 +353,7 @@ pub(super) fn world_kind(t: &UnitType, a: &AnimInfo, fps: f64) -> Kind {
             },
             area: a.hit_boxes.get((h.frame - 1.0) as usize).copied().flatten().unwrap_or(a.reach),
             fx: h.fx.clone(),
-            sounds: Some(h.sounds.clone()),
+            sounds: h.sounds.clone(),
         });
     }
     for s in &t.shots {
