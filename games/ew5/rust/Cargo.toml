@@ -8,7 +8,9 @@ members = ["crates/sim", "crates/app", "crates/textures"]
 opt-level = 3
 lto = true
 codegen-units = 1
-panic = "abort"
+# pas de panic = "abort" : `cargo test --release` (qui a besoin de l'autre mode) compilerait la
+# bibliothèque deux fois sous les mêmes noms de fichiers, et l'édition de liens échouerait au
+# hasard sous Windows. Le web s'arrête de toute façon sur une panique.
 strip = true
 
 [profile.dev.package."*"]

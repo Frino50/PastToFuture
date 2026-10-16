@@ -42,10 +42,62 @@ fn js_error(e: &JsValue) -> String {
         .unwrap_or_else(|| format!("{e:?}"))
 }
 
-/// Octets d'un fichier du site. Le navigateur redemande toujours au serveur si sa copie est à
-/// jour (`no-cache`) : sans cela, il peut garder un fichier remplacé depuis (le serveur ne dit
-/// pas combien de temps le garder).
+/// Octets d'un fichier du site ; le navigateur redemande au serveur si sa copie est à jour.
 pub async fn fetch_bytes(url: &str) -> Result<Vec<u8>, String> {
+    let resp = fetch(url).await?;
+    response_bytes(url, &resp).await
+}
+
+/// Octets d'un fichier dont l'adresse porte l'empreinte du contenu (voir `assets.rs`) : pris
+/// dans le cache du jeu (Cache API du navigateur, sans limite de taille par fichier
+/// contrairement au cache HTTP), sinon téléchargé et rangé dans ce cache.
+pub async fn fetch_versioned(url: &str) -> Result<Vec<u8>, String> {
+    let Some(cache) = asset_cache().await else {
+        return fetch_bytes(url).await;
+    };
+    if let Ok(hit) = JsFuture::from(cache.match_with_str(url)).await {
+        if let Ok(resp) = hit.dyn_into::<web_sys::Response>() {
+            if let Ok(bytes) = response_bytes(url, &resp).await {
+                return Ok(bytes);
+            }
+        }
+    }
+    let resp = fetch(url).await?;
+    // copie pour le cache (une réponse ne se lit qu'une fois) ; cache plein : tant pis
+    if let Ok(copy) = resp.clone() {
+        if let Err(e) = JsFuture::from(cache.put_with_str(url, &copy)).await {
+            log::warn!("{url} : pas gardé en cache ({})", js_error(&e));
+        }
+    }
+    response_bytes(url, &resp).await
+}
+
+/// Retire du cache du jeu les fichiers qui ne sont plus à ces adresses (assets remplacés).
+pub async fn prune_cache(keep: std::collections::HashSet<String>) {
+    let Some(cache) = asset_cache().await else { return };
+    let Ok(keys) = JsFuture::from(cache.keys()).await else { return };
+    let mut removed = 0;
+    for req in js_sys::Array::from(&keys).iter() {
+        let Ok(req) = req.dyn_into::<web_sys::Request>() else { continue };
+        let url = req.url();
+        let path = web_sys::Url::new(&url).map(|u| format!("{}{}", u.pathname(), u.search())).unwrap_or(url);
+        if !keep.contains(&path) {
+            let _ = JsFuture::from(cache.delete_with_request(&req)).await;
+            removed += 1;
+        }
+    }
+    if removed > 0 {
+        log::info!("{removed} anciens fichiers retirés du cache");
+    }
+}
+
+/// Le cache du jeu (`ew5-assets`) ; aucun hors d'une page sécurisée (https ou localhost).
+async fn asset_cache() -> Option<web_sys::Cache> {
+    let storage = window().caches().ok()?;
+    JsFuture::from(storage.open("ew5-assets")).await.ok()?.dyn_into().ok()
+}
+
+async fn fetch(url: &str) -> Result<web_sys::Response, String> {
     let err = |e: JsValue| format!("{url} : {}", js_error(&e));
     let init = web_sys::RequestInit::new();
     init.set_cache(web_sys::RequestCache::NoCache);
@@ -53,6 +105,11 @@ pub async fn fetch_bytes(url: &str) -> Result<Vec<u8>, String> {
     if !resp.ok() {
         return Err(format!("{url} : {} {}", resp.status(), resp.status_text()));
     }
+    Ok(resp)
+}
+
+async fn response_bytes(url: &str, resp: &web_sys::Response) -> Result<Vec<u8>, String> {
+    let err = |e: JsValue| format!("{url} : {}", js_error(&e));
     let buf = JsFuture::from(resp.array_buffer().map_err(err)?).await.map_err(err)?;
     Ok(js_sys::Uint8Array::new(&buf).to_vec())
 }
@@ -155,8 +212,9 @@ fn descriptor(backends: wgpu::Backends) -> wgpu::InstanceDescriptor {
     d
 }
 
-/// Carte graphique (WebGPU s'il lit le BC7, sinon WebGL2 ; `?webgl` dans l'adresse force
-/// WebGL2), surface du canvas et données du jeu.
+/// Carte graphique (WebGPU, sinon WebGL2 ; `?webgl` dans l'adresse force WebGL2), surface du
+/// canvas et données du jeu. Sans BC7 (téléphones, tablettes…), les textures sont décodées au
+/// chargement (`Renderer::set_sheets`).
 async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Running, String> {
     let force_gl = window().location().search().is_ok_and(|s| s.contains("webgl"));
     // un canvas ne sert qu'à WebGPU ou qu'à WebGL2 : WebGPU est essayé d'abord sans canvas
@@ -170,7 +228,7 @@ async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Runnin
                 apply_limit_buckets: false,
             })
             .await
-            .is_ok_and(|a| a.features().contains(Renderer::required_features()))
+            .is_ok()
     };
     let backends = if webgpu { wgpu::Backends::BROWSER_WEBGPU } else { wgpu::Backends::GL };
     let instance = wgpu::Instance::new(descriptor(backends));
@@ -182,7 +240,7 @@ async fn init(win: &Window, canvas: web_sys::HtmlCanvasElement) -> Result<Runnin
     let config = surface_config(&surface, &adapter, size.width, size.height);
     surface.configure(&device, &config);
     let renderer = Renderer::new(device, queue, config.format);
-    let game = Game::new(Assets::new(), Nav::Cover).await?;
+    let game = Game::new(Assets::web().await, Nav::Cover).await?;
     Ok(Running {
         game,
         surface,

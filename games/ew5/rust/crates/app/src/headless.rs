@@ -16,12 +16,14 @@ pub async fn device_for(
         })
         .await
         .map_err(|e| format!("Aucune carte graphique : {e}"))?;
-    let features = Renderer::required_features();
-    if !adapter.features().contains(features) {
-        return Err(format!(
-            "La carte graphique « {} » ne lit pas les textures BC7",
-            adapter.get_info().name
-        ));
+    // BC7 s'il est lu, sinon les textures sont décodées au chargement (`Renderer::set_sheets`)
+    let features = if bc7_disabled() {
+        wgpu::Features::empty()
+    } else {
+        adapter.features() & Renderer::wanted_features()
+    };
+    if !features.contains(Renderer::wanted_features()) {
+        log::info!("« {} » ne lit pas le BC7 : textures décodées, à demi-résolution", adapter.get_info().name);
     }
     // WebGL2 (navigateur sans WebGPU) : limites plus basses, ce que le rendu demande y tient
     let limits = if adapter.get_info().backend == wgpu::Backend::Gl {
@@ -41,6 +43,19 @@ pub async fn device_for(
         .await
         .map_err(|e| format!("Carte graphique indisponible : {e}"))?;
     Ok((adapter, device, queue))
+}
+
+/// Essai du rendu sans BC7 sur une carte qui le lit : `EW5_NO_BC7=1` sur PC, `?nobc7` dans
+/// l'adresse sur le web.
+fn bc7_disabled() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web_sys::window().and_then(|w| w.location().search().ok()).is_some_and(|s| s.contains("nobc7"))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::env::var_os("EW5_NO_BC7").is_some()
+    }
 }
 
 /// Réglages de la surface d'une fenêtre (PC) ou d'un canvas (web). Le dessin écrit des couleurs
@@ -70,7 +85,7 @@ pub struct Offscreen {
 }
 
 impl Offscreen {
-    /// Première carte graphique qui lit le BC7 (sous Linux sans écran : lavapipe, avec
+    /// Première carte graphique (sous Linux sans écran : lavapipe, avec
     /// `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`).
     pub fn new(width: u32, height: u32) -> Result<Self, String> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());

@@ -4,8 +4,11 @@ version = "0.0.1"
 edition = "2021"
 description = "Epic War 5 HD en Rust : rendu wgpu, fenêtre winit, pour PC (.exe) et pour le web (WebAssembly)"
 publish = false
+default-run = "epicwar5"
 
 # le programme du .exe (main.rs) ; la version web (Trunk) compile sans lui, la bibliothèque seule.
+# Il ne s'appelle pas `ew5` comme la bibliothèque : leurs fichiers de débogage (ew5.pdb) se
+# marcheraient dessus sous Windows.
 # `windowed` : le .exe à distribuer (`pnpm ew5-rust:exe`), sans fenêtre de console, ses erreurs
 # dans une fenêtre de message
 [features]
@@ -14,7 +17,7 @@ exe = []
 windowed = ["exe", "dep:windows-sys"]
 
 [[bin]]
-name = "ew5"
+name = "epicwar5"
 path = "src/main.rs"
 required-features = ["exe"]
 
@@ -61,6 +64,8 @@ js-sys = "0.3.106"
 wasm-bindgen = "0.2.129"
 wasm-bindgen-futures = "0.4.79"
 web-sys = { version = "0.3.106", features = [
+    "Cache",
+    "CacheStorage",
     "console",
     "Document",
     "Element",
@@ -70,10 +75,12 @@ web-sys = { version = "0.3.106", features = [
     "HtmlMediaElement",
     "Location",
     "Performance",
+    "Request",
     "RequestCache",
     "RequestInit",
     "Response",
     "Storage",
+    "Url",
     "Window",
 ] }
 wgpu = { version = "30.0.1", features = ["webgl"] }

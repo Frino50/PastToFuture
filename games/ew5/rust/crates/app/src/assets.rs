@@ -3,6 +3,11 @@
 //!
 //! Sur le web, un fichier lu attend le réseau : les chargements annoncent d'abord tout ce qu'ils
 //! vont lire (`prefetch`), téléchargé en même temps, puis le lisent dans l'ordre comme sur PC.
+//! Le site publié porte un manifeste (`assets/manifest.json`, chemin → empreinte du contenu, fait
+//! par `asset-manifest.mjs`) : chaque fichier est demandé avec son empreinte dans l'adresse et
+//! gardé dans le cache du jeu (Cache API du navigateur), sans plus jamais redemander au serveur ;
+//! un fichier remplacé change d'empreinte, donc d'adresse, et l'ancien quitte le cache. Sans
+//! manifeste (`trunk serve`), le navigateur redemande à chaque fois si sa copie est à jour.
 //!
 //! Sur PC, les assets peuvent être rangés à la fin du `.exe` lui-même (`pack_assets`, commande
 //! `pnpm ew5-rust:exe`) : un seul fichier à copier n'importe où. Windows ne lit que le début du
@@ -27,6 +32,9 @@ pub struct Assets {
     /// fichiers téléchargés d'avance (`prefetch`), rendus une fois par `read`
     #[cfg(target_arch = "wasm32")]
     fetched: Rc<RefCell<HashMap<String, Result<Vec<u8>, String>>>>,
+    /// empreinte de chaque fichier (manifeste du site publié ; vide en développement)
+    #[cfg(target_arch = "wasm32")]
+    versions: Rc<HashMap<String, String>>,
 }
 
 impl Assets {
@@ -61,6 +69,35 @@ impl Assets {
         Self {
             root: "/assets".into(),
             fetched: Rc::default(),
+            versions: Rc::default(),
+        }
+    }
+
+    /// Assets du site, avec son manifeste s'il en a un (le seul fichier toujours redemandé).
+    #[cfg(target_arch = "wasm32")]
+    pub async fn web() -> Self {
+        let mut assets = Self::new();
+        let url = format!("{}/manifest.json", assets.root);
+        if let Ok(bytes) = crate::web::fetch_bytes(&url).await {
+            match serde_json::from_slice(&bytes) {
+                Ok(versions) => assets.versions = Rc::new(versions),
+                Err(e) => log::warn!("{url} : {e}"),
+            }
+        }
+        // les fichiers remplacés depuis la dernière visite quittent le cache, sans retarder le jeu
+        let keep = assets.versions.keys().map(|p| assets.url(p)).collect();
+        wasm_bindgen_futures::spawn_local(crate::web::prune_cache(keep));
+        assets
+    }
+
+    /// Octets d'un fichier par le réseau, ou par le cache du jeu s'il est dans le manifeste.
+    #[cfg(target_arch = "wasm32")]
+    async fn download(&self, path: &str) -> Result<Vec<u8>, String> {
+        let url = self.url(path);
+        if self.versions.contains_key(path) {
+            crate::web::fetch_versioned(&url).await
+        } else {
+            crate::web::fetch_bytes(&url).await
         }
     }
 
@@ -78,7 +115,7 @@ impl Assets {
             let early = self.fetched.borrow_mut().remove(path);
             match early {
                 Some(r) => r,
-                None => crate::web::fetch_bytes(&self.url(path)).await,
+                None => self.download(path).await,
             }
         }
     }
@@ -94,18 +131,21 @@ impl Assets {
                     wanted.push(p);
                 }
             }
-            let urls: Vec<String> = wanted.iter().map(|p| self.url(p)).collect();
-            let results = futures_util::future::join_all(urls.iter().map(|u| crate::web::fetch_bytes(u))).await;
+            let results = futures_util::future::join_all(wanted.iter().map(|p| self.download(p))).await;
             self.fetched.borrow_mut().extend(wanted.into_iter().cloned().zip(results));
         }
         #[cfg(not(target_arch = "wasm32"))]
         let _ = paths;
     }
 
-    /// Adresse d'un fichier (web : ce que le navigateur lit lui-même, comme les musiques).
+    /// Adresse d'un fichier (web : ce que le navigateur lit lui-même, comme les musiques), avec
+    /// son empreinte s'il est dans le manifeste.
     #[cfg(target_arch = "wasm32")]
     pub fn url(&self, path: &str) -> String {
-        format!("{}/{}", self.root, path)
+        match self.versions.get(path) {
+            Some(v) => format!("{}/{path}?v={v}", self.root),
+            None => format!("{}/{path}", self.root),
+        }
     }
 
     /// Fichier JSON lu dans le type demandé.

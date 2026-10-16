@@ -1,12 +1,12 @@
 //! Epic War 5 HD sur PC : le jeu dans une fenêtre (wgpu + winit).
 //!
-//! `ew5` : le jeu, depuis l'écran titre (`--stage N` : directement ce niveau, avec la
+//! `epicwar5` : le jeu, depuis l'écran titre (`--stage N` : directement ce niveau, avec la
 //! sauvegarde du héros 1).
 //! Vérifications sans fenêtre, image écrite dans un PNG (`--size 1600x824`) :
-//! `ew5 --capture image.png --screen cover|hero|map|area1..4|prologue-N|ending-N|
+//! `epicwar5 --capture image.png --screen cover|hero|map|area1..4|prologue-N|ending-N|
 //! formation|achievements|options|credits[:état]` : un
 //! écran, dans un état donné (`level:N` : fenêtre du niveau N, voir `Screen::dev`) ;
-//! `ew5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
+//! `epicwar5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
 //! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]
 //! [--mouse 900] [--cast s_firstaid]` : une bataille après `steps` pas de simulation (armée
 //! envoyée à l'assaut), avec son interface ; le héros choisi, souris en x = `mouse` (px) pour

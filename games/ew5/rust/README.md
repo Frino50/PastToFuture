@@ -30,7 +30,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 
 À savoir :
 
-- Sous Windows, la bibliothèque et le programme s'appellent tous deux `ew5` : l'édition de liens échoue parfois (`link.exe failed: exit code: 1120`). Relancer la commande suffit.
+- Le programme PC s'appelle `epicwar5` (`target/release/epicwar5.exe`), pas `ew5` comme la bibliothèque : sous Windows, leurs fichiers se marchaient dessus et l'édition de liens échouait au hasard.
 - Si Trunk répond `invalid value '1' for '--no-color'`, retirer la variable d'environnement `NO_COLOR`.
 
 ## Dossiers
@@ -79,13 +79,14 @@ Les touches de bataille sont celles de l'original (voir le [README de la version
 
 - Dessin en WebGPU, sinon en WebGL2 (`?webgl` dans l'adresse force WebGL2).
 - Sauvegarde dans le stockage du navigateur.
-- Le jeu demande toujours au serveur si un fichier a changé : une image remplacée est prise au rechargement suivant de la page.
+- Site publié (`pnpm ew5-rust:build`) : un manifeste (`assets/manifest.json`, fait par `asset-manifest.mjs`) donne l'empreinte de chaque fichier. Le jeu demande chaque fichier avec son empreinte dans l'adresse et le garde dans le cache du navigateur (Cache API) : une deuxième visite ne retélécharge rien. Une image remplacée change d'empreinte, donc d'adresse : elle est prise au rechargement suivant, et l'ancienne quitte le cache.
+- En développement (`trunk serve`, sans manifeste), le jeu redemande au serveur si chaque fichier a changé : une image remplacée est prise au rechargement de la page.
 - Le son s'ouvre au premier clic ou à la première touche, comme le veut le navigateur.
 - Essayé dans Chrome sous Windows ; pas encore dans Firefox ni Safari.
 
 ## Assets
 
-Tout est nommé en anglais et rangé par usage. Les images sont des **textures compressées BC7** (`.ktx2`) : la carte graphique doit lire le BC7, sinon le jeu le dit au lieu de démarrer. Les sons sont en Ogg Vorbis.
+Tout est nommé en anglais et rangé par usage. Les images sont des **textures compressées BC7** (`.ktx2`). Une carte graphique qui ne lit pas le BC7 (téléphones, tablettes, certains navigateurs en WebGL2) reçoit les textures décodées au chargement, à demi-résolution (2e niveau de mipmap des fichiers) : même mémoire, image un peu plus douce. Pour l'essayer sur une carte qui lit le BC7 : `EW5_NO_BC7=1` sur PC, `?nobc7` dans l'adresse sur le web. Les sons sont en Ogg Vorbis.
 
 | Dossier | Contenu |
 |---|---|

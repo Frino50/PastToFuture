@@ -130,13 +130,15 @@ pub struct Renderer {
     split: f32,
     /// pages RGBA (images décodées ou générées), où l'on peut écrire en cours de jeu
     rgba: wgpu::Texture,
+    /// la carte lit le BC7 ; sinon les pages BC7 sont décodées à demi-résolution (`set_sheets`)
+    bc7: bool,
     /// Pièces de l'image en cours, écrites par le dessin.
     pub data: Vec<Instance>,
 }
 
 impl Renderer {
-    /// La carte graphique doit lire le BC7 (planches et décors).
-    pub fn required_features() -> wgpu::Features {
+    /// Fonctions demandées à la carte quand elle les a : le BC7 (planches et décors).
+    pub fn wanted_features() -> wgpu::Features {
         wgpu::Features::TEXTURE_COMPRESSION_BC
     }
 
@@ -237,7 +239,9 @@ impl Renderer {
         let empty_rgba = Self::empty_texture(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
         let bind_group = Self::bind(&device, &layout, &uniforms, &empty_bc7, &empty_rgba, &sampler);
         let rgba = empty_rgba;
+        let bc7 = device.features().contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
         Self {
+            bc7,
             device,
             queue,
             format,
@@ -349,7 +353,9 @@ impl Renderer {
     pub fn set_sheets(&mut self, page: u32, layers: u32, compressed: u32, rgba_page: u32, sheets: &[PlacedSheet]) {
         let (device, queue) = (&self.device, &self.queue);
         let levels = 5u32;
-        let bc7 = if compressed > 0 {
+        let bc7 = if compressed > 0 && !self.bc7 {
+            Self::decoded_bc7_pages(device, queue, page, compressed, levels, sheets)
+        } else if compressed > 0 {
             let t = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("ew5 pages BC7"),
                 size: wgpu::Extent3d {
@@ -453,6 +459,67 @@ impl Renderer {
         self.split = compressed as f32;
         self.bind_group = Self::bind(&self.device, &self.layout, &self.uniforms, &bc7, &rgba, &self.sampler);
         self.rgba = rgba;
+    }
+
+    /// Pages BC7 pour une carte qui ne lit pas le BC7 : chaque planche est décodée en RGBA à
+    /// partir de son 2e niveau de mipmap, dans des pages deux fois plus petites (coordonnées de
+    /// texture relatives : rien d'autre ne change). Même mémoire que le BC7 en pleine taille,
+    /// images à demi-résolution.
+    fn decoded_bc7_pages(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        page: u32,
+        compressed: u32,
+        levels: u32,
+        sheets: &[PlacedSheet],
+    ) -> wgpu::Texture {
+        let t = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("ew5 pages BC7 décodées"),
+            size: wgpu::Extent3d {
+                width: page / 2,
+                height: page / 2,
+                depth_or_array_layers: Self::array_layers(device, compressed),
+            },
+            mip_level_count: levels - 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        for sh in sheets {
+            let Sheet::Bc7(tex) = &sh.sheet else { continue };
+            for (m, data) in tex.levels.iter().enumerate().take(levels as usize).skip(1) {
+                let (w, h) = (tex.pw >> m, tex.ph >> m);
+                if w < 4 || h < 4 {
+                    break;
+                }
+                queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &t,
+                        mip_level: m as u32 - 1,
+                        origin: wgpu::Origin3d {
+                            x: sh.x >> m,
+                            y: sh.y >> m,
+                            z: sh.layer,
+                        },
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &decode_bc7_level(data, w, h),
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(w * 4),
+                        rows_per_image: Some(h),
+                    },
+                    wgpu::Extent3d {
+                        width: w,
+                        height: h,
+                        depth_or_array_layers: 1,
+                    },
+                );
+            }
+        }
+        t
     }
 
     /// Écrit w × h pixels RGBA (prémultipliés) en (x, y) de la page `layer` (numéro global, après
@@ -560,6 +627,17 @@ impl Renderer {
         }
         self.queue.submit([enc.finish()]);
     }
+}
+
+/// Un niveau BC7 de w × h pixels (multiples de 4) décodé en RGBA, ligne par ligne.
+fn decode_bc7_level(blocks: &[u8], w: u32, h: u32) -> Vec<u8> {
+    let (w, h) = (w as usize, h as usize);
+    let mut px = vec![0u8; w * h * 4];
+    for (k, block) in blocks.chunks_exact(16).take((w / 4) * (h / 4)).enumerate() {
+        let (bx, by) = (k % (w / 4), k / (w / 4));
+        bcdec_rs::bc7(block, &mut px[(by * 4 * w + bx * 4) * 4..], w * 4);
+    }
+    px
 }
 
 /// Niveau de mipmap suivant : moyenne de chaque carré de 2 × 2 pixels.
