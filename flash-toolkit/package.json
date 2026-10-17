@@ -1,7 +1,7 @@
 {
   "name": "flash-toolkit",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "type": "module",
   "description": "Transforme un jeu Flash en version web fidèle, puis en version HD : outils d'extraction et moteur commun",
   "bin": { "flash-toolkit": "./cli.mjs" },

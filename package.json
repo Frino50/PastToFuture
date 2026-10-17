@@ -1,7 +1,7 @@
 {
   "name": "past-to-future",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Jeux Flash refaits pour le web : une version fidèle, puis une version HD",
   "scripts": {
     "ew5:dev": "pnpm --filter ew5-faithful dev --port 5173",

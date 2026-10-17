@@ -1,0 +1,24 @@
+# Patch notes — Epic War 5 Rust
+
+## 0.0.2
+
+### New
+
+- The 5 Power Goblins (fire, poison, ice, thunder, dark) are now playable: beat Extra 6 to unlock them.
+- A different goblin cave for each terrain: forest, ruins, desert, ice and lava.
+- Enemies now come out through the cave entrance, and keep coming throughout the battle.
+- New portrait for the Devil Goblin.
+
+### Fixes
+
+- The Bomber charges into the enemy, then explodes.
+- The Legendary Phoenix burns enemies that touch it.
+- Viegraf the Red, Inferno and Taurus Oxen lunge forward when they attack.
+- Castles release units, and castles and altars heal nearby allies.
+- The Golem, the Earth Dragon and the Iron Fortress move again.
+- Hit effects now appear in the right place.
+
+### Performance
+
+- The game is a third lighter, and its images load faster.
+- On the website, returning visits no longer download anything again.

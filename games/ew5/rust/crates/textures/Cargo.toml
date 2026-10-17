@@ -1,6 +1,6 @@
 [package]
 name = "ew5-textures"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 description = "Images PNG (ou textures .ktx2 en zlib) → textures du jeu (KTX2, BC7, 5 niveaux de mipmap, RDO, zstd)"
 publish = false
