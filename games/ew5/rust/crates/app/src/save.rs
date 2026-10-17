@@ -355,9 +355,14 @@ impl Save {
             }
         };
         // unités ajoutées par la version HD (hors succès) : le Devil Goblin après le niveau 7,
-        // le Dark Angel après l'Extra 7
+        // les 5 goblins après l'Extra 6, le Dark Angel après l'Extra 7
         if self.stage_value(7) > 0 {
             unlock(self, 61);
+        }
+        if self.stage_value(36) > 0 {
+            for id in 63..=67 {
+                unlock(self, id);
+            }
         }
         if self.stage_value(37) > 0 {
             unlock(self, 62);

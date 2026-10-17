@@ -1,8 +1,8 @@
 //! Formation, compétences et accessoires.
 //!
 //! Formation (WorldMapFormation.as) : à gauche le grand portrait de l'unité choisie, au centre
-//! la rangée du héros et des 6 unités équipées puis la réserve en 3 pages (12, 8 et 12 unités,
-//! flèches qui bouclent), à droite la fiche de l'unité et son accessoire. On choisit une unité
+//! la rangée du héros et des 6 unités équipées puis la réserve en 3 pages de 5 unités par ligne
+//! (12, 13 et 12 unités, flèches qui bouclent), à droite la fiche de l'unité et son accessoire. On choisit une unité
 //! équipée (Remove) ou une unité débloquée de la réserve (Equip) ; Accessory et Skill ouvrent
 //! les deux écrans de l'unité choisie, par-dessus (la sélection reste au retour).
 //!
@@ -23,7 +23,8 @@ use super::{js_number, GameCtx, Nav, Screen};
 use crate::bricks::{ink, Band, GearLook, GearStyle, Ground, Layers, Ui};
 use crate::fonts::{rgb, Face, TextStyle};
 use crate::menu_data::{
-    item_image, portrait_of, request, skill_image, tall_portrait_of, ITEM_BG, ITEM_FAMILIES, ITEM_SPECIALS, ROSTER, ROSTER_PAGES,
+    item_image, portrait_of, request, skill_image, tall_portrait_of, ITEM_BG, ITEM_FAMILIES, ITEM_SPECIALS, ROSTER, ROSTER_COLS,
+    ROSTER_PAGES, ROSTER_ROWS,
 };
 use crate::paint::{ease, Rect, Stop};
 use crate::save::Save;
@@ -433,7 +434,7 @@ impl FormationScreen {
         }
     }
 
-    /// Réserve : flèches, 12 emplacements, numéro de page.
+    /// Réserve : flèches, 15 emplacements (5 × 3), numéro de page.
     fn roster(&mut self, ui: &mut Ui, ctx: &GameCtx, r: Rect) {
         let save = &ctx.save;
         ui.panel(r);
@@ -466,15 +467,14 @@ impl FormationScreen {
                 self.page = if i == 0 { (self.page + n - 1) % n } else { (self.page + 1) % n };
             }
         }
-        // emplacements : 6 × 2 quand la place est large, 4 × 3 quand elle est haute
+        // emplacements : ROSTER_COLS par ligne, ROSTER_ROWS lignes
         let well = [c[0] + 90.0, c[1], c[2] - 180.0, row_h];
-        let (cqw, cqh) = (well[2] / 100.0, well[3] / 100.0);
-        let (cols, cell) = if well[2] / well[3] <= 1.6 {
-            (4, clamp(96.0, (25.0 * cqw).min(33.3 * cqh) - 10.0, 190.0))
-        } else {
-            (6, clamp(96.0, (16.6 * cqw).min(50.0 * cqh) - 10.0, 190.0))
-        };
-        let rows = 12 / cols;
+        let (cols, rows) = (ROSTER_COLS, ROSTER_ROWS);
+        let cell = clamp(
+            96.0,
+            (well[2] / cols as f64).min(well[3] / rows as f64) - 10.0,
+            190.0,
+        );
         let col_w = well[2] / cols as f64;
         let top = well[1] + (well[3] - rows as f64 * cell - (rows - 1) as f64 * 8.0) / 2.0;
         let ids = ROSTER_PAGES[self.page];
@@ -1006,7 +1006,7 @@ impl Screen for FormationScreen {
             match part.split_once(':') {
                 Some(("slot", n)) => self.select_slot(&ctx.save, n.parse().unwrap_or(1)),
                 Some(("equip", n)) => self.select_equip(&ctx.save, n.parse().unwrap_or(99)),
-                Some(("page", n)) => self.page = n.parse::<usize>().unwrap_or(1).clamp(1, 3) - 1,
+                Some(("page", n)) => self.page = n.parse::<usize>().unwrap_or(1).clamp(1, ROSTER_PAGES.len()) - 1,
                 _ if part == "skills" => self.sub = Some(Sub::Skills),
                 _ if part == "accessory" => self.sub = Some(Sub::Accessory),
                 _ if part == "worn" => self.acc_worn = true,
