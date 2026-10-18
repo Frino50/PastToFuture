@@ -1,5 +1,16 @@
 # Patch notes — Epic War 5 Rust
 
+## 0.0.3
+
+### New
+
+- The Dark Tiger is now playable: beat Trial 4 to unlock it.
+- The 5 Power Goblins now form a single unit.
+
+### Fixes
+
+- Healing, Rage, Regen and Shield now affect every unit in their area, not just 11.
+
 ## 0.0.2
 
 ### New

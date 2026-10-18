@@ -660,7 +660,7 @@ dependencies = [
 
 [[package]]
 name = "ew5"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "ab_glyph",
  "bcdec_rs",
@@ -691,7 +691,7 @@ dependencies = [
 
 [[package]]
 name = "ew5-sim"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "log",
  "serde",
@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "ew5-textures"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "bcdec_rs",
  "intel_tex_2",
