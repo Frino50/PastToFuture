@@ -10,7 +10,7 @@
 ### Fixes
 
 - Healing, Rage, Regen and Shield now affect every unit in their area, not just 11.
-- Centaurion spears and stones pierce again: each one can hit up to 3 enemies.
+- Centaurion spears and Gorilla stones pierce again: each one can hit up to 3 enemies.
 
 ## 0.0.2
 
