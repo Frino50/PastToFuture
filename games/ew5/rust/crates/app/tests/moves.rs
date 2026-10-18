@@ -212,6 +212,38 @@ fn castle_sends_hobbits() {
     assert!((3..=5).contains(&n), "hobbits sortis du château en 20 s : {n}");
 }
 
+/// Les sorts alliés (soin, rage, régénération, bouclier) touchent toutes les unités de leur zone,
+/// comme dans le jeu Flash ; seuls les sorts contre l'ennemi s'arrêtent à 11 cibles.
+#[test]
+fn ally_spells_reach_every_unit_in_their_area() {
+    let formation = ["hobbit", "dwarf", "elf", "wizard", "amazon"];
+    let Some(mut b) = battle_with("viegraf", &formation, Some("s_rage"), 3000.0) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    // l'armée rassemblée autour de son drapeau
+    for _ in 0..(20.0 / DT) as usize {
+        b.step();
+    }
+    let (x0, x1, _) = b.spell_area("s_rage").expect("zone de la rage");
+    let army: Vec<usize> = (0..b.high())
+        .filter(|&i| b.units().alive[i] != 0 && b.units().team[i] == 0 && b.units().state[i] != State::Dead)
+        .collect();
+    let x = army.iter().map(|&i| f64::from(b.units().x[i])).sum::<f64>() / army.len() as f64;
+    let inside: Vec<usize> = army
+        .iter()
+        .copied()
+        .filter(|&i| (x + x0..=x + x1).contains(&f64::from(b.units().x[i])))
+        .collect();
+    assert!(inside.len() > 11, "seulement {} unités dans la zone : le test ne prouve rien", inside.len());
+    assert!(b.cast_spell("s_rage", x, 0.0), "rage non lancée");
+    for _ in 0..(5.0 / DT) as usize {
+        b.step();
+    }
+    let missed = inside.iter().filter(|&&i| b.units().t_rage[i] <= 0.0).count();
+    assert_eq!(missed, 0, "{missed} des {} unités de la zone sans rage", inside.len());
+}
+
 #[test]
 fn altar_heals_allies() {
     // l'autel au milieu des troupes (drapeau en 100), un ennemi à portée : il s'anime et soigne

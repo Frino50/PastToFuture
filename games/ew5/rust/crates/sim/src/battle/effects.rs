@@ -542,7 +542,9 @@ impl Battle {
             return;
         }
         let ally = kind.on_allies();
-        let n = self.fx_hit_test(i, 11, ally);
+        // comme dans le jeu Flash : un sort contre l'ennemi frappe au plus 11 unités, un sort allié
+        // (soin, rage, régénération, bouclier) toutes celles de sa zone
+        let n = self.fx_hit_test(i, if ally { usize::MAX } else { 11 }, ally);
         if n > 0 && !ally {
             let sounds = self.setup.spells[key].sounds.clone();
             self.play(&sounds, self.fx.x[i] as f64);
