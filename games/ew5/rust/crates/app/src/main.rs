@@ -6,7 +6,7 @@
 //! `epicwar5 --capture image.png --screen cover|hero|map|area1..4|prologue-N|ending-N|
 //! formation|achievements|options|credits[:état]` : un
 //! écran, dans un état donné (`level:N` : fenêtre du niveau N, voir `Screen::dev`) ;
-//! `epicwar5 --capture image.png [--stage 1] [--hero heroknight] [--formation hobbit,dwarf]
+//! `epicwar5 --capture image.png [--stage 1] [--hero viegraf] [--formation hobbit,dwarf]
 //! [--spells s_firstaid,b_wall] [--steps 600] [--show menu|victory|defeat|banner]
 //! [--mouse 900] [--cast s_firstaid]` : une bataille après `steps` pas de simulation (armée
 //! envoyée à l'assaut), avec son interface ; le héros choisi, souris en x = `mouse` (px) pour
@@ -54,11 +54,11 @@ fn parse_args() -> Result<Args, String> {
     let mut a = Args {
         setup: GameSetup {
             stage: 1,
-            hero: "heroknight".into(),
+            hero: "viegraf".into(),
             formation: vec!["hobbit".into(), "dwarf".into()],
-            spells: vec![("heroknight".into(), vec!["s_firstaid".into(), "s_shield".into(), "b_wall".into()])],
+            spells: vec![("viegraf".into(), vec!["s_firstaid".into(), "s_shield".into(), "b_wall".into()])],
             bonus: vec![(
-                "heroknight".into(),
+                "viegraf".into(),
                 PlayerBonus {
                     abilities: vec![],
                     item: 0,

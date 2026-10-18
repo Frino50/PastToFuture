@@ -23,16 +23,16 @@ const ORDER_EVERY: u64 = 40;
 
 /// Niveau, héros et graine de chaque scénario créé.
 const SCENARIOS: [(i64, &str, u32); 10] = [
-    (1, "heroknight", 1),
-    (3, "herodemon", 2),
-    (4, "heroqueen", 3),
-    (7, "heroknight", 4),
-    (12, "herodemon", 5),
-    (33, "heroqueen", 6),
-    (34, "heroknight", 7),
-    (38, "herodemon", 8),
-    (52, "heroqueen", 9),
-    (53, "heroknight", 10),
+    (1, "viegraf", 1),
+    (3, "skullknight", 2),
+    (4, "etheriea", 3),
+    (7, "viegraf", 4),
+    (12, "skullknight", 5),
+    (33, "etheriea", 6),
+    (34, "viegraf", 7),
+    (38, "skullknight", 8),
+    (52, "etheriea", 9),
+    (53, "viegraf", 10),
 ];
 
 #[derive(Serialize, Deserialize)]

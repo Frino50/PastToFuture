@@ -15,11 +15,11 @@ fn hit_boss_marches_to_hero() {
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
         stage: 12,
-        hero: "heroknight".into(),
+        hero: "viegraf".into(),
         formation: vec!["hobbit".into()],
-        spells: vec![("heroknight".into(), vec!["s_thunder".into()])],
+        spells: vec![("viegraf".into(), vec!["s_thunder".into()])],
         bonus: vec![(
-            "heroknight".into(),
+            "viegraf".into(),
             PlayerBonus {
                 abilities: vec![],
                 item: 0,

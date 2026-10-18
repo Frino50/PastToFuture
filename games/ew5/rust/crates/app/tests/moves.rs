@@ -1,5 +1,5 @@
 //! Actions hors de l'attaque : le bomber se tue, fonce et explose dans son animation de mort ;
-//! le phénix au repos brûle les ennemis qui touchent son corps ; le golem et Gaia marchent par
+//! le phénix au repos brûle les ennemis qui touchent son corps ; le Golem et l'Iron Fortress marchent par
 //! à-coups ; le château fait sortir des hobbits, l'autel soigne.
 
 use ew5::assets::Assets;
@@ -12,7 +12,7 @@ use ew5_sim::Battle;
 /// Bataille du niveau 1 avec `unit` dans la formation, contre un seul ennemi très résistant
 /// posté en `enemy_x`. None sans les assets.
 fn battle(unit: &str, enemy_x: f64) -> Option<Battle> {
-    battle_with("heroknight", &[unit], None, enemy_x)
+    battle_with("viegraf", &[unit], None, enemy_x)
 }
 
 fn battle_with(hero: &str, formation: &[&str], spell: Option<&str>, enemy_x: f64) -> Option<Battle> {
@@ -81,7 +81,7 @@ fn bomber_dashes_and_explodes() {
 }
 #[test]
 fn phoenix_burns_at_rest() {
-    let Some(mut b) = battle("phoenix", 300.0) else {
+    let Some(mut b) = battle("legendaryphoenix", 300.0) else {
         eprintln!("assets absents : test ignoré");
         return;
     };
@@ -89,7 +89,7 @@ fn phoenix_burns_at_rest() {
     // propre à ce coup)
     for _ in 0..3000 {
         b.step();
-        let resting = (0..b.high()).any(|i| kind_key(&b, i) == "+phoenix" && b.units().state[i] == State::Idle);
+        let resting = (0..b.high()).any(|i| kind_key(&b, i) == "+legendaryphoenix" && b.units().state[i] == State::Idle);
         if resting && heard(&b, "hit_strike3", 0.3) {
             return;
         }
@@ -110,10 +110,10 @@ fn hero_dashes_stop_at_the_cave() {
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
         stage: 3,
-        hero: "heroknight".into(),
+        hero: "viegraf".into(),
         formation: vec!["hobbit".into(), "dwarf".into()],
-        spells: vec![("heroknight".into(), vec![])],
-        bonus: vec![("heroknight".into(), PlayerBonus::default())],
+        spells: vec![("viegraf".into(), vec![])],
+        bonus: vec![("viegraf".into(), PlayerBonus::default())],
     };
     let mut b = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1)).unwrap().battle;
     let cave = (0..b.high()).find(|&i| kind_key(&b, i) == "portalcave").expect("caverne");
@@ -168,11 +168,11 @@ fn golem_and_gaia_walk_in_strides() {
     // le golem (vitesse 0 dans ses statistiques) avance pendant ses pas : 1 px par image sur 42
     // des 59 images de sa marche, environ 16 px/s
     let golem = time_to_flag("golem").expect("le golem doit marcher");
-    // Gaia ne bondit que de 67 px par tour de marche (180 images), environ 8 px/s
-    let gaia = time_to_flag("gaia").expect("Gaia doit marcher");
-    println!("golem : {golem:.1} s, Gaia : {gaia:.1} s");
+    // l'Iron Fortress ne bondit que de 67 px par tour de marche (180 images), environ 8 px/s
+    let fortress = time_to_flag("ironfortress").expect("l'Iron Fortress doit marcher");
+    println!("golem : {golem:.1} s, Iron Fortress : {fortress:.1} s");
     assert!((5.0..20.0).contains(&golem), "golem : {golem} s");
-    assert!(gaia > 8.0, "Gaia trop rapide : {gaia} s");
+    assert!(fortress > 8.0, "Iron Fortress trop rapide : {fortress} s");
 }
 
 /// Bataille avec un bâtiment du joueur construit en `x` (sans payer de mana).
@@ -185,7 +185,7 @@ fn with_building(hero: &str, spell: &str, x: f64, enemy_x: f64) -> Option<Battle
 
 #[test]
 fn building_spells_build() {
-    for (hero, spell) in [("herodemon", "b_castle"), ("heroqueen", "b_altar"), ("heroknight", "b_wall")] {
+    for (hero, spell) in [("skullknight", "b_castle"), ("etheriea", "b_altar"), ("viegraf", "b_wall")] {
         if with_building(hero, spell, 300.0, 3000.0).is_none() {
             eprintln!("assets absents : test ignoré");
             return;
@@ -195,7 +195,7 @@ fn building_spells_build() {
 
 #[test]
 fn castle_sends_hobbits() {
-    let Some(mut b) = with_building("herodemon", "b_castle", 300.0, 3000.0) else {
+    let Some(mut b) = with_building("skullknight", "b_castle", 300.0, 3000.0) else {
         eprintln!("assets absents : test ignoré");
         return;
     };
@@ -216,7 +216,7 @@ fn castle_sends_hobbits() {
 fn altar_heals_allies() {
     // l'autel au milieu des troupes (drapeau en 100), un ennemi à portée : il s'anime et soigne
     // les alliés autour de lui
-    let Some(mut b) = with_building("heroqueen", "b_altar", 110.0, 200.0) else {
+    let Some(mut b) = with_building("etheriea", "b_altar", 110.0, 200.0) else {
         eprintln!("assets absents : test ignoré");
         return;
     };

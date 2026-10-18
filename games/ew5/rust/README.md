@@ -73,7 +73,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 - **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant, tout au long de la bataille et pas seulement quand le joueur approche ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
-- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les 5 goblins de l'Extra 6 (rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres) après l'Extra 6, le Dark Angel après l'Extra 7. Réserve de la formation : 5 unités par ligne, 3 lignes par page.
+- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les 5 goblins de l'Extra 6 (rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres) après l'Extra 6, le Dark Angel après l'Extra 7, le Dark Tiger (poison) après l'Épreuve 4. Réserve de la formation : 5 unités par ligne, 3 lignes par page.
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.
 - **Curseur** peint (pointe de lance, qui s'illumine sur ce qui est cliquable).
 
@@ -125,8 +125,8 @@ Un coup (dans `kinds`, `ammo`, `magic`, `spells`) frappe au plus `targets` ennem
 `kinds`, ce que fait chaque sorte d'unité, image par image de sa planche. Une image de l'animation d'attaque joue pendant l'attaque, une image du repos à chaque tour de cette animation, une image de la mort pendant que l'unité meurt :
 
 ```json
-"heroknight": {
-  "symbol": "heroknight_mc",
+"viegraf": {
+  "symbol": "viegraf_mc",
   "hits": [{ "frames": [68, 86], "targets": 2, "mult": 0.2, "effect": "stun", "chance": 0.8, "knock": 2, "fatality": 0.2,
              "fx": { "kind": "fatal", "dx": -60, "dy": -50, "scale": 1.2 }, "sounds": [{ "name": "hit_slash2", "volume": 0.6 }] }],
   "sounds": [{ "frames": [64], "name": "voice_heroknight", "volume": 0.7 }]
@@ -139,7 +139,7 @@ Un coup (dans `kinds`, `ammo`, `magic`, `spells`) frappe au plus `targets` ennem
 - `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames` ;
 - `heals` : soins de `amount` PV (± 10 %) aux alliés dans la zone de frappe de l'image (autels, châteaux) ;
 - `spawns` : unités qui sortent d'un bâtiment (`unit`), une toutes les `every` images (tirage entre les deux), au plus `max` en vie (châteaux) ;
-- `walk` : marche par à-coups, l'unité n'avance que pendant ces images de sa marche, à `speed` px par image (golem, Diablos, les bonds de Gaia) ;
+- `walk` : marche par à-coups, l'unité n'avance que pendant ces images de sa marche, à `speed` px par image (Golem, Earth Dragon, les bonds de l'Iron Fortress) ;
 - `dashes` : élans, l'unité avance de `speed` px par image entre deux images (`[76, 101]`), jusqu'à toucher un ennemi (sauf pendant la mort : le bomber fonce dans le tas) ;
 - `dies` : images où l'unité se tue : le bomber passe ainsi à son animation de mort, où il fonce puis explose.
 
@@ -150,7 +150,7 @@ Les batailles de référence (`cargo test`) disent si une modification change le
 `cargo test` vérifie :
 
 - **les batailles** (`crates/app/tests/battles.rs`) : 10 scénarios (`references/battles.json` : niveau, héros, armée, sorts, graine, 100 ordres) sont préparés comme en jeu, rejoués, et doivent retrouver tous les 100 pas la même empreinte de l'état visible (unités, positions, points de vie, mana, résultat). Une réorganisation du code ne doit rien y changer. Après un changement voulu des règles, réécrire les empreintes : `EW5_WRITE_REFERENCES=1 cargo test --release -p ew5 --test battles` ;
-- ce que font les unités hors de leurs coups (`crates/app/tests/moves.rs`) : le bomber qui se tue, fonce et explose, le phénix qui brûle au repos, la marche du golem et de Gaia, les sorts de construction, les hobbits du château, les soins de l'autel ;
+- ce que font les unités hors de leurs coups (`crates/app/tests/moves.rs`) : le bomber qui se tue, fonce et explose, le phénix qui brûle au repos, la marche du Golem et de l'Iron Fortress, les sorts de construction, les hobbits du château, les soins de l'autel ;
 - l'IA, les écrans, la sauvegarde, les sons, les fonctions mathématiques et le hasard de la simulation.
 
 Captures sans fenêtre, pour regarder un écran ou une bataille :

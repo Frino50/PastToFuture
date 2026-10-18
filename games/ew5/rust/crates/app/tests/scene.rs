@@ -18,11 +18,11 @@ fn battle_flow() {
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
         stage: 1,
-        hero: "heroknight".into(),
+        hero: "viegraf".into(),
         formation: vec!["hobbit".into(), "dwarf".into()],
-        spells: vec![("heroknight".into(), vec!["s_firstaid".into(), "s_shield".into()])],
+        spells: vec![("viegraf".into(), vec!["s_firstaid".into(), "s_shield".into()])],
         bonus: vec![(
-            "heroknight".into(),
+            "viegraf".into(),
             PlayerBonus {
                 abilities: vec![],
                 item: 0,
