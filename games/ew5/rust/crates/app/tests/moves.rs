@@ -244,6 +244,57 @@ fn ally_spells_reach_every_unit_in_their_area() {
     assert_eq!(missed, 0, "{missed} des {} unités de la zone sans rage", inside.len());
 }
 
+/// La lance du Centaurion perce, comme dans le jeu Flash : elle continue sa course après une
+/// touche et frappe jusqu'à 3 ennemis. Contre un groupe serré, plus d'une touche par lance.
+#[test]
+fn centaurion_spears_pierce() {
+    let assets = Assets::new();
+    let Ok(bytes) = pollster::block_on(assets.read("data/game.json")) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    let data = parse_game_data(&bytes).unwrap();
+    let setup = GameSetup {
+        stage: 1,
+        hero: "viegraf".into(),
+        formation: vec!["centaurion".into()],
+        spells: vec![("viegraf".into(), vec![])],
+        bonus: vec![("viegraf".into(), PlayerBonus::default())],
+    };
+    let mut setup = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1))
+        .unwrap()
+        .battle
+        .setup()
+        .clone();
+    // un groupe de 5 ennemis immobiles et très résistants, devant les centaures
+    setup.stage.units.retain(|u| u.role != "object");
+    setup.stage.units.truncate(1);
+    let mut enemy = setup.stage.units[0].clone();
+    enemy.role = "unit".into();
+    enemy.hp = Some(1e6);
+    setup.stage.units = (0..5)
+        .map(|k| {
+            let mut e = enemy.clone();
+            e.x = 700.0 + k as f64 * 15.0;
+            e
+        })
+        .collect();
+    setup.stage.portals.clear();
+    setup.stage.waves.clear();
+    let mut b = Battle::new(setup, 1);
+    b.set_flag(Squad::Slot(0), 350.0);
+    let (mut shots, mut hits) = (0, 0);
+    for _ in 0..(40.0 / DT) as usize {
+        b.step();
+        shots += b.events.iter().filter(|e| matches!(e, Event::Sound(n, ..) if n == "se_shoot2")).count();
+        hits += b.events.iter().filter(|e| matches!(e, Event::Sound(n, ..) if n == "hit_stab2")).count();
+        b.take_events();
+    }
+    assert!(shots >= 5, "les centaures n'ont tiré que {shots} lances");
+    let per_spear = hits as f64 / shots as f64;
+    assert!(per_spear > 1.2, "{hits} touches pour {shots} lances : les lances ne percent pas");
+}
+
 /// Les Power Goblins : un seul emplacement fait sortir les 5 goblins, un de chaque couleur.
 #[test]
 fn power_goblins_send_one_of_each() {

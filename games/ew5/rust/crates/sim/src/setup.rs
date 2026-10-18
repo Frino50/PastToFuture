@@ -451,12 +451,22 @@ pub struct AmmoDef {
     #[serde(default)]
     pub element: Element,
     pub hit: HitParams,
+    /// perçage : le projectile continue après une touche, jusqu'à `hits` touches, une toutes les
+    /// `every` images Flash au plus (lance, pierre) ; sinon il disparaît à la première
+    pub pierce: Option<Pierce>,
     /// impact dessiné quand une flèche touche
     #[serde(default = "pierce")]
     pub mark: HitMark,
     /// sons à l'impact
     #[serde(default)]
     pub sounds: Sounds,
+}
+
+/// Perçage d'un projectile (voir `AmmoDef::pierce`).
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct Pierce {
+    pub hits: u8,
+    pub every: f64,
 }
 
 fn pierce() -> HitMark {

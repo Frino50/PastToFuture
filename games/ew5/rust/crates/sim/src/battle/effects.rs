@@ -374,7 +374,7 @@ impl Battle {
         if mode == Mode::Projectile {
             let Def::Ammo(key) = f.def[i] else { return false };
             let ammo = &self.setup.ammo[key];
-            let (gravity, hit) = (ammo.gravity, ammo.hit);
+            let (gravity, hit, pierce) = (ammo.gravity, ammo.hit, ammo.pierce);
             let (x, y) = (f.x[i] as f64, f.y[i] as f64);
             if y > 0.0 || x < -300.0 || x > self.setup.length + 300.0 {
                 self.fx_remove(i);
@@ -385,6 +385,14 @@ impl Battle {
             f.y[i] = add(f.y[i], f.vy[i] as f64 * FF);
             f.vx[i] = fr(f.vx[i], DRAG_98);
             f.vy[i] = add(f.vy[i], gravity * FF);
+            // projectile qui perce : `life` = images avant de pouvoir toucher à nouveau, `gore` =
+            // touches déjà portées
+            if f.life[i] > 0.0 {
+                f.life[i] = add(f.life[i], -FF).max(0.0);
+                if f.life[i] > 0.0 {
+                    return false;
+                }
+            }
             let n = self.fx_hit_test(i, hit.max_targets, false);
             if n > 0 {
                 let targets = self.fx_buf[..n].to_vec();
@@ -395,6 +403,13 @@ impl Battle {
                 self.play(&sounds, self.fx.x[i] as f64);
                 let (x, y, dir) = (self.fx.x[i] as f64, self.fx.y[i] as f64, sign_or(self.fx.vx[i] as f64, 1.0));
                 self.fx_visual(mark, x, y, dir, 1.0);
+                if let Some(p) = pierce {
+                    self.fx.gore[i] += 1;
+                    if self.fx.gore[i] < p.hits {
+                        self.fx.life[i] = p.every as f32;
+                        return false;
+                    }
+                }
                 self.fx_remove(i);
                 return true;
             }

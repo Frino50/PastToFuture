@@ -3782,13 +3782,13 @@
       "sounds": [{"name":"hit_arrow2","volume":0.3}]
     },
     "SPEAR": {
-      "symbol": "spear_mc",
+      "pierce": {"hits": 3, "every": 6}, "symbol": "spear_mc",
       "gravity": 0.3,
       "hit": {"targets":1,"mult":1,"effect":"stun","chance":0.5,"knock":2},
       "sounds": [{"name":"hit_stab2","volume":0.3}]
     },
     "STONE": {
-      "symbol": "stone_mc",
+      "pierce": {"hits": 3, "every": 12}, "symbol": "stone_mc",
       "gravity": 0.3,
       "hit": {"targets":1,"mult":0.4,"effect":"stun","chance":0.5,"knock":2},
       "mark": "strike",
