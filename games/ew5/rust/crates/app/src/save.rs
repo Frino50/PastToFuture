@@ -389,7 +389,7 @@ impl Save {
             }
         };
         // unités ajoutées par la version HD (hors succès) : le Devil Goblin après le niveau 7,
-        // les Power Goblins après l'Extra 6, le Dark Angel après l'Extra 7, le Dark Tiger après
+        // les Power Goblins après l'Extra 6, le Dark Angel après l'Extra 7, l'Undying Primal après
         // l'Épreuve 4
         if self.stage_value(7) > 0 {
             unlock(self, 61);

@@ -73,7 +73,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 - **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant, tout au long de la bataille et pas seulement quand le joueur approche ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
-- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les Power Goblins après l'Extra 6 (un seul emplacement qui fait sortir les 5 goblins de ce niveau, un de chaque : rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres ; `team` de leur ligne dans `game.json`), le Dark Angel après l'Extra 7, le Dark Tiger (poison) après l'Épreuve 4. Réserve de la formation : 5 unités par ligne, 3 lignes par page.
+- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les Power Goblins après l'Extra 6 (un seul emplacement qui fait sortir les 5 goblins de ce niveau, un de chaque : rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres ; `team` de leur ligne dans `game.json`), le Dark Angel après l'Extra 7, l'Undying Primal (poison) après l'Épreuve 4. Réserve de la formation : 5 unités par ligne, 3 lignes par page.
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.
 - **Curseur** peint (pointe de lance, qui s'illumine sur ce qui est cliquable).
 

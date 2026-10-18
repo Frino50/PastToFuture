@@ -1520,8 +1520,8 @@
     },
     {
       "id": 68,
-      "name_id": "darktiger",
-      "name_str": "Dark Tiger",
+      "name_id": "undyingprimal",
+      "name_str": "Undying Primal",
       "desc": "Underworld unit",
       "rank": 7,
       "pop": 1,
@@ -3326,9 +3326,9 @@
         }
       ]
     },
-    "darktigerenemy": {
+    "undyingprimalenemy": {
       "base": "whitetiger",
-      "symbol": "darktiger_mc",
+      "symbol": "undyingprimal_mc",
       "hits": [
         {
           "frames": [61],
@@ -3619,8 +3619,8 @@
         }
       ]
     },
-    "darktiger": {
-      "symbol": "darktiger_mc",
+    "undyingprimal": {
+      "symbol": "undyingprimal_mc",
       "hits": [
         {
           "frames": [61],
@@ -6195,7 +6195,7 @@
       "units": [
         {
           "type": "boss",
-          "unit": "darktigerenemy",
+          "unit": "undyingprimalenemy",
           "x": 3400,
           "y": 0,
           "group": 50,

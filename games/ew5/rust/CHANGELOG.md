@@ -4,7 +4,7 @@
 
 ### New
 
-- The Dark Tiger is now playable: beat Trial 4 to unlock it.
+- The Undying Primal is now playable: beat Trial 4 to unlock it.
 - The 5 Power Goblins now form a single unit.
 
 ### Fixes

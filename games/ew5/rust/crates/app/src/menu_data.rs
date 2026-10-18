@@ -53,15 +53,15 @@ const UNIT_FILES: [(i64, &str); 42] = [
     (65, "blue-goblin"),
     (66, "yellow-goblin"),
     (67, "pink-goblin"),
-    // le boss de l'Épreuve 4 (darktiger_mc), jouable
-    (68, "dark-tiger"),
+    // le boss de l'Épreuve 4 (undyingprimal_mc), jouable
+    (68, "undying-primal"),
     // les 5 goblins ensemble, en un seul emplacement (« team » dans game.json)
     (69, "power-goblins"),
 ];
 
 /// Unités débloquables, dans l'ordre des 3 pages d'origine (WorldMapFormation.updateView) :
 /// 12, 8 et 12 unités, plus celles de la version HD (Devil Goblin et Power Goblins en page 2,
-/// Dark Angel et Dark Tiger en page 3).
+/// Dark Angel et Undying Primal en page 3).
 pub const ROSTER: [i64; 34] = [
     10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 61, 69, 50, 51, 52, 53, 54, 55, 56, 57, 58,
     59, 60, 62, 68,
