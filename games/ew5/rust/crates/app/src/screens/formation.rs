@@ -2,7 +2,7 @@
 //!
 //! Formation (WorldMapFormation.as) : à gauche le grand portrait de l'unité choisie, au centre
 //! la rangée du héros et des 6 unités équipées puis la réserve en 3 pages de 5 unités par ligne
-//! (12, 13 et 13 unités, flèches qui bouclent), à droite la fiche de l'unité et son accessoire. On choisit une unité
+//! (12, 9 et 13 unités, flèches qui bouclent), à droite la fiche de l'unité et son accessoire. On choisit une unité
 //! équipée (Remove) ou une unité débloquée de la réserve (Equip) ; Accessory et Skill ouvrent
 //! les deux écrans de l'unité choisie, par-dessus (la sélection reste au retour).
 //!

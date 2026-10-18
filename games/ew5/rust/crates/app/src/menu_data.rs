@@ -9,7 +9,7 @@ pub const SVG_PX: u32 = 200;
 
 /// Nom de fichier de chaque héros et unité (son nom dans le jeu) : médaillon carré
 /// `medallions/<nom>.ktx2` et grand portrait `portraits/<nom>.ktx2`.
-const UNIT_FILES: [(i64, &str); 41] = [
+const UNIT_FILES: [(i64, &str); 42] = [
     (1, "viegraf-the-red"),
     (2, "queen-etheriea"),
     (3, "skull-knight"),
@@ -47,7 +47,7 @@ const UNIT_FILES: [(i64, &str); 41] = [
     (61, "devil-goblin"),
     // le boss de l'Extra 7 (darkangel_mc), jouable
     (62, "dark-angel"),
-    // les 5 goblins de l'Extra 6 (goblin_<couleur>_mc), jouables
+    // les 5 goblins de l'Extra 6 (<couleur>goblin_mc), membres des Power Goblins
     (63, "red-goblin"),
     (64, "green-goblin"),
     (65, "blue-goblin"),
@@ -55,16 +55,18 @@ const UNIT_FILES: [(i64, &str); 41] = [
     (67, "pink-goblin"),
     // le boss de l'Épreuve 4 (darktiger_mc), jouable
     (68, "dark-tiger"),
+    // les 5 goblins ensemble, en un seul emplacement (« team » dans game.json)
+    (69, "power-goblins"),
 ];
 
 /// Unités débloquables, dans l'ordre des 3 pages d'origine (WorldMapFormation.updateView) :
-/// 12, 8 et 12 unités, plus celles de la version HD (Devil Goblin et les 5 goblins de l'Extra 6
-/// en page 2, Dark Angel et Dark Tiger en page 3).
-pub const ROSTER: [i64; 38] = [
-    10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 61, 63, 64, 65, 66, 67, 50, 51, 52, 53, 54, 55,
-    56, 57, 58, 59, 60, 62, 68,
+/// 12, 8 et 12 unités, plus celles de la version HD (Devil Goblin et Power Goblins en page 2,
+/// Dark Angel et Dark Tiger en page 3).
+pub const ROSTER: [i64; 34] = [
+    10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 61, 69, 50, 51, 52, 53, 54, 55, 56, 57, 58,
+    59, 60, 62, 68,
 ];
-pub const ROSTER_PAGES: [&[i64]; 3] = [ROSTER.split_at(12).0, ROSTER.split_at(12).1.split_at(13).0, ROSTER.split_at(25).1];
+pub const ROSTER_PAGES: [&[i64]; 3] = [ROSTER.split_at(12).0, ROSTER.split_at(12).1.split_at(9).0, ROSTER.split_at(21).1];
 /// Emplacements d'une page de la réserve : 5 par ligne, 3 lignes.
 pub const ROSTER_COLS: usize = 5;
 pub const ROSTER_ROWS: usize = 3;
@@ -86,7 +88,7 @@ pub fn portrait_of(unit_id: i64) -> Option<[String; 2]> {
     let name = UNIT_FILES.iter().find(|(id, _)| *id == unit_id)?.1;
     let bg = if unit_id < 10 {
         "hero"
-    } else if unit_id < 50 || matches!(unit_id, 61 | 63..=67) {
+    } else if unit_id < 50 || matches!(unit_id, 61 | 63..=67 | 69) {
         "unit"
     } else {
         "titan"

@@ -62,6 +62,11 @@ pub struct UnitRow {
     pub wait_spawn: f64,
     #[serde(default)]
     pub abilities: Vec<String>,
+    /// équipe : un seul emplacement de la formation fait sortir ces unités, une de chaque (les
+    /// Power Goblins) ; leurs statistiques sont les leurs, avec les compétences et l'objet de
+    /// l'équipe
+    #[serde(default)]
+    pub team: Vec<String>,
 }
 
 /// Compétence ou effet d'objet, et ce qu'il ajoute aux statistiques.

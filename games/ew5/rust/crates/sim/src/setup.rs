@@ -692,7 +692,9 @@ pub struct Variant {
 
 #[derive(Clone, Debug)]
 pub struct Slot {
-    pub kind: usize,
+    /// sortes que l'emplacement fait sortir : une seule, ou une équipe (une de chaque, la moins
+    /// présente d'abord)
+    pub kinds: Vec<usize>,
     pub group: u8,
     pub pop: f64,
     pub spawn_delay: f64,

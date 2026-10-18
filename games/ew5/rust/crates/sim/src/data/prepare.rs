@@ -25,11 +25,21 @@ pub(super) fn add_spawned(data: &GameData, names: &mut Vec<String>) {
 }
 
 /// Noms des unités d'un niveau : héros, formation, ennemis placés, portails, réserves.
+/// Unités que fait sortir l'emplacement `name` de la formation : son équipe, ou elle-même.
+fn members<'a>(data: &'a GameData, name: &'a str) -> Vec<&'a str> {
+    match data.units.iter().find(|u| u.name_id == name) {
+        Some(row) if !row.team.is_empty() => row.team.iter().map(String::as_str).collect(),
+        _ => vec![name],
+    }
+}
+
 pub(super) fn stage_unit_names(data: &GameData, stage: &StageData, hero: &str, formation: &[String]) -> Vec<String> {
     let mut names = Vec::new();
     add_unique(&mut names, hero);
     for n in formation {
-        add_unique(&mut names, n);
+        for m in members(data, n) {
+            add_unique(&mut names, m);
+        }
     }
     for u in &stage.units {
         add_unique(&mut names, &u.unit);
@@ -177,9 +187,12 @@ pub fn prepare_battle(
         add_unique(&mut player, n);
     }
     for n in &player {
+        // les membres d'une équipe reçoivent les compétences et l'objet de l'équipe
         let bonus = (party.bonus)(n).unwrap_or_default();
-        if let Ok(t) = unit_type_from(data, n, Some(&bonus)) {
-            types.push(t);
+        for m in members(data, n) {
+            if let Ok(t) = unit_type_from(data, m, Some(&bonus)) {
+                types.push(t);
+            }
         }
     }
     let mut kinds = Vec::new();
@@ -204,12 +217,24 @@ pub fn prepare_battle(
         .take(6)
         .enumerate()
         .filter_map(|(n, name)| {
-            let k = available.iter().position(|t| t.key == format!("+{name}"))?;
+            let kinds: Vec<usize> = members(data, name)
+                .iter()
+                .filter_map(|m| available.iter().position(|t| t.key == format!("+{m}")))
+                .collect();
+            let first = *kinds.first()?;
+            // une équipe : sa population et son délai, ceux de sa propre ligne
+            let (pop, spawn_delay) = match data.units.iter().find(|u| u.name_id == *name) {
+                Some(row) if !row.team.is_empty() => {
+                    let bonus = (party.bonus)(name).unwrap_or_default();
+                    (total_stats(data, row, Some(&bonus)).pop, row.wait_spawn)
+                }
+                _ => (available[first].pop, available[first].spawn_delay),
+            };
             Some(Slot {
-                kind: k,
+                kinds,
                 group: 10 + n as u8,
-                pop: available[k].pop,
-                spawn_delay: available[k].spawn_delay,
+                pop,
+                spawn_delay,
             })
         })
         .collect();

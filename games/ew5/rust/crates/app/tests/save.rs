@@ -1,7 +1,7 @@
 //! Sauvegarde : une sauvegarde écrite par la version web se relit et se réécrit à l'identique ;
 //! conditions de déblocage de la carte ; résultats d'une victoire. Sans les assets, rien.
 
-use ew5::save::{Save, SaveData};
+use ew5::save::{merge_power_goblins, Save, SaveData};
 use ew5_sim::data::parse_game_data;
 
 #[test]
@@ -45,4 +45,19 @@ fn web_save_round_trip_and_rules() {
     let mut again = Save::new(&game);
     assert!(again.load(&game, 2));
     assert_eq!(again.data, s.data);
+}
+
+/// Une partie de la 0.0.2, avec les goblins séparés : ils deviennent les Power Goblins, à la place
+/// du premier équipé, avec la progression du plus avancé ; l'objet de l'autre revient en stock.
+#[test]
+fn old_goblins_merge_into_power_goblins() {
+    let old = r#"{"version":1,"heroId":1,"units":{"10":{"stat":2,"exp":0,"item":0,"abilities":[0,0,0,0,0,0,0,0,0]},"63":{"stat":2,"exp":50,"item":5,"abilities":[1,0,0,0,0,0,0,0,0]},"64":{"stat":2,"exp":120,"item":3,"abilities":[1,1,0,0,0,0,0,0,0]},"65":{"stat":1,"exp":0,"item":0,"abilities":[0,0,0,0,0,0,0,0,0]}},"equip":[10,63,64,0,0,0],"items":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"stageNormal":[0,0,0,0,0,0,0,0,0,0,0,0],"stageExtra":[0,0,0,0,0,1,0,0],"stageTrial":[0,0,0,0,0],"bgmVolume":1,"seVolume":3,"helpBattle":1}"#;
+    let mut d: SaveData = serde_json::from_str(old).unwrap();
+    merge_power_goblins(&mut d);
+    assert_eq!(d.equip, [10, 69, 0, 0, 0, 0]);
+    let team = &d.units[&69];
+    assert_eq!((team.stat, team.exp, team.item), (2, 120.0, 3));
+    assert_eq!(team.abilities[..2], [1, 1]);
+    assert_eq!(d.items[4], 1, "l'objet du goblin rouge revient en stock");
+    assert!((63..=67).all(|id| d.units.get(&id).is_none_or(|u| u.stat == 0)));
 }

@@ -244,6 +244,25 @@ fn ally_spells_reach_every_unit_in_their_area() {
     assert_eq!(missed, 0, "{missed} des {} unités de la zone sans rage", inside.len());
 }
 
+/// Les Power Goblins : un seul emplacement fait sortir les 5 goblins, un de chaque couleur.
+#[test]
+fn power_goblins_send_one_of_each() {
+    let Some(mut b) = battle_with("viegraf", &["powergoblins"], None, 3000.0) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    assert_eq!(b.setup().slots.len(), 1, "un seul emplacement");
+    for _ in 0..(60.0 / DT) as usize {
+        b.step();
+    }
+    let mut keys: Vec<String> = (0..b.high())
+        .filter(|&i| b.units().alive[i] != 0 && b.units().group[i] == b.setup().slots[0].group)
+        .map(|i| kind_key(&b, i).to_string())
+        .collect();
+    keys.sort();
+    assert_eq!(keys, ["+bluegoblin", "+greengoblin", "+pinkgoblin", "+redgoblin", "+yellowgoblin"]);
+}
+
 #[test]
 fn altar_heals_allies() {
     // l'autel au milieu des troupes (drapeau en 100), un ennemi à portée : il s'anime et soigne

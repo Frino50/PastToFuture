@@ -344,10 +344,26 @@ impl Battle {
                     continue;
                 }
                 self.slot_timer[s] = slot.spawn_delay * 24.0 / FLASH_FPS;
+                // équipe : le membre le moins présent sur le terrain (le premier à égalité)
+                let kind = if slot.kinds.len() == 1 {
+                    slot.kinds[0]
+                } else {
+                    let alive = |k: usize| {
+                        (0..self.high)
+                            .filter(|&i| {
+                                self.u.alive[i] != 0
+                                    && self.u.group[i] == slot.group
+                                    && self.u.kind[i] as usize == k
+                                    && self.u.state[i] != State::Dead
+                            })
+                            .count()
+                    };
+                    *slot.kinds.iter().min_by_key(|&&k| alive(k)).expect("équipe non vide")
+                };
                 let y = -self.random.next_f64() * LANE_DEPTH;
                 let post = self.slot_flag[s] - 50.0 + self.random.next_f64() * 100.0;
                 self.spawn(
-                    slot.kind,
+                    kind,
                     0,
                     -100.0,
                     y,

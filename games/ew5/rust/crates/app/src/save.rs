@@ -42,6 +42,39 @@ pub struct UnitSave {
     pub abilities: Vec<i64>,
 }
 
+/// Les 5 goblins de l'Extra 6, séparés en 0.0.2 (unités 63 à 67), ne forment plus qu'une unité,
+/// les Power Goblins (69) : elle reprend la progression du plus avancé et son objet, prend la
+/// place du premier équipé ; les objets des autres retournent dans l'inventaire.
+pub fn merge_power_goblins(d: &mut SaveData) {
+    const OLD: std::ops::RangeInclusive<i64> = 63..=67;
+    const TEAM: i64 = 69;
+    let old: Vec<(i64, UnitSave)> = OLD.filter_map(|id| d.units.get(&id).filter(|u| u.stat > 0).map(|u| (id, u.clone()))).collect();
+    if old.is_empty() {
+        return;
+    }
+    let best = old.iter().max_by(|a, b| a.1.exp.total_cmp(&b.1.exp)).map(|(id, _)| *id).expect("un goblin");
+    let mut team = d.units.get(&best).cloned().unwrap_or_default();
+    for (id, u) in &old {
+        if *id != best && u.item > 0 {
+            if let Some(c) = usize::try_from(u.item - 1).ok().and_then(|k| d.items.get_mut(k)) {
+                *c += 1;
+            }
+        }
+    }
+    let mut placed = false;
+    for e in d.equip.iter_mut() {
+        if OLD.contains(e) {
+            *e = if placed { 0 } else { TEAM };
+            placed = true;
+        }
+    }
+    team.stat = if placed { 2 } else { 1 };
+    d.units.insert(TEAM, team);
+    for id in OLD {
+        d.units.insert(id, UnitSave::default());
+    }
+}
+
 impl Default for UnitSave {
     fn default() -> Self {
         Self {
@@ -136,7 +169,8 @@ impl Save {
     /// loadData : charge l'emplacement du héros ; false (et partie vierge) s'il est vide.
     pub fn load(&mut self, game: &GameData, hero: i64) -> bool {
         match Self::read(hero) {
-            Some(d) => {
+            Some(mut d) => {
+                merge_power_goblins(&mut d);
                 self.data = d;
                 true
             }
@@ -355,7 +389,7 @@ impl Save {
             }
         };
         // unités ajoutées par la version HD (hors succès) : le Devil Goblin après le niveau 7,
-        // les 5 goblins après l'Extra 6, le Dark Angel après l'Extra 7, le Dark Tiger après
+        // les Power Goblins après l'Extra 6, le Dark Angel après l'Extra 7, le Dark Tiger après
         // l'Épreuve 4
         if self.stage_value(7) > 0 {
             unlock(self, 61);
@@ -364,9 +398,7 @@ impl Save {
             unlock(self, 68);
         }
         if self.stage_value(36) > 0 {
-            for id in 63..=67 {
-                unlock(self, id);
-            }
+            unlock(self, 69);
         }
         if self.stage_value(37) > 0 {
             unlock(self, 62);
