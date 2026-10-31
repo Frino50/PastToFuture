@@ -14,6 +14,21 @@ use crate::storage;
 fn key(hero: i64) -> String {
     format!("ew5-remake-save-{hero}")
 }
+/// Outil de développement : chaque héros chargé a sa partie terminée à 100 % (`complete_all`),
+/// tout de suite enregistrée. `EW5_UNLOCK_ALL=1` sur PC, `?unlockall` dans l'adresse sur le web.
+fn unlock_all_requested() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web_sys::window()
+            .and_then(|w| w.location().search().ok())
+            .is_some_and(|s| s.contains("unlockall"))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::env::var_os("EW5_UNLOCK_ALL").is_some()
+    }
+}
+
 /// Niveaux comptés dans la progression (getStageClear : 12 normaux, 8 extra, 5 épreuves).
 const STAGE_TOTAL: usize = 25;
 
@@ -168,7 +183,7 @@ impl Save {
 
     /// loadData : charge l'emplacement du héros ; false (et partie vierge) s'il est vide.
     pub fn load(&mut self, game: &GameData, hero: i64) -> bool {
-        match Self::read(hero) {
+        let found = match Self::read(hero) {
             Some(mut d) => {
                 merge_power_goblins(&mut d);
                 self.data = d;
@@ -178,7 +193,16 @@ impl Save {
                 self.data = Self::fresh(game, hero);
                 false
             }
+        };
+        if unlock_all_requested() {
+            if !found {
+                self.equip_starting();
+            }
+            self.complete_all(game);
+            self.write();
+            return true;
         }
+        found
     }
 
     /// deleteData : efface l'emplacement du héros.
@@ -213,6 +237,11 @@ impl Save {
         let (a, b) = match self.data.hero_id {
             2 => (18, 16),
             3 => (20, 27),
+            // héros d'Epic War 4 : Popo avec les nains, Simon avec le magicien et l'elfe,
+            // Cassandra avec l'elfe et le centaure
+            4 => (11, 25),
+            5 => (13, 12),
+            6 => (12, 16),
             _ => (10, 11),
         };
         self.data.equip[0] = a;
@@ -224,8 +253,9 @@ impl Save {
     /// DataManager.resetGameData : chaque héros commence avec sa 1re compétence.
     pub fn fresh(game: &GameData, hero: i64) -> SaveData {
         let mut units: BTreeMap<i64, UnitSave> = game.units.iter().map(|u| (u.id, UnitSave::default())).collect();
-        // unit_heroknight = "0,0,0,51,…", heroqueen 59, herodemon 51
-        for (id, ab) in [(1, 51), (2, 59), (3, 51)] {
+        // unit_heroknight = "0,0,0,51,…", heroqueen 59, herodemon 51 ; héros d'Epic War 4 : Popo
+        // First Aid (51), Simon Heal (52), Cassandra Rain of Arrow (60)
+        for (id, ab) in [(1, 51), (2, 59), (3, 51), (4, 51), (5, 52), (6, 60)] {
             units.entry(id).or_default().abilities[0] = ab;
         }
         SaveData {
@@ -248,8 +278,9 @@ impl Save {
         }
     }
 
-    /// Outil de développement : partie terminée à 100 % (niveaux, succès, unités, compétences,
-    /// objets en 10 exemplaires). Les unités déjà équipées le restent.
+    /// Outil de développement : partie terminée à 100 % (niveaux, succès, unités, y compris celles
+    /// ajoutées par la version HD, compétences, objets en 10 exemplaires). Les unités déjà
+    /// équipées le restent ; les 5 goblins de l'Extra 6 ne sortent qu'ensemble (Power Goblins).
     pub fn complete_all(&mut self, game: &GameData) {
         let hero = self.data.hero_id;
         let d = &mut self.data;
@@ -265,7 +296,7 @@ impl Save {
         d.total_kill = Some(d.total_kill.unwrap_or(0.0).max(5000.0));
         d.items = vec![11; 30];
         for row in &game.units {
-            if row.id != hero && (row.id < 10 || row.id > 60) {
+            if row.id != hero && (row.id < 10 || row.id >= 80 || (63..=67).contains(&row.id)) {
                 continue;
             }
             let abilities: Vec<i64> = (0..9)
@@ -390,7 +421,7 @@ impl Save {
         };
         // unités ajoutées par la version HD (hors succès) : le Devil Goblin après le niveau 7,
         // les Power Goblins après l'Extra 6, le Dark Angel après l'Extra 7, l'Undying Primal après
-        // l'Épreuve 4
+        // l'Épreuve 4 ; venus d'Epic War 4 : le Phantom après le niveau 10, le Yeti après l'Extra 4
         if self.stage_value(7) > 0 {
             unlock(self, 61);
         }
@@ -402,6 +433,12 @@ impl Save {
         }
         if self.stage_value(37) > 0 {
             unlock(self, 62);
+        }
+        if self.stage_value(10) > 0 {
+            unlock(self, 71);
+        }
+        if self.stage_value(34) > 0 {
+            unlock(self, 70);
         }
         let all = |v: &[i64]| v.iter().all(|&x| x > 0);
         let hero = self.unit_ref(self.data.hero_id).abilities;

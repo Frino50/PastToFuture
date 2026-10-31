@@ -13,7 +13,8 @@
 //   alias:id     : sprite sans nom de classe (ex. animation d'un décor), enregistré sous « alias »
 //         cli.mjs <jeu> atlas --hd                  (version HD : échelles × config.hd.atlasScale,
 //                                                    pages config.hd.page, sortie dans les assets HD)
-// Config : atlas.boxes (instances nommées servant de boîtes de corps / frappe),
+// Config : atlas.boxes (instances nommées servant de boîtes de corps / frappe : liste de noms,
+//          ou { nomDansLeSwf: cléDuJson } quand le jeu les nomme autrement, ex. EW4 bodyBox → boxBody),
 //          atlas.looping (étiquettes d'animation qui bouclent)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +37,10 @@ const COLUMN = PAGE / 4;
 // Animations qui bouclent ; les autres s'arrêtent sur leur dernière image.
 const LOOPING = new Set(config.atlas?.looping ?? []);
 /** Instances nommées qui ne sont pas dessinées : boîtes de corps et de frappe (rectangle gardé). */
-const BOXES = new Set(config.atlas?.boxes ?? []);
+const BOX_KEYS = Array.isArray(config.atlas?.boxes ?? [])
+  ? Object.fromEntries((config.atlas?.boxes ?? []).map((n) => [n, n]))
+  : config.atlas.boxes;
+const BOXES = new Set(Object.keys(BOX_KEYS));
 
 // --- Arguments ------------------------------------------------------------------------
 const symbols = loadSymbols();
@@ -350,8 +354,7 @@ for (const u of units) {
   fs.writeFileSync(path.join(OUT_DIR, `${u.name}.json`), JSON.stringify({
     fps: model.frameRate, sheets: sheetFiles, regions: regions.map((r) => r.px),
     anims, frameStart, frameCount, inst,
-    boxBody: u.boxes.map((b) => b.boxBody ?? null),
-    boxHit: u.boxes.map((b) => b.boxHit ?? null),
+    ...Object.fromEntries(Object.entries(BOX_KEYS).map(([nm, key]) => [key, u.boxes.map((b) => b[nm] ?? null)])),
   }));
   console.log(`${u.name.padEnd(20)} ${u.frames.length} images, ${shapeIds.length} formes, ${sheetFiles.map((s) => `${s.width}×${s.height}`).join(' + ') || '—'}`);
 }

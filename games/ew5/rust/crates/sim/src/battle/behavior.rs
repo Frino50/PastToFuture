@@ -286,14 +286,16 @@ impl Battle {
             AttackEvent::Sound { name, volume, .. } => self.sound(&name, volume, self.u.x[i] as f64),
             AttackEvent::Shot {
                 ammo,
+                dx,
                 dy,
                 speed,
                 speed_rand,
                 aimed,
+                lift,
                 ..
             } => {
                 let sp = speed + self.random.next_f64() * speed_rand;
-                self.fx_shoot(i, ammo, dy, sp, aimed);
+                self.fx_shoot(i, ammo, dx, dy, sp, aimed, lift);
             }
             AttackEvent::Magic { .. } => self.fx_magic(i),
             AttackEvent::Die { .. } => self.die(i),

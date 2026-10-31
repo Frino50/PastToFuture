@@ -263,10 +263,13 @@ pub enum AttackEvent {
         time: f64,
         /// rang dans `Setup::ammo`
         ammo: usize,
+        dx: f64,
         dy: f64,
         speed: f64,
         speed_rand: f64,
         aimed: bool,
+        /// tir en cloche : vitesse verticale de départ (voir `ShotData::lift`)
+        lift: Option<f64>,
     },
     Magic {
         time: f64,
@@ -460,6 +463,29 @@ pub struct AmmoDef {
     /// sons à l'impact
     #[serde(default)]
     pub sounds: Sounds,
+    /// bombe qui éclate en projectiles (voir `Burst`) au lieu de frapper autour d'elle
+    pub burst: Option<Burst>,
+    /// projectile qui se plante au sol et y reste ce nombre d'images (aiguilles), au lieu de
+    /// disparaître en le touchant
+    pub stick: Option<f64>,
+    /// projectile qui disparaît en montant au-dessus de cette hauteur (sortie de l'écran
+    /// d'origine)
+    pub ceiling: Option<f64>,
+}
+
+/// Éclatement d'une bombe (boule à pointes de Popo, SpikeBall.as) : elle explose au sol, ou en
+/// l'air après `fuse` images de vol ; à l'image `bomb` de son explosion, elle lance `count`
+/// projectiles `ammo` en étoile, le premier à `step` degrés puis tous les `step` degrés, à
+/// `speed` px par image plus un tirage jusqu'à `speedRandom`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Burst {
+    pub ammo: String,
+    pub count: u8,
+    pub step: f64,
+    pub speed: f64,
+    pub speed_random: f64,
+    pub fuse: f64,
 }
 
 /// Perçage d'un projectile (voir `AmmoDef::pierce`).

@@ -4,6 +4,7 @@
   "version": "0.0.3",
   "description": "Jeux Flash refaits pour le web : une version fidèle, puis une version HD",
   "scripts": {
+    "ew4": "node flash-toolkit/cli.mjs games/ew4",
     "ew5:dev": "pnpm --filter ew5-faithful dev --port 5173",
     "ew5-rust:dev": "cd games/ew5/rust && trunk serve",
     "ew5-rust:build": "cd games/ew5/rust && trunk build && node asset-manifest.mjs dist/assets",

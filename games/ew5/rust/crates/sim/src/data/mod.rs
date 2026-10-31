@@ -178,18 +178,23 @@ pub struct HitData {
     pub sounds: Sounds,
 }
 
-/// Tir aux images `frames` : projectile `ammo` lancé à `dy` du sol, à la vitesse `speed` plus
-/// un tirage jusqu'à `speedRandom` ; `aimed` : vers l'ennemi visé (sinon droit devant).
+/// Tir aux images `frames` : projectile `ammo` lancé à `dy` du sol (et `dx` devant l'unité), à
+/// la vitesse `speed` plus un tirage jusqu'à `speedRandom` ; `aimed` : vers l'ennemi visé (sinon
+/// droit devant) ; `lift` : tir en cloche, vitesse verticale de départ (px par image, < 0 vers le
+/// haut), la vitesse `speed` étant alors toute horizontale (canon de Popo).
 #[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ShotData {
     pub frames: Vec<f64>,
     pub ammo: String,
     pub dy: f64,
+    #[serde(default)]
+    pub dx: f64,
     pub speed: f64,
     pub speed_random: f64,
     #[serde(default)]
     pub aimed: bool,
+    pub lift: Option<f64>,
 }
 
 /// Élan : l'unité avance de `speed` px par image, de la première à la dernière image de `frames`.

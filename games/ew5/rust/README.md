@@ -33,6 +33,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 À savoir :
 
 - Le programme PC s'appelle `epicwar5` (`target/release/epicwar5.exe`), pas `ew5` comme la bibliothèque : sous Windows, leurs fichiers se marchaient dessus et l'édition de liens échouait au hasard.
+- Pour essayer avec tout débloqué (niveaux, unités, compétences, objets) : `?unlockall` à la fin de l'adresse dans le navigateur (http://localhost:5174/?unlockall), ou `EW5_UNLOCK_ALL=1` sur PC. Le héros choisi a alors sa partie terminée à 100 %, enregistrée dans sa sauvegarde (sans retour arrière : effacer la sauvegarde du héros pour repartir de zéro).
 - Si Trunk répond `invalid value '1' for '--no-color'`, retirer la variable d'environnement `NO_COLOR`.
 
 ## Dossiers
@@ -73,7 +74,8 @@ cargo install wasm-bindgen-cli --version 0.2.129
 - **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant, tout au long de la bataille et pas seulement quand le joueur approche ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
-- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les Power Goblins après l'Extra 6 (un seul emplacement qui fait sortir les 5 goblins de ce niveau, un de chaque : rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres ; `team` de leur ligne dans `game.json`), le Dark Angel après l'Extra 7, l'Undying Primal (poison) après l'Épreuve 4. Réserve de la formation : 5 unités par ligne, 3 lignes par page.
+- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les Power Goblins après l'Extra 6 (un seul emplacement qui fait sortir les 5 goblins de ce niveau, un de chaque : rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres ; `team` de leur ligne dans `game.json`), le Dark Angel après l'Extra 7, l'Undying Primal (poison) après l'Épreuve 4 ; deux unités d'Epic War 4 : le Phantom après le niveau 10, le Yeti après l'Extra 4 (planches extraites avec `flash-toolkit`, voir `games/ew4`). Réserve de la formation : 5 unités par ligne, 3 lignes par page.
+- **Héros en plus**, venus d'Epic War 4 et jouables dès le début : Popo the Epic Dwarf (4, tire au canon, en cloche, une boule à pointes qui explose en l'air et projette 11 aiguilles en étoile), Simon the Magician (5, sur son dragon, fait jaillir des pics de glace : trois coups), Cassandra the Queen (6, sur sa licorne, tire trois flèches de foudre). Chacun a son emplacement de sauvegarde ; l'écran des héros les range en deuxième colonne. Ils reprennent les thèmes musicaux des héros d'origine (`hero_theme`, `menu_data.rs`) et n'ont pas de fin écrite (la dernière victoire ramène à la carte).
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.
 - **Curseur** peint (pointe de lance, qui s'illumine sur ce qui est cliquable).
 
@@ -112,7 +114,7 @@ Tout le contenu du jeu, lisible et modifiable à la main, sans recompiler :
 | `units` | statistiques de chaque unité (PV, attaque, résistances, protections, vitesse, population…) |
 | `items`, `abilities` | objets et compétences, et ce qu'ils ajoutent aux statistiques (`health`, `attack`, `resist_slash`, `attack_elemental`…) |
 | `kinds` | ce que fait chaque sorte d'unité (voir ci-dessous) |
-| `ammo` | projectiles : planche, gravité, `bomb` (explose au sol, frappe à cette image), élément, coup, impact dessiné, sons |
+| `ammo` | projectiles : planche, gravité, `bomb` (explose au sol, frappe à cette image), élément, coup, impact dessiné, sons ; `burst` : la bombe explose aussi en l'air après `fuse` images de vol et, au lieu de frapper, lance `count` projectiles `ammo` en étoile tous les `step` degrés (boule de Popo) ; `stick` : le projectile reste planté au sol ce nombre d'images ; `ceiling` : il disparaît au-dessus de cette hauteur |
 | `magic` | magies des unités, par élément : coups aux images de l'animation, sons ; `atCaster` : sur l'unité plutôt que sur sa cible |
 | `spells` | sorts du joueur : `kind` (`heal`, `rage`, `shield`, `regen`, `firstaid`, `damage`, `tornado`, `meteor`, `arrows`, `build`), images où il frappe, `power` (dégâts ou soins), élément, coup, `parts` (animations décalées de `dx`, retardées de `delay` images, à l'échelle `scale`), bâtiment construit, sons |
 | `blood` | sang de chaque couleur : giclée, grande giclée, flaque |
@@ -135,7 +137,7 @@ Un coup (dans `kinds`, `ammo`, `magic`, `spells`) frappe au plus `targets` ennem
 
 - `base` : la ligne de `units` dont elle prend les statistiques (par défaut, son propre nom) ; `symbol` : sa planche ;
 - `hits` : coups portés aux images `frames` : au plus `targets` ennemis dans la zone de frappe de l'image (ou le corps de l'unité avec `area: "body"`, comme la brûlure du phénix au repos), le coup lui-même (`targets`, `mult`, `effect`, `chance`, `knock`, `fatality`, voir plus haut) ; `fx` : impact dessiné si le coup touche (`slash`, `pierce`, `strike`, `crush`, `fatal`, `magic`, `impact`), décalé de `dx`, `dy` (`dx` < 0 : devant l'unité) ; `sounds` : joués si le coup touche ;
-- `shots` : tirs (`ammo` : `ARROW`, `SPEAR`, `STONE`, `BOMB`…, hauteur `dy`, vitesse `speed` plus un tirage jusqu'à `speedRandom`, `aimed` : vers l'ennemi visé) ;
+- `shots` : tirs (`ammo` : `ARROW`, `SPEAR`, `STONE`, `BOMB`…, hauteur `dy`, `dx` devant l'unité, vitesse `speed` plus un tirage jusqu'à `speedRandom`, `aimed` : vers l'ennemi visé, `lift` : tir en cloche, vitesse verticale de départ, `speed` étant alors toute horizontale) ;
 - `magic` : images où l'unité lance sa magie ; `sounds` : sons joués aux images `frames` ;
 - `heals` : soins de `amount` PV (± 10 %) aux alliés dans la zone de frappe de l'image (autels, châteaux) ;
 - `spawns` : unités qui sortent d'un bâtiment (`unit`), une toutes les `every` images (tirage entre les deux), au plus `max` en vie (châteaux) ;

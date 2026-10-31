@@ -103,7 +103,12 @@ pub fn required_assets(
             add_unique(&mut symbols, &p);
         }
         for shot in &t.shots {
-            add_unique(&mut symbols, &data.ammo[ammo_of(&data.ammo, &shot.ammo)].symbol);
+            let a = &data.ammo[ammo_of(&data.ammo, &shot.ammo)];
+            add_unique(&mut symbols, &a.symbol);
+            // projectiles lancés à l'éclatement (aiguilles de la boule à pointes)
+            if let Some(b) = &a.burst {
+                add_unique(&mut symbols, &data.ammo[ammo_of(&data.ammo, &b.ammo)].symbol);
+            }
         }
         if !t.magic.is_empty() {
             // une unité du joueur peut recevoir un élément de son objet : toutes les magies
@@ -390,16 +395,18 @@ pub(super) fn world_kind(data: &GameData, t: &UnitType, a: &AnimInfo, fps: f64) 
     for s in &t.shots {
         let Some((k, time)) = place(s.frame) else { continue };
         let ammo = ammo_of(&data.ammo, &s.ammo);
-        let (dy, speed, speed_rand, aimed) = (s.dy, s.speed, s.speed_rand, s.aimed);
+        let (dx, dy, speed, speed_rand, aimed, lift) = (s.dx, s.dy, s.speed, s.speed_rand, s.aimed, s.lift);
         placed.push((
             k,
             AttackEvent::Shot {
                 time,
                 ammo,
+                dx,
                 dy,
                 speed,
                 speed_rand,
                 aimed,
+                lift,
             },
         ));
     }

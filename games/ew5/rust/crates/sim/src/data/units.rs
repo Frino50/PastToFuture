@@ -16,10 +16,12 @@ pub struct HitDef {
 pub struct ShotDef {
     pub frame: f64,
     pub ammo: String,
+    pub dx: f64,
     pub dy: f64,
     pub speed: f64,
     pub speed_rand: f64,
     pub aimed: bool,
+    pub lift: Option<f64>,
 }
 
 /// Type d'unité, avec ce qu'en tire la simulation.
@@ -174,10 +176,12 @@ pub fn unit_type_from(data: &GameData, name: &str, bonus: Option<&PlayerBonus>) 
             s.frames.iter().map(move |&frame| ShotDef {
                 frame,
                 ammo: s.ammo.clone(),
+                dx: s.dx,
                 dy: s.dy,
                 speed: s.speed,
                 speed_rand: s.speed_random,
                 aimed: s.aimed,
+                lift: s.lift,
             })
         })
         .collect();

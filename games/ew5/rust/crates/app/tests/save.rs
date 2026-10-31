@@ -61,3 +61,25 @@ fn old_goblins_merge_into_power_goblins() {
     assert_eq!(d.items[4], 1, "l'objet du goblin rouge revient en stock");
     assert!((63..=67).all(|id| d.units.get(&id).is_none_or(|u| u.stat == 0)));
 }
+/// Outil de développement (`EW5_UNLOCK_ALL`, `?unlockall`) : la partie terminée à 100 % débloque
+/// toutes les unités, y compris celles de la version HD et d'Epic War 4, avec leurs compétences ;
+/// les 5 goblins de l'Extra 6 restent réunis dans les Power Goblins.
+#[test]
+fn complete_all_unlocks_every_unit() {
+    let Ok(bytes) = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../public/assets/data/game.json")) else {
+        eprintln!("assets absents : test ignoré");
+        return;
+    };
+    let game = parse_game_data(&bytes).unwrap();
+    let mut s = Save::new(&game);
+    s.complete_all(&game);
+    for &id in ew5::menu_data::ROSTER.iter() {
+        let u = s.unit_ref(id);
+        assert!(u.stat >= 1, "unité {id} encore verrouillée");
+        assert!(u.abilities.iter().all(|&a| a > 0), "unité {id} : compétences {:?}", u.abilities);
+    }
+    for id in 63..=67 {
+        assert_eq!(s.unit_ref(id).stat, 0, "goblin {id} : seulement dans les Power Goblins");
+    }
+    assert_eq!(s.progress(), 100);
+}

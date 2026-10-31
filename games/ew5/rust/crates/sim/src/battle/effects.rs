@@ -36,6 +36,8 @@ pub struct Effects {
     pub attack_type: Vec<AttackType>,
     pub elemental: Vec<Element>,
     pub def: Vec<Def>,
+    /// images de vol d'une bombe qui éclate (`Burst::fuse`)
+    pub age: Vec<f32>,
 }
 
 /// Paramètres de dégâts d'un effet.
@@ -68,7 +70,7 @@ impl Battle {
             cap *= 2;
         }
         let f = &mut self.fx;
-        grow_all!(f, cap; kind, mode, team, x, y, prev_x, prev_y, vx, vy, rot, scale, flip, frame, life, atk, atk_b, fixed, gore);
+        grow_all!(f, cap; kind, mode, team, x, y, prev_x, prev_y, vx, vy, rot, scale, flip, frame, life, atk, atk_b, fixed, gore, age);
         f.attack_type.resize(cap, AttackType::None);
         f.elemental.resize(cap, Element::None);
         f.def.resize(cap, Def::None);
@@ -105,6 +107,7 @@ impl Battle {
         f.atk_b[i] = src.atk_b as f32;
         f.fixed[i] = src.fixed as u8;
         f.gore[i] = 0;
+        f.age[i] = 0.0;
         f.attack_type[i] = src.attack_type;
         f.elemental[i] = src.elemental;
         f.def[i] = def;
@@ -140,7 +143,8 @@ impl Battle {
             gore,
             attack_type,
             elemental,
-            def
+            def,
+            age
         );
     }
 
@@ -156,11 +160,12 @@ impl Battle {
         }
     }
 
-    /// castArrow.
-    pub(super) fn fx_shoot(&mut self, u: usize, ammo: usize, dy: f64, speed: f64, aimed: bool) {
+    /// castArrow ; `lift` : tir en cloche (voir `ShotData::lift`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn fx_shoot(&mut self, u: usize, ammo: usize, dx: f64, dy: f64, speed: f64, aimed: bool, lift: Option<f64>) {
         let a = &self.setup.ammo[ammo];
         let (symbol, element, bomb) = (a.symbol.clone(), a.element, a.bomb.is_some());
-        let x = self.u.x[u] as f64;
+        let x = self.u.x[u] as f64 + self.u.dir[u] as f64 * dx * self.u.scale[u] as f64;
         let y = self.u.y[u] as f64 + dy * self.u.scale[u] as f64;
         let mut tx = x + self.u.dir[u] as f64 * 100.0;
         let mut ty = y - 10.0;
@@ -178,6 +183,11 @@ impl Battle {
         let Some(i) = self.fx_add(&symbol, mode, x, y, &src, Def::Ammo(ammo)) else {
             return;
         };
+        if let Some(vy) = lift {
+            self.fx.vx[i] = (self.u.dir[u] as f64 * speed) as f32;
+            self.fx.vy[i] = vy as f32;
+            return;
+        }
         let (dx, dyy) = (tx - x, ty - y);
         let sp = speed + (dx / 20.0).abs();
         let a = atan2(dyy, dx);
@@ -317,6 +327,34 @@ impl Battle {
     }
 
     /// Un pas pour tous les effets.
+    /// Éclatement de la bombe `i` (SpikeBall.shootNeedle) : ses projectiles en étoile, avec ses
+    /// dégâts et son camp.
+    fn fx_burst(&mut self, i: usize, key: usize) {
+        let Some(b) = self.setup.ammo[key].burst.clone() else { return };
+        let Some(needle) = self.setup.ammo.index(&b.ammo) else { return };
+        let symbol = self.setup.ammo[needle].symbol.clone();
+        let f = &self.fx;
+        let src = Source {
+            team: f.team[i],
+            atk: f.atk[i] as f64,
+            atk_b: f.atk_b[i] as f64,
+            attack_type: f.attack_type[i],
+            elemental: f.elemental[i],
+            fixed: f.fixed[i] != 0,
+        };
+        let (x, y) = (f.x[i] as f64, f.y[i] as f64);
+        for k in 1..=b.count {
+            let a = (k as f64 * b.step).to_radians();
+            let sp = b.speed + self.random.next_f64() * b.speed_random;
+            let Some(j) = self.fx_add(&symbol, Mode::Projectile, x, y, &src, Def::Ammo(needle)) else {
+                return;
+            };
+            self.fx.vx[j] = (cos(a) * sp) as f32;
+            self.fx.vy[j] = (sin(a) * sp) as f32;
+            self.fx.rot[j] = a as f32;
+        }
+    }
+
     pub(super) fn fx_step(&mut self) {
         let mut i: isize = 0;
         while (i as usize) < self.fx_count {
@@ -374,9 +412,25 @@ impl Battle {
         if mode == Mode::Projectile {
             let Def::Ammo(key) = f.def[i] else { return false };
             let ammo = &self.setup.ammo[key];
-            let (gravity, hit, pierce) = (ammo.gravity, ammo.hit, ammo.pierce);
+            let (gravity, hit, pierce, stick, ceiling) = (ammo.gravity, ammo.hit, ammo.pierce, ammo.stick, ammo.ceiling);
             let (x, y) = (f.x[i] as f64, f.y[i] as f64);
-            if y > 0.0 || x < -300.0 || x > self.setup.length + 300.0 {
+            if y > 0.0 {
+                // aiguille : plantée au sol, un peu de travers, puis effacée comme une tache
+                if let Some(frames) = stick.filter(|_| self.decals < MAX_DECALS) {
+                    let tilt = (self.random.next_f64() - 0.5) * std::f64::consts::FRAC_PI_3;
+                    let f = &mut self.fx;
+                    f.rot[i] = (atan2(f.vy[i] as f64, f.vx[i] as f64) + tilt) as f32;
+                    f.y[i] = 0.0;
+                    f.prev_y[i] = 0.0;
+                    f.mode[i] = Mode::Decal;
+                    f.life[i] = frames as f32;
+                    self.decals += 1;
+                    return false;
+                }
+                self.fx_remove(i);
+                return true;
+            }
+            if x < -300.0 || x > self.setup.length + 300.0 || ceiling.is_some_and(|c| y < c) {
                 self.fx_remove(i);
                 return true;
             }
@@ -419,10 +473,15 @@ impl Battle {
             let Def::Ammo(key) = f.def[i] else { return false };
             let ammo = &self.setup.ammo[key];
             let (gravity, hit, hit_frame) = (ammo.gravity, ammo.hit, ammo.bomb.unwrap_or(12.0));
+            let fuse = ammo.burst.as_ref().map(|b| b.fuse);
             if f.life[i] == 0.0 {
-                if f.y[i] >= 0.0 {
+                let landed = f.y[i] >= 0.0;
+                f.age[i] = add(f.age[i], FF);
+                if landed || fuse.is_some_and(|t| f.age[i] as f64 >= t) {
                     f.life[i] = 1.0;
-                    f.y[i] = 0.0;
+                    if landed {
+                        f.y[i] = 0.0;
+                    }
                     f.rot[i] = 0.0;
                     f.frame[i] = boom_start.unwrap_or(0.0) as f32;
                     return false;
@@ -440,10 +499,14 @@ impl Battle {
             if before < hf && f.frame[i] as f64 >= hf {
                 let sounds = self.setup.ammo[key].sounds.clone();
                 self.play(&sounds, self.fx.x[i] as f64);
-                let n = self.fx_hit_test(i, hit.max_targets, false);
-                let targets = self.fx_buf[..n].to_vec();
-                for u in targets {
-                    self.fx_apply_hit(i, u, &hit);
+                if self.setup.ammo[key].burst.is_some() {
+                    self.fx_burst(i, key);
+                } else {
+                    let n = self.fx_hit_test(i, hit.max_targets, false);
+                    let targets = self.fx_buf[..n].to_vec();
+                    for u in targets {
+                        self.fx_apply_hit(i, u, &hit);
+                    }
                 }
             }
             if self.fx.frame[i] as f64 >= all_len {

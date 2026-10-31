@@ -1,4 +1,5 @@
-//! Choix du héros (cover_hero_select_mc, CoverHeroSelect.as), en « héros en vedette » : à gauche les trois héros en médaillons ronds,
+//! Choix du héros (cover_hero_select_mc, CoverHeroSelect.as), en « héros en vedette » : à gauche les héros en médaillons ronds
+//! (les trois d'origine, puis en deuxième colonne les trois venus d'Epic War 4),
 //! au centre le grand portrait du héros affiché, à droite sa fiche (faction, nom, description,
 //! sort et construction, progression), puis Back, Erase et Start.
 //!
@@ -12,7 +13,7 @@ use super::{GameCtx, Nav, Screen};
 use crate::bricks::{ink, Gauge, GearStyle, Heading, Layers, Ring, RuleKind, Ui};
 use crate::fonts::{rgb, Face, TextStyle};
 use crate::gpu::ELLIPSE;
-use crate::menu_data::{request, skill_image, tall_portrait_of};
+use crate::menu_data::{hero_theme, request, skill_image, tall_portrait_of};
 use crate::paint::{ease, Rect};
 use crate::save::Save;
 use crate::ui::{draw_image_part, UiRequest};
@@ -40,9 +41,9 @@ struct Hero {
     powers: [Power; 2],
 }
 
-/// Les trois héros : nom et description de l'écran d'origine, faction de la fiche d'unité,
-/// sort et construction cités par la description.
-const HEROES: [Hero; 3] = [
+/// Les héros : nom et description de l'écran d'origine (les trois d'Epic War 4 : leur nom dans
+/// ce jeu), faction de la fiche d'unité, sort et construction cités par la description.
+const HEROES: [Hero; 6] = [
     Hero {
         id: 1,
         ground: 0x3f74b8,
@@ -112,7 +113,89 @@ const HEROES: [Hero; 3] = [
             },
         ],
     },
+    // héros venus d'Epic War 4 (Hero2Dwarf, Hero3Wizard, Hero4Unicorn)
+    Hero {
+        id: 4,
+        ground: 0xb07a2a,
+        focus: (0.5, 0.0),
+        face: (170.0, -4.0, -80.0),
+        faction: "Haven",
+        name: "Popo the Epic Dwarf",
+        desc: "A stubborn dwarf gunner who shells the enemy from afar with his spiked cannonballs. His Volcanic Burst spell and Fire Tower summoning will break the toughest enemy lines.",
+        powers: [
+            Power {
+                id: 61,
+                kind: "Spell",
+                name: "Volcanic Burst",
+                text: "Fire spell",
+            },
+            Power {
+                id: 72,
+                kind: "Summoning",
+                name: "Fire Tower",
+                text: "Build Fire Tower (Attack)",
+            },
+        ],
+    },
+    Hero {
+        id: 5,
+        ground: 0x3aa0c8,
+        focus: (0.5, 0.0),
+        face: (170.0, -51.0, -29.0),
+        faction: "Haven",
+        name: "Simon the Magician",
+        desc: "An old magician riding a young dragon, who raises spikes of ice beneath his foes. His Ice Blast spell and Ice Tower summoning will freeze any assault in its tracks.",
+        powers: [
+            Power {
+                id: 64,
+                kind: "Spell",
+                name: "Ice Blast",
+                text: "Ice spell",
+            },
+            Power {
+                id: 73,
+                kind: "Summoning",
+                name: "Ice Tower",
+                text: "Build Ice Tower (Attack)",
+            },
+        ],
+    },
+    Hero {
+        id: 6,
+        ground: 0xd8c25a,
+        focus: (0.5, 0.0),
+        face: (190.0, -57.0, -2.0),
+        faction: "Haven",
+        name: "Cassandra the Queen",
+        desc: "A queen on her white unicorn who strikes from afar with volleys of thunder arrows. Her Rain of Arrow spell and Thunder Tower summoning will cover your army from a distance.",
+        powers: [
+            Power {
+                id: 60,
+                kind: "Spell",
+                name: "Rain of Arrow",
+                text: "Shoot rain of arrows",
+            },
+            Power {
+                id: 74,
+                kind: "Summoning",
+                name: "Thunder Tower",
+                text: "Build Thunder Tower (Attack)",
+            },
+        ],
+    },
 ];
+
+/// Médaillons par colonne dans la colonne des héros.
+const PICKS_PER_COLUMN: usize = 3;
+/// Colonnes de médaillons.
+const PICK_COLUMNS: usize = HEROES.len().div_ceil(PICKS_PER_COLUMN);
+/// Écart entre deux colonnes de médaillons (px).
+const PICK_COLUMN_GAP: f64 = 24.0;
+
+/// Progression de l'emplacement de chaque héros, dans l'ordre de `HEROES`.
+fn all_progress() -> Vec<Option<usize>> {
+    HEROES.iter().map(|h| Save::progress_of(h.id)).collect()
+}
 
 /// Fondu entre deux portraits (s).
 const SWAP_S: f64 = 0.28;
@@ -134,8 +217,8 @@ pub struct HeroScreen {
     previous: Option<(i64, f64)>,
     /// le héros choisi a une sauvegarde (Erase actif ; sinon Start commence une nouvelle partie)
     has_save: bool,
-    /// progression de chaque emplacement (None : pas de sauvegarde)
-    progress: [Option<usize>; 3],
+    /// progression de chaque emplacement, dans l'ordre de `HEROES` (None : pas de sauvegarde)
+    progress: Vec<Option<usize>>,
     confirming: bool,
 }
 
@@ -146,7 +229,7 @@ impl HeroScreen {
             shown: 1,
             previous: None,
             has_save: false,
-            progress: [1, 2, 3].map(Save::progress_of),
+            progress: all_progress(),
             confirming: false,
         };
         s.select(ctx, 1, None);
@@ -164,7 +247,7 @@ impl HeroScreen {
         self.hero = id;
         self.has_save = ctx.save.load(&ctx.data, id);
         // thème musical du héros (SoundManager.playBgmHeroTheme1..3)
-        ctx.audio.play_bgm(&format!("bgm_hero_theme_{id}"), true);
+        ctx.audio.play_bgm(&hero_theme(id), true);
     }
 
     fn erase(&mut self, ctx: &mut GameCtx) {
@@ -172,7 +255,7 @@ impl HeroScreen {
         // le héros reste choisi, sans sauvegarde : Start commence une nouvelle partie
         ctx.save.erase(&ctx.data, self.hero);
         self.has_save = false;
-        self.progress = [1, 2, 3].map(Save::progress_of);
+        self.progress = all_progress();
     }
 
     fn start(&mut self, ctx: &mut GameCtx) -> Nav {
@@ -183,13 +266,16 @@ impl HeroScreen {
         Nav::Map(0)
     }
 
-    /// Les trois médaillons (colonne centrée) ; renvoie le héros cliqué.
+    /// Les médaillons (colonnes de `PICKS_PER_COLUMN`, centrées en hauteur) ; renvoie le héros
+    /// cliqué.
     fn picks(&self, ui: &mut Ui, x: f64, y: f64, h: f64, d: f64) -> Option<i64> {
         let gap = d * 0.2;
-        let mut top = y + (h - 3.0 * d - 2.0 * gap) / 2.0;
+        let n = PICKS_PER_COLUMN as f64;
+        let top = y + (h - n * d - (n - 1.0) * gap) / 2.0;
         let mut clicked = None;
         for (i, hero) in HEROES.iter().enumerate() {
-            let r = [x + 20.0, top, d, d];
+            let (col, row) = ((i / PICKS_PER_COLUMN) as f64, (i % PICKS_PER_COLUMN) as f64);
+            let r = [x + 20.0 + col * (d + PICK_COLUMN_GAP), top + row * (d + gap), d, d];
             let selected = self.hero == hero.id;
             ui.medallion(r, &Layers::default(), true, Some(if selected { Ring::Gold } else { Ring::Steel }));
             // visage recadré dans le médaillon
@@ -219,7 +305,6 @@ impl HeroScreen {
             if !self.confirming && ui.clicked(r) {
                 clicked = Some(hero.id);
             }
-            top += d + gap;
         }
         clicked
     }
@@ -344,7 +429,7 @@ impl HeroScreen {
         };
         let label = TextStyle::new(Face::TextBold, 22.0, rgb(0xffffff));
         let label_y = line(ui, Face::TextBold, 22.0);
-        match self.progress[(self.shown - 1) as usize] {
+        match HEROES.iter().position(|h| h.id == self.shown).and_then(|k| self.progress[k]) {
             None => {
                 let w = ui.label(&label, "New game", bx, label_y);
                 let note = TextStyle::new(Face::Text, 18.0, rgb(0xb9b2a2));
@@ -416,15 +501,19 @@ impl Screen for HeroScreen {
         // zone centrale : padding 40px 0 16px ; ses hauteurs en cqh
         let ch = mid[3] - 56.0;
         let top = mid[1] + 40.0;
-        let d = clamp(150.0, 0.27 * ch, 210.0);
         let sw = 0.63 * ch;
-        let total = d + 40.0 + 44.0 + sw + 44.0 + 760.0;
+        // médaillons : plus petits si leurs colonnes ne tiennent pas dans la largeur
+        let cols = PICK_COLUMNS as f64;
+        let room = (mid[2] - (40.0 + 44.0 + sw + 44.0 + 760.0) - (cols - 1.0) * PICK_COLUMN_GAP) / cols;
+        let d = clamp(150.0, 0.27 * ch, 210.0).min(room).max(96.0);
+        let picks_w = cols * d + (cols - 1.0) * PICK_COLUMN_GAP;
+        let total = picks_w + 40.0 + 44.0 + sw + 44.0 + 760.0;
         let x = mid[0] + (mid[2] - total) / 2.0;
         let mut nav = None;
         if let Some(id) = self.picks(ui, x, top, ch, d) {
             self.select(ctx, id, Some(ui.time));
         }
-        let show = [x + d + 40.0 + 44.0, top, sw, ch];
+        let show = [x + picks_w + 40.0 + 44.0, top, sw, ch];
         self.showcase(ui, show);
         if !self.confirming && ui.clicked(show) {
             let id = self.shown;

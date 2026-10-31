@@ -97,6 +97,102 @@
       "abilities": ["s_firstaid","s_rage","s_fire","p_atk50","p_hp250","p_atk100","b_castle","p_hp500","p_slash"]
     },
     {
+      "id": 4,
+      "name_id": "popo",
+      "name_str": "Popo the Epic Dwarf",
+      "desc": "Haven Heroes",
+      "rank": 10,
+      "pop": 1,
+      "health": 1800,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 50,
+      "attack_type": "pierce",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 1,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.9,
+      "guard_fly": 999,
+      "guard_fatality": 999,
+      "guard_burn": 0.9,
+      "guard_freeze": 0.9,
+      "guard_shock": 0.9,
+      "guard_poison": 0.9,
+      "speed": 1.2,
+      "wait_action": 4,
+      "wait_spawn": 2,
+      "abilities": ["s_firstaid","s_fire","s_meteor","p_atk20","p_hp250","p_atk100","b_towerfire","p_hp500","p_strike"]
+    },
+    {
+      "id": 5,
+      "name_id": "simon",
+      "name_str": "Simon the Magician",
+      "desc": "Haven Heroes",
+      "rank": 10,
+      "pop": 1,
+      "health": 1300,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 60,
+      "attack_type": "magic",
+      "attack_elemental": "ice",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 1,
+      "guard_stun": 0.9,
+      "guard_fly": 999,
+      "guard_fatality": 999,
+      "guard_burn": 0.9,
+      "guard_freeze": 999,
+      "guard_shock": 999,
+      "guard_poison": 0.9,
+      "speed": 1.5,
+      "wait_action": 5,
+      "wait_spawn": 2,
+      "abilities": ["s_heal","s_ice","s_ice2","p_atk20","p_hp250","p_atk100","b_towerice","p_hp500","p_magic"]
+    },
+    {
+      "id": 6,
+      "name_id": "cassandra",
+      "name_str": "Cassandra the Queen",
+      "desc": "Haven Heroes",
+      "rank": 10,
+      "pop": 1,
+      "health": 1400,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 45,
+      "attack_type": "pierce",
+      "attack_elemental": "thunder",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 1,
+      "resist_magic": 0,
+      "guard_stun": 0.9,
+      "guard_fly": 999,
+      "guard_fatality": 999,
+      "guard_burn": 0.9,
+      "guard_freeze": 0.9,
+      "guard_shock": 0.9,
+      "guard_poison": 0.9,
+      "speed": 3,
+      "wait_action": 4,
+      "wait_spawn": 2,
+      "abilities": ["s_arrow","s_firstaid","s_thunder","p_atk20","p_hp250","p_atk100","b_towerthunder","p_hp500","p_pierce"]
+    },
+    {
       "id": 10,
       "name_id": "hobbit",
       "name_str": "Little Hobbit",
@@ -1582,6 +1678,70 @@
       "wait_spawn": 8,
       "abilities": ["p_atk20","p_atk20","p_hp100","p_atk20","p_atk20","p_hp100","p_atk20","p_atk20","p_hp100"],
       "team": ["redgoblin","greengoblin","bluegoblin","yellowgoblin","pinkgoblin"]
+    },
+    {
+      "id": 70,
+      "name_id": "yeti",
+      "name_str": "Yeti",
+      "desc": "Necropolis unit",
+      "rank": 5,
+      "pop": 1,
+      "health": 900,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 90,
+      "attack_type": "strike",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": -1,
+      "guard_stun": 0.8,
+      "guard_fly": 0.9,
+      "guard_fatality": 0.8,
+      "guard_burn": 0.6,
+      "guard_freeze": 1,
+      "guard_shock": 0.8,
+      "guard_poison": 0.6,
+      "speed": 1.5,
+      "wait_action": 3,
+      "wait_spawn": 8,
+      "abilities": ["p_hp50","p_pop1","p_atk20","p_hp100","p_atk20","s_ice","p_atk50","p_pop1","p_hp100"]
+    },
+    {
+      "id": 71,
+      "name_id": "phantom",
+      "name_str": "Phantom",
+      "desc": "Necropolis unit",
+      "rank": 3,
+      "pop": 3,
+      "health": 230,
+      "unit_size": "medium",
+      "blood_color": "purple",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 50,
+      "attack_type": "slash",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 1,
+      "resist_magic": -1,
+      "guard_stun": 0.4,
+      "guard_fly": 0.8,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.6,
+      "guard_freeze": 0.7,
+      "guard_shock": 0.5,
+      "guard_poison": 0.6,
+      "speed": 3,
+      "wait_action": 3,
+      "wait_spawn": 4,
+      "abilities": ["p_atk10","p_pop1","p_hp50","p_pop1","p_atk20","p_pop2","s_rage","p_atk50","p_hp100"]
     }
   ],
   "items": [
@@ -2374,6 +2534,38 @@
   ],
   "rules": {"manaMax":100,"startFlag":100,"maxBuildings":4,"portalMax":10,"waveMax":25},
   "kinds": {
+    "popo": {
+      "symbol": "popo_mc",
+      "shots": [{"frames":[134],"ammo":"SPIKEBALL","dx":100,"dy":-160,"speed":10,"speedRandom":5,"lift":-6.5}],
+      "walk": [{"frames":[25,38],"speed":1.2},{"frames":[50,69],"speed":1.2},{"frames":[81,87],"speed":1.2}],
+      "sounds": [{"frames":[134],"name":"se_shootgun","volume":1}]
+    },
+    "simon": {
+      "symbol": "simon_mc",
+      "hits": [
+        {
+          "frames": [99, 120, 140],
+          "targets": 5,
+          "mult": 0.3,
+          "effect": "stun",
+          "chance": 1,
+          "knock": 2,
+          "fatality": 0.3,
+          "fx": {"kind":"magic","dx":-150,"dy":-75,"scale":1.6},
+          "sounds": [{"name":"hit_strike","volume":0.5}]
+        }
+      ],
+      "sounds": [{"frames":[89],"name":"se_ice2","volume":0.9}]
+    },
+    "cassandra": {
+      "symbol": "cassandra_mc",
+      "shots": [
+        {"frames":[134],"ammo":"THUNDER_ARROW","dy":-75,"speed":15,"speedRandom":0},
+        {"frames":[134],"ammo":"THUNDER_ARROW","dy":-80,"speed":20,"speedRandom":0},
+        {"frames":[134],"ammo":"THUNDER_ARROW","dy":-85,"speed":25,"speedRandom":0}
+      ],
+      "sounds": [{"frames":[134],"name":"se_shoot","volume":0.8}]
+    },
     "viegraf": {
       "symbol": "viegraf_mc",
       "hits": [
@@ -3772,9 +3964,52 @@
         {"frames":[150],"name":"se_swing","volume":0.7},
         {"frames":[169,175,182,189,196],"name":"hit_explode3","volume":0.9}
       ]
+    },
+    "yeti": {
+      "symbol": "yeti_mc",
+      "hits": [
+        {
+          "frames": [236],
+          "targets": 4,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 1.2,
+          "knock": 5,
+          "fatality": 0.6,
+          "fx": {"kind":"crush","dx":-85,"dy":-50,"scale":1.6},
+          "sounds": [{"name":"hit_strike3","volume":0.7}]
+        }
+      ],
+      "walk": [{"frames":[117,130],"speed":1.2},{"frames":[131,150],"speed":1.8},{"frames":[159,177],"speed":1.2},{"frames":[178,200],"speed":1.8}],
+      "sounds": [
+        {"frames":[234],"name":"se_swing2","volume":0.7},
+        {"frames":[236],"name":"hit_ground3","volume":0.4}
+      ]
+    },
+    "phantom": {
+      "symbol": "phantom_mc",
+      "hits": [
+        {
+          "frames": [75],
+          "targets": 2,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 0.8,
+          "knock": 2,
+          "fatality": 0.5,
+          "fx": {"kind":"slash","dx":-60,"dy":-35,"scale":1.2},
+          "sounds": [{"name":"hit_slash","volume":0.5}]
+        }
+      ],
+      "sounds": [
+        {"frames":[73],"name":"se_swing","volume":0.5}
+      ]
     }
   },
   "ammo": {
+    "SPIKEBALL": {"symbol": "spike_ball_mc", "gravity": 0.3, "bomb": 12, "burst": {"ammo": "SPIKE_NEEDLE", "count": 11, "step": 36, "speed": 30, "speedRandom": 5, "fuse": 30}, "hit": {"targets": 0, "mult": 0}, "sounds": [{"name": "hit_explode2", "volume": 0.5}, {"name": "se_swoosh", "volume": 0.6}]},
+    "SPIKE_NEEDLE": {"symbol": "spike_ball_needle", "gravity": 0.3, "stick": 75, "ceiling": -400, "hit": {"targets": 1, "mult": 1, "effect": "stun", "chance": 1, "knock": 1, "fatality": 0.3}, "sounds": [{"name": "hit_stab2", "volume": 0.5}]},
+    "THUNDER_ARROW": {"symbol": "thunder_arrow", "gravity": 0.3, "element": "thunder", "hit": {"targets": 1, "mult": 0.6, "effect": "stun", "chance": 1.2, "knock": 2}, "sounds": [{"name": "hit_arrow2", "volume": 0.3}, {"name": "se_shock", "volume": 0.4}]},
     "ARROW": {
       "symbol": "arrow_mc",
       "gravity": 0.3,

@@ -42,6 +42,7 @@ export default {
   atlas: {
     symbols: ['hero_mc', 'goblin_mc@0.75', 'decor:5208'],  // symbole[@échelle] ou alias:id
     boxes: ['boxBody', 'boxHit'],                     // boîtes de corps et de frappe
+                                                      // ou { bodyBox: 'boxBody' } : nom dans le SWF → clé du JSON
     looping: ['standby', 'move'],                     // animations qui bouclent
   },
   ui: { screens: ['menu_mc', 'battle_mc'] },

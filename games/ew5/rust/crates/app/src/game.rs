@@ -192,7 +192,7 @@ impl Game {
 
     /// Musique de l'écran (SoundManager) ; les autres écrans gardent celle qui joue.
     fn music(&mut self, nav: &Nav) {
-        let hero_theme = |hero: i64| format!("bgm_hero_theme_{hero}");
+        let hero_theme = crate::menu_data::hero_theme;
         let name = match nav {
             Nav::Cover => "bgm_cover".to_string(),
             Nav::Map(_) => "bgm_worldmap".to_string(),

@@ -10,6 +10,7 @@ Des jeux Flash refaits pour aujourd'hui, chacun en deux versions :
 | Dossier | Contenu |
 |---|---|
 | `flash-toolkit/` | L'utilitaire commun : extraction d'un jeu Flash, moteur des versions fidèles ([README](flash-toolkit/README.md)) |
+| `games/ew4/` | Epic War 4 : ses unités seulement, extraites pour s'en servir ailleurs ([README](games/ew4/README.md)) |
 | `games/ew5/` | Epic War 5 : images refaites à la main, origine des données ([README](games/ew5/README.md)) |
 | `games/ew5/faithful/` | Sa version fidèle ([README](games/ew5/faithful/README.md)) |
 | `games/ew5/rust/` | Sa version Rust, en HD et 21:9 ([README](games/ew5/rust/README.md)) |

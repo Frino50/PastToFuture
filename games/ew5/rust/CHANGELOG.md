@@ -1,5 +1,12 @@
 # Patch notes — Epic War 5 Rust
 
+## Next
+
+### New
+
+- Two units from Epic War 4: the Phantom (beat stage 10 to unlock it) and the Yeti (beat Extra 4).
+- Three heroes from Epic War 4, playable from the start: Popo the Epic Dwarf, Simon the Magician and Cassandra the Queen.
+
 ## 0.0.3
 
 ### New
