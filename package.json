@@ -2,15 +2,13 @@
   "name": "past-to-future",
   "private": true,
   "version": "0.0.3",
-  "description": "Jeux Flash refaits pour le web : une version fidèle, puis une version HD",
+  "description": "Epic War 5 refait en Rust (HD, 21:9), et l'outil d'extraction des jeux Flash",
   "scripts": {
     "ew4": "node flash-toolkit/cli.mjs games/ew4",
-    "ew5:dev": "pnpm --filter ew5-faithful dev --port 5173",
-    "ew5-rust:dev": "cd games/ew5/rust && trunk serve",
-    "ew5-rust:build": "cd games/ew5/rust && trunk build && node asset-manifest.mjs dist/assets",
-    "ew5-rust:deploy": "pnpm ew5-rust:build && wrangler pages deploy games/ew5/rust/dist --project-name ew5-rust --branch main",
-    "ew5-rust:exe": "cd games/ew5/rust && cargo build --release -p ew5 --features windowed --bins && target\\release\\ew5-pack.exe target/release/epicwar5.exe public/assets exe/EpicWar5Rust.exe",
-    "typecheck": "pnpm -r typecheck"
+    "ew5-rust:dev": "trunk serve",
+    "ew5-rust:build": "trunk build && node asset-manifest.mjs dist/assets",
+    "ew5-rust:deploy": "pnpm ew5-rust:build && wrangler pages deploy dist --project-name ew5-rust --branch main",
+    "ew5-rust:exe": "cargo build --release -p ew5 --features windowed --bins && target\\release\\ew5-pack.exe target/release/epicwar5.exe public/assets exe/EpicWar5Rust.exe"
   },
   "packageManager": "pnpm@10.33.2",
   "devDependencies": {

@@ -2,7 +2,6 @@
 # Rust, servies par Trunk).
 packages:
   - flash-toolkit
-  - games/*/faithful
 
 # dépendances autorisées à lancer leur script d'installation (binaires natifs)
 onlyBuiltDependencies:
