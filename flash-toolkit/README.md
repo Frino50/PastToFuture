@@ -29,9 +29,9 @@ Prérequis : Node.js, pnpm (`pnpm install` à la racine) et Java (pour ffdec).
 | `hd` | Images des écrans agrandies × 4 (Real-ESRGAN) |
 | `art` | Images faites à la main, rangées par nom (`art/<dossier>/<nom>.png` → `ui/<dossier>/<nom>.avif`) |
 | `anim` | Animations d'interface précalculées en HD |
-| `hd-sync` | Copie les assets de la version fidèle dans une version HD faite avec le moteur commun (`games/ew5/rust` ne s'en sert pas) |
+| `hd-sync` | Copie les assets de la version fidèle dans une version HD faite avec le moteur commun (la version Rust ne s'en sert pas) |
 
-`compress-textures.py <source> <destination>` fait des textures BC7 (`.ktx2`) ; pour `games/ew5/rust`, l'outil Rust `ew5-textures` fait le même format sans Python.
+`compress-textures.py <source> <destination>` fait des textures BC7 (`.ktx2`) ; pour la version Rust, l'outil Rust `ew5-textures` fait le même format sans Python.
 
 ## Configuration (`games/<jeu>/game.config.mjs`)
 

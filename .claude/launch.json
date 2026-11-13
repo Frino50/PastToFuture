@@ -2,19 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "ew5-dev",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "ew5-faithful",
-        "dev",
-        "--port",
-        "5173",
-        "--strictPort"
-      ],
-      "port": 5173
-    },
-    {
       "name": "ew5-rust-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
