@@ -24,6 +24,10 @@ Animations : `standby`, `move`, `attack`, `hit`, `hit_freeze`, `hit_shock`, `fly
 
 Boîtes : EW4 les nomme `bodyBox`, `hitBox`, `rangeBox` ; elles sont écrites dans le JSON sous `boxBody`, `boxHit`, `boxRange` (un rectangle `[x0, y0, x1, y1]` par image).
 
+## Unités jouables dans la version Rust
+
+Le Yeti, le Phantom et les héros 4 à 6 sont dans le jeu depuis la première version ; `units-to-add.json` décrit les sept suivantes (Centaur, Black Knight, Holy Paladin = `paladin_mc`, Pixie, Sylph, Tiger Rider = `tigre_mc`, Valkyrie), ajoutées avec `node flash-toolkit/tools/add-unit.mjs games/ew4/units-to-add.json`. Leurs statistiques et leur attaque sont reprises d'unités d'EW5 (champ `like`) : à régler dans `game.json`.
+
 ## Refaire l'extraction
 
 Il faut Java (pour ffdec).

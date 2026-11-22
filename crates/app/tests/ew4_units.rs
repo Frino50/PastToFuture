@@ -81,3 +81,45 @@ fn phantom_slashes() {
     };
     println!("phantom : premier coup après {t:.1} s");
 }
+
+/// L'unité `unit` sort, s'approche de l'ennemi et lui fait perdre des PV dans le temps donné
+/// (corps à corps, tir ou magie : peu importe). Renvoie le temps (s) jusqu'aux premiers dégâts.
+fn first_damage(unit: &str, seconds: f64) -> Option<f64> {
+    let mut b = battle(unit, 250.0)?;
+    let key = format!("+{unit}");
+    let mut seen = false;
+    for step in 0..(seconds / DT) as usize {
+        b.step();
+        seen |= (0..b.high()).any(|i| kind_key(&b, i) == key);
+        let enemy = (0..b.high()).find(|&i| !kind_key(&b, i).starts_with('+')).expect("l'ennemi");
+        if b.units().hp[enemy] < 1e6 {
+            return Some(step as f64 * DT);
+        }
+    }
+    panic!("{unit} : {} mais n'a rien frappé en {seconds} s", if seen { "sorti" } else { "jamais sorti" });
+}
+
+/// Les unités ajoutées avec flash-toolkit/tools/add-unit.mjs (games/ew4/units-to-add.json).
+#[test]
+fn added_ew4_units_fight() {
+    // (le Pixie soigne ses alliés au lieu de frapper : pas de dégâts à mesurer)
+    for unit in ["centaur", "blackknight", "holypaladin", "sylph", "tiger", "valkyrie"] {
+        let Some(t) = first_damage(unit, 90.0) else {
+            eprintln!("assets absents : test ignoré");
+            return;
+        };
+        println!("{unit} : premiers dégâts après {t:.1} s");
+    }
+}
+
+/// Les unités d'Epic War 3 ajoutées avec flash-toolkit/tools/add-unit.mjs (games/ew3/units-to-add.json).
+#[test]
+fn added_ew3_units_fight() {
+    for unit in ["zombie", "witch3", "barbare", "mermaid", "demon"] {
+        let Some(t) = first_damage(unit, 90.0) else {
+            eprintln!("assets absents : test ignoré");
+            return;
+        };
+        println!("{unit} : premiers dégâts après {t:.1} s");
+    }
+}

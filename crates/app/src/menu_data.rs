@@ -9,7 +9,7 @@ pub const SVG_PX: u32 = 200;
 
 /// Nom de fichier de chaque héros et unité (son nom dans le jeu) : médaillon carré
 /// `medallions/<nom>.ktx2` et grand portrait `portraits/<nom>.ktx2`.
-const UNIT_FILES: [(i64, &str); 47] = [
+const UNIT_FILES: [(i64, &str); 59] = [
     (1, "viegraf-the-red"),
     (2, "queen-etheriea"),
     (3, "skull-knight"),
@@ -64,16 +64,34 @@ const UNIT_FILES: [(i64, &str); 47] = [
     // unités venues d'Epic War 4 (yeti_mc, phantom_mc), jouables
     (70, "yeti"),
     (71, "phantom"),
+    (72, "centaur"),
+    (73, "black-knight"),
+    (74, "holy-paladin"),
+    (75, "pixie"),
+    (76, "sylph"),
+    (77, "tiger-rider"),
+    (78, "valkyrie"),
+    (79, "zombie"),
+    (88, "broom-witch"),
+    (89, "barbare"),
+    (90, "mermaid"),
+    (91, "demon"),
 ];
 
 /// Unités débloquables, dans l'ordre des 3 pages d'origine (WorldMapFormation.updateView) :
 /// 12, 8 et 12 unités, plus celles de la version HD (Devil Goblin, Power Goblins, et le Yeti et
 /// le Phantom d'Epic War 4 en page 2, Dark Angel et Undying Primal en page 3).
-pub const ROSTER: [i64; 36] = [
+pub const ROSTER: [i64; 48] = [
     10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 61, 69, 70, 71, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
-    62, 68,
+    62, 68, 72, 73, 74, 75, 76, 77, 78, 79, 88, 89, 90, 91,
 ];
-pub const ROSTER_PAGES: [&[i64]; 3] = [ROSTER.split_at(12).0, ROSTER.split_at(12).1.split_at(11).0, ROSTER.split_at(23).1];
+/// La 4e page reçoit les unités ajoutées avec flash-toolkit/tools/add-unit.mjs (15 au plus).
+pub const ROSTER_PAGES: [&[i64]; 4] = [
+    ROSTER.split_at(12).0,
+    ROSTER.split_at(12).1.split_at(11).0,
+    ROSTER.split_at(23).1.split_at(13).0,
+    ROSTER.split_at(36).1,
+];
 /// Emplacements d'une page de la réserve : 5 par ligne, 3 lignes.
 pub const ROSTER_COLS: usize = 5;
 pub const ROSTER_ROWS: usize = 3;
@@ -95,7 +113,7 @@ pub fn portrait_of(unit_id: i64) -> Option<[String; 2]> {
     let name = UNIT_FILES.iter().find(|(id, _)| *id == unit_id)?.1;
     let bg = if unit_id < 10 {
         "hero"
-    } else if unit_id < 50 || matches!(unit_id, 61 | 63..=67 | 69..=71) {
+    } else if unit_id < 50 || matches!(unit_id, 61 | 63..=67 | 69..) {
         "unit"
     } else {
         "titan"

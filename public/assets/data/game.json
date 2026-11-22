@@ -1742,6 +1742,390 @@
       "wait_action": 3,
       "wait_spawn": 4,
       "abilities": ["p_atk10","p_pop1","p_hp50","p_pop1","p_atk20","p_pop2","s_rage","p_atk50","p_hp100"]
+    },
+    {
+      "id": 72,
+      "name_id": "centaur",
+      "name_str": "Centaur",
+      "desc": "Haven unit",
+      "rank": 2,
+      "pop": 4,
+      "health": 250,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 40,
+      "attack_type": "pierce",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.4,
+      "guard_fly": 0.5,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.5,
+      "guard_freeze": 0.5,
+      "guard_shock": 0.5,
+      "guard_poison": 0.5,
+      "speed": 2,
+      "wait_action": 4,
+      "wait_spawn": 5,
+      "abilities": ["p_hp10","p_atk20","p_pop1","p_atk20","p_hp50","p_pop1","b_towerarrow","p_pop1","p_pop1"]
+    },
+    {
+      "id": 73,
+      "name_id": "blackknight",
+      "name_str": "Black Knight",
+      "desc": "Necropolis unit",
+      "rank": 4,
+      "pop": 2,
+      "health": 650,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 50,
+      "attack_type": "pierce",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.7,
+      "guard_fly": 0.7,
+      "guard_fatality": 0.7,
+      "guard_burn": 0.8,
+      "guard_freeze": 0.9,
+      "guard_shock": 0.9,
+      "guard_poison": 0.8,
+      "speed": 2.5,
+      "wait_action": 3.5,
+      "wait_spawn": 6,
+      "abilities": ["p_atk10","p_pop1","p_atk10","p_hp50","p_pop2","p_atk50","s_shield","p_hp50","p_hp250"]
+    },
+    {
+      "id": 74,
+      "name_id": "holypaladin",
+      "name_str": "Holy Paladin",
+      "desc": "Haven unit",
+      "rank": 4,
+      "pop": 2,
+      "health": 600,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 55,
+      "attack_type": "strike",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": -1,
+      "guard_stun": 0.6,
+      "guard_fly": 0.8,
+      "guard_fatality": 0.8,
+      "guard_burn": 0.6,
+      "guard_freeze": 0.6,
+      "guard_shock": 0.6,
+      "guard_poison": 0.6,
+      "speed": 1.5,
+      "wait_action": 3,
+      "wait_spawn": 4,
+      "abilities": ["p_hp10","p_pop1","p_atk20","p_pop1","p_hp100","p_atk50","b_wall","p_pop2","p_hp100"]
+    },
+    {
+      "id": 75,
+      "name_id": "pixie",
+      "name_str": "Pixie",
+      "desc": "Haven unit",
+      "rank": 3,
+      "pop": 2,
+      "health": 80,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 40,
+      "attack_type": "magic",
+      "attack_elemental": "poison",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.2,
+      "guard_fly": 0.5,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.5,
+      "guard_freeze": 0.5,
+      "guard_shock": 0.5,
+      "guard_poison": 0.5,
+      "speed": 1.6,
+      "wait_action": 5,
+      "wait_spawn": 7,
+      "abilities": ["p_atk5","p_hp10","p_atk10","p_hp10","p_pop1","p_hp50","s_thunder","p_atk50","b_altar"]
+    },
+    {
+      "id": 76,
+      "name_id": "sylph",
+      "name_str": "Sylph",
+      "desc": "Haven unit",
+      "rank": 3,
+      "pop": 2,
+      "health": 90,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 40,
+      "attack_type": "magic",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.2,
+      "guard_fly": 0.5,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.5,
+      "guard_freeze": 0.5,
+      "guard_shock": 0.5,
+      "guard_poison": 0.5,
+      "speed": 1,
+      "wait_action": 5,
+      "wait_spawn": 7,
+      "abilities": ["p_atk5","p_hp10","p_atk10","p_hp10","p_pop1","p_hp50","s_heal2","p_atk50","b_altar"]
+    },
+    {
+      "id": 77,
+      "name_id": "tiger",
+      "name_str": "Tiger Rider",
+      "desc": "Underworld unit",
+      "rank": 4,
+      "pop": 5,
+      "health": 500,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 70,
+      "attack_type": "strike",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.2,
+      "guard_fly": 0.4,
+      "guard_fatality": 0.4,
+      "guard_burn": 0.4,
+      "guard_freeze": 0.4,
+      "guard_shock": 0.4,
+      "guard_poison": 0.4,
+      "speed": 3,
+      "wait_action": 3.5,
+      "wait_spawn": 3.5,
+      "abilities": ["p_hp10","p_pop1","p_atk20","p_pop2","p_hp50","p_atk20","s_regen","p_atk50","p_hp100"]
+    },
+    {
+      "id": 78,
+      "name_id": "valkyrie",
+      "name_str": "Valkyrie",
+      "desc": "Haven unit",
+      "rank": 2,
+      "pop": 4,
+      "health": 250,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 40,
+      "attack_type": "pierce",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.4,
+      "guard_fly": 0.5,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.5,
+      "guard_freeze": 0.5,
+      "guard_shock": 0.5,
+      "guard_poison": 0.5,
+      "speed": 2,
+      "wait_action": 4,
+      "wait_spawn": 5,
+      "abilities": ["p_hp10","p_atk20","p_pop1","p_atk20","p_hp50","p_pop1","b_towerarrow","p_pop1","p_pop1"]
+    },
+    {
+      "id": 79,
+      "name_id": "zombie",
+      "name_str": "Zombie",
+      "desc": "Necropolis unit",
+      "rank": 4,
+      "pop": 2,
+      "health": 320,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 45,
+      "attack_type": "strike",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": -1,
+      "guard_stun": 0.6,
+      "guard_fly": 0.8,
+      "guard_fatality": 0.8,
+      "guard_burn": 0.6,
+      "guard_freeze": 0.6,
+      "guard_shock": 0.6,
+      "guard_poison": 0.6,
+      "speed": 1,
+      "wait_action": 3,
+      "wait_spawn": 4,
+      "abilities": ["p_hp10","p_pop1","p_atk20","p_pop1","p_hp100","p_atk50","b_wall","p_pop2","p_hp100"]
+    },
+    {
+      "id": 88,
+      "name_id": "witch3",
+      "name_str": "Broom Witch",
+      "desc": "Necropolis unit",
+      "rank": 3,
+      "pop": 2,
+      "health": 80,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 45,
+      "attack_type": "magic",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.2,
+      "guard_fly": 0.5,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.5,
+      "guard_freeze": 0.5,
+      "guard_shock": 0.5,
+      "guard_poison": 0.5,
+      "speed": 1.6,
+      "wait_action": 5,
+      "wait_spawn": 7,
+      "abilities": ["p_atk5","p_hp10","p_atk10","p_hp10","p_pop1","p_hp50","s_thunder","p_atk50","b_altar"]
+    },
+    {
+      "id": 89,
+      "name_id": "barbare",
+      "name_str": "Barbare",
+      "desc": "Haven unit",
+      "rank": 4,
+      "pop": 2,
+      "health": 650,
+      "unit_size": "big",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 75,
+      "attack_type": "slash",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.7,
+      "guard_fly": 0.7,
+      "guard_fatality": 0.7,
+      "guard_burn": 0.8,
+      "guard_freeze": 0.9,
+      "guard_shock": 0.9,
+      "guard_poison": 0.8,
+      "speed": 2.5,
+      "wait_action": 3.5,
+      "wait_spawn": 6,
+      "abilities": ["p_atk10","p_pop1","p_atk10","p_hp50","p_pop2","p_atk50","s_shield","p_hp50","p_hp250"]
+    },
+    {
+      "id": 90,
+      "name_id": "mermaid",
+      "name_str": "Mermaid",
+      "desc": "Haven unit",
+      "rank": 2,
+      "pop": 6,
+      "health": 130,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 40,
+      "attack_type": "magic",
+      "attack_elemental": "",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.2,
+      "guard_fly": 0.5,
+      "guard_fatality": 0.5,
+      "guard_burn": 0.5,
+      "guard_freeze": 0.5,
+      "guard_shock": 0.5,
+      "guard_poison": 0.5,
+      "speed": 1.5,
+      "wait_action": 3.5,
+      "wait_spawn": 4,
+      "abilities": ["p_atk5","p_hp10","p_atk10","p_hp10","p_pop2","p_atk20","s_arrow","p_hp50","p_pop4"]
+    },
+    {
+      "id": 91,
+      "name_id": "demon",
+      "name_str": "Demon",
+      "desc": "Underworld unit",
+      "rank": 6,
+      "pop": 1,
+      "health": 3500,
+      "unit_size": "medium",
+      "blood_color": "red",
+      "enable_hit": true,
+      "enable_move": true,
+      "attack": 150,
+      "attack_type": "pierce",
+      "attack_elemental": "fire",
+      "attack_target_alignment": "normal",
+      "resist_strike": 0,
+      "resist_slash": 0,
+      "resist_pierce": 0,
+      "resist_magic": 0,
+      "guard_stun": 0.6,
+      "guard_fly": 0.6,
+      "guard_fatality": 0.6,
+      "guard_burn": 1,
+      "guard_freeze": 0.6,
+      "guard_shock": 0.6,
+      "guard_poison": 0.6,
+      "speed": 3,
+      "wait_action": 3,
+      "wait_spawn": 40,
+      "abilities": ["p_atk20","p_atk20","p_hp100","p_atk20","p_atk20","p_hp100","p_atk20","p_atk20","p_hp100"]
     }
   ],
   "items": [
@@ -4004,6 +4388,377 @@
       "sounds": [
         {"frames":[73],"name":"se_swing","volume":0.5}
       ]
+    },
+    "centaur": {
+      "symbol": "centaur_mc",
+      "shots": [
+        {
+          "frames": [178],
+          "ammo": "ARROW",
+          "dy": -95,
+          "speed": 16,
+          "speedRandom": 8
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [178],
+          "name": "se_shoot",
+          "volume": 0.6
+        }
+      ]
+    },
+    "blackknight": {
+      "symbol": "black_knight_mc",
+      "hits": [
+        {
+          "frames": [146],
+          "targets": 3,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 1,
+          "knock": 4,
+          "fatality": 0.5,
+          "fx": {
+            "kind": "strike",
+            "dx": -100,
+            "dy": -40,
+            "scale": 1.5
+          },
+          "sounds": [
+            {
+              "name": "hit_stab2",
+              "volume": 0.6
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [143],
+          "name": "ss_swing",
+          "volume": 0.6
+        }
+      ]
+    },
+    "holypaladin": {
+      "symbol": "paladin4_mc",
+      "hits": [
+        {
+          "frames": [136],
+          "targets": 3,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 1,
+          "knock": 4,
+          "fatality": 0.5,
+          "fx": {
+            "kind": "strike",
+            "dx": -100,
+            "dy": -40,
+            "scale": 1.5
+          },
+          "sounds": [
+            {
+              "name": "hit_stab2",
+              "volume": 0.6
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [133],
+          "name": "ss_swing",
+          "volume": 0.6
+        }
+      ]
+    },
+    "pixie": {
+      "symbol": "pixie_mc",
+      "heals": [
+        {
+          "frames": [63,76],
+          "amount": 40
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [57],
+          "name": "se_heal2",
+          "volume": 0.3
+        }
+      ]
+    },
+    "sylph": {
+      "symbol": "sylph_mc",
+      "shots": [
+        {
+          "frames": [91],
+          "ammo": "MAGIC_BALL",
+          "dy": -40,
+          "dx": 20,
+          "speed": 16,
+          "speedRandom": 0,
+          "lift": 0
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [91],
+          "name": "se_swoosh",
+          "volume": 0.5
+        }
+      ]
+    },
+    "tiger": {
+      "symbol": "tigre_mc",
+      "hits": [
+        {
+          "frames": [68,76],
+          "targets": 1,
+          "mult": 0.1,
+          "effect": "stun",
+          "chance": 0,
+          "knock": 1,
+          "fatality": 0,
+          "fx": {
+            "kind": "slash",
+            "dx": -60,
+            "dy": -40,
+            "scale": 1
+          },
+          "sounds": [
+            {
+              "name": "hit_slash",
+              "volume": 0.4
+            }
+          ]
+        },
+        {
+          "frames": [98],
+          "targets": 3,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 0.6,
+          "knock": 3,
+          "fatality": 0.5,
+          "fx": {
+            "kind": "slash",
+            "dx": -60,
+            "dy": -40,
+            "scale": 1.5
+          },
+          "sounds": [
+            {
+              "name": "hit_slash2",
+              "volume": 0.6
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [95],
+          "name": "se_swing2",
+          "volume": 0.5
+        }
+      ]
+    },
+    "valkyrie": {
+      "symbol": "valkyrie_mc",
+      "shots": [
+        {
+          "frames": [79],
+          "ammo": "SPEAR",
+          "dy": -90,
+          "speed": 16,
+          "speedRandom": 8
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [79],
+          "name": "se_shoot2",
+          "volume": 0.6
+        }
+      ]
+    },
+    "zombie": {
+      "symbol": "zombie_mc",
+      "hits": [
+        {
+          "frames": [285],
+          "targets": 3,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 0.5,
+          "knock": 3,
+          "fatality": 0.2,
+          "fx": {
+            "kind": "crush",
+            "dx": -60,
+            "dy": -40,
+            "scale": 1.2
+          },
+          "sounds": [
+            {
+              "name": "hit_strike3",
+              "volume": 0.4
+            }
+          ]
+        }
+      ]
+    },
+    "witch3": {
+      "symbol": "witch3_mc",
+      "shots": [
+        {
+          "frames": [125],
+          "ammo": "WITCH_MAGIC",
+          "dy": -70,
+          "dx": 20,
+          "speed": 14,
+          "speedRandom": 0,
+          "aimed": true
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [125],
+          "name": "se_swoosh",
+          "volume": 0.5
+        }
+      ]
+    },
+    "barbare": {
+      "symbol": "barbare_mc",
+      "hits": [
+        {
+          "frames": [107],
+          "targets": 3,
+          "mult": 1,
+          "effect": "stun",
+          "chance": 0.8,
+          "knock": 4,
+          "fatality": 0.5,
+          "fx": {
+            "kind": "slash",
+            "dx": -90,
+            "dy": -50,
+            "scale": 1.5
+          },
+          "sounds": [
+            {
+              "name": "hit_slash2",
+              "volume": 0.6
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [105],
+          "name": "se_swing2",
+          "volume": 0.6
+        }
+      ]
+    },
+    "mermaid": {
+      "symbol": "mermaid_mc",
+      "shots": [
+        {
+          "frames": [135],
+          "ammo": "MERMAID_MAGIC",
+          "dy": -50,
+          "dx": 20,
+          "speed": 16,
+          "speedRandom": 0,
+          "lift": 0
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [135],
+          "name": "se_swoosh",
+          "volume": 0.5
+        }
+      ]
+    },
+    "demon": {
+      "symbol": "demon_mc",
+      "hits": [
+        {
+          "frames": [172],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "chance": 0.8,
+          "knock": 4,
+          "fatality": 0.4,
+          "fx": {
+            "kind": "fatal",
+            "dx": -100,
+            "dy": -60,
+            "scale": 1.8
+          },
+          "sounds": [
+            {
+              "name": "hit_ground3",
+              "volume": 0.5
+            }
+          ]
+        },
+        {
+          "frames": [196],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "chance": 0.8,
+          "knock": 4,
+          "fatality": 0.4,
+          "fx": {
+            "kind": "fatal",
+            "dx": -100,
+            "dy": -60,
+            "scale": 1.8
+          },
+          "sounds": [
+            {
+              "name": "hit_ground3",
+              "volume": 0.5
+            }
+          ]
+        },
+        {
+          "frames": [225],
+          "targets": 5,
+          "mult": 0.4,
+          "effect": "stun",
+          "chance": 0.8,
+          "knock": 4,
+          "fatality": 0.4,
+          "fx": {
+            "kind": "fatal",
+            "dx": -100,
+            "dy": -60,
+            "scale": 1.8
+          },
+          "sounds": [
+            {
+              "name": "hit_ground3",
+              "volume": 0.5
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "frames": [165,189,218],
+          "name": "se_fire",
+          "volume": 0.6
+        }
+      ]
     }
   },
   "ammo": {
@@ -4059,6 +4814,72 @@
       "element": "thunder",
       "hit": {"targets":3,"mult":0.5,"effect":"stun","chance":0.7,"knock":2,"fatality":1},
       "sounds": [{"name":"hit_strike","volume":0.6},{"name":"se_shock","volume":1}]
+    },
+    "MAGIC_BALL": {
+      "pierce": {
+        "hits": 3,
+        "every": 6
+      },
+      "gravity": 0,
+      "hit": {
+        "targets": 1,
+        "mult": 1,
+        "effect": "stun",
+        "chance": 1,
+        "knock": 4
+      },
+      "mark": "magic",
+      "sounds": [
+        {
+          "name": "hit_strike",
+          "volume": 0.5
+        }
+      ],
+      "symbol": "magic_ball_mc"
+    },
+    "WITCH_MAGIC": {
+      "pierce": {
+        "hits": 5,
+        "every": 6
+      },
+      "gravity": 0,
+      "hit": {
+        "targets": 1,
+        "mult": 0.8,
+        "effect": "stun",
+        "chance": 0.5,
+        "knock": 4
+      },
+      "mark": "magic",
+      "sounds": [
+        {
+          "name": "hit_strike",
+          "volume": 0.3
+        }
+      ],
+      "symbol": "witch_magic_mc"
+    },
+    "MERMAID_MAGIC": {
+      "pierce": {
+        "hits": 3,
+        "every": 6
+      },
+      "gravity": 0,
+      "hit": {
+        "targets": 1,
+        "mult": 1,
+        "effect": "stun",
+        "chance": 0.3,
+        "knock": 3
+      },
+      "mark": "magic",
+      "sounds": [
+        {
+          "name": "hit_strike",
+          "volume": 0.3
+        }
+      ],
+      "symbol": "mermaid_magic_mc"
     }
   },
   "magic": {

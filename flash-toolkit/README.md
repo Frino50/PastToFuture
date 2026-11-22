@@ -31,6 +31,10 @@ Prérequis : Node.js, pnpm (`pnpm install` à la racine) et Java (pour ffdec).
 | `anim` | Animations d'interface précalculées en HD |
 | `hd-sync` | Copie les assets de la version fidèle dans une version HD faite avec le moteur commun (la version Rust ne s'en sert pas) |
 
+**Aperçu des unités extraites d'un jeu** : `node flash-toolkit/tools/preview-units.mjs games/<jeu> [--hd]` écrit `apercu-unites.png` (une ligne par unité, en `standby`, `move`, `attack` et `dead`).
+
+**Ajouter des unités à la version Rust** (une commande, pas de code à écrire) : décrire les unités dans un fichier JSON (voir `games/ew4/units-to-add.json` : planche, numéro, nom, unité d'EW5 dont on reprend statistiques et attaque, niveau qui la débloque), puis `node flash-toolkit/tools/add-unit.mjs <spec.json> [--dry]`. L'outil fait les textures, `game.json`, les portraits provisoires et le Rust (`menu_data.rs`, `save.rs`) ; relancer `cargo test -p ew5 --test ew4_units` ensuite. Détails en tête de `tools/add-unit.mjs`.
+
 `compress-textures.py <source> <destination>` fait des textures BC7 (`.ktx2`) ; pour la version Rust, l'outil Rust `ew5-textures` fait le même format sans Python.
 
 ## Configuration (`games/<jeu>/game.config.mjs`)

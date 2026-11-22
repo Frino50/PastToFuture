@@ -5,6 +5,8 @@
 ### New
 
 - Two units from Epic War 4: the Phantom (beat stage 10 to unlock it) and the Yeti (beat Extra 4).
+- Seven more units from Epic War 4, unlocked by beating stages: Centaur (stage 2), Pixie (3), Sylph (4), Valkyrie (5), Black Knight (8), Holy Paladin (9) and Tiger Rider (11). Their portraits are placeholders, to be redrawn.
+- Five units from Epic War 3, unlocked by beating stages: Zombie (stage 1), Mermaid (6), Barbare (11), Broom Witch (12) and Demon (Extra 5). Their portraits are placeholders, to be redrawn.
 - Three heroes from Epic War 4, playable from the start: Popo the Epic Dwarf, Simon the Magician and Cassandra the Queen.
 
 ## 0.0.3

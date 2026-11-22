@@ -29,7 +29,9 @@ async function ensureEsrgan() {
   const zip = path.join(ESRGAN_DIR, '..', 'esrgan.zip');
   console.log('Téléchargement de Real-ESRGAN…');
   fs.writeFileSync(zip, Buffer.from(await (await fetch(ESRGAN_URL)).arrayBuffer()));
-  execFileSync('tar', ['-xf', zip, '-C', ESRGAN_DIR]);
+  // le tar de Windows (bsdtar) : celui de Git Bash prend « C: » pour un nom de machine
+  const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+  execFileSync(tar, ['-xf', zip, '-C', ESRGAN_DIR]);
   fs.rmSync(zip);
 }
 

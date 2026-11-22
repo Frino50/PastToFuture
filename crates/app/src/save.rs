@@ -296,7 +296,7 @@ impl Save {
         d.total_kill = Some(d.total_kill.unwrap_or(0.0).max(5000.0));
         d.items = vec![11; 30];
         for row in &game.units {
-            if row.id != hero && (row.id < 10 || row.id >= 80 || (63..=67).contains(&row.id)) {
+            if row.id != hero && (row.id < 10 || (80..=87).contains(&row.id) || (63..=67).contains(&row.id)) {
                 continue;
             }
             let abilities: Vec<i64> = (0..9)
@@ -439,6 +439,42 @@ impl Save {
         }
         if self.stage_value(34) > 0 {
             unlock(self, 70);
+        }
+        if self.stage_value(2) > 0 {
+            unlock(self, 72);
+        }
+        if self.stage_value(8) > 0 {
+            unlock(self, 73);
+        }
+        if self.stage_value(9) > 0 {
+            unlock(self, 74);
+        }
+        if self.stage_value(3) > 0 {
+            unlock(self, 75);
+        }
+        if self.stage_value(4) > 0 {
+            unlock(self, 76);
+        }
+        if self.stage_value(11) > 0 {
+            unlock(self, 77);
+        }
+        if self.stage_value(5) > 0 {
+            unlock(self, 78);
+        }
+        if self.stage_value(1) > 0 {
+            unlock(self, 79);
+        }
+        if self.stage_value(12) > 0 {
+            unlock(self, 88);
+        }
+        if self.stage_value(11) > 0 {
+            unlock(self, 89);
+        }
+        if self.stage_value(6) > 0 {
+            unlock(self, 90);
+        }
+        if self.stage_value(35) > 0 {
+            unlock(self, 91);
         }
         let all = |v: &[i64]| v.iter().all(|&x| x > 0);
         let hero = self.unit_ref(self.data.hero_id).abilities;
