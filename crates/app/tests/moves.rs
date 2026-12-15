@@ -19,6 +19,7 @@ fn battle_with(hero: &str, formation: &[&str], spell: Option<&str>, enemy_x: f64
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json")).ok()?).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 1,
         hero: hero.into(),
         formation: formation.iter().map(|&u| u.into()).collect(),
@@ -109,6 +110,7 @@ fn hero_dashes_stop_at_the_cave() {
     };
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 3,
         hero: "viegraf".into(),
         formation: vec!["hobbit".into(), "dwarf".into()],
@@ -118,7 +120,7 @@ fn hero_dashes_stop_at_the_cave() {
     let mut b = pollster::block_on(BattleScene::load(&assets, &data, &setup, 1)).unwrap().battle;
     let cave = (0..b.high()).find(|&i| kind_key(&b, i) == "portalcave").expect("caverne");
     let hero = b.hero().expect("héros");
-    b.set_flag(Squad::Hero, ew5::scene::MARCH_X);
+    b.set_flag(Squad::Hero(0), ew5::scene::MARCH_X);
     let mut attacks = 0;
     for step in 0..(60.0 / DT) as usize {
         b.step();
@@ -255,6 +257,7 @@ fn centaurion_spears_pierce() {
     };
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 1,
         hero: "viegraf".into(),
         formation: vec!["centaurion".into()],

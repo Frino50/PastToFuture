@@ -2,6 +2,7 @@
 //! dessine avec les briques d'interface à chaque image (`Screen::frame`) et renvoie, s'il y a
 //! lieu, l'écran suivant (`Nav`). L'enchaînement est dans `game.rs`.
 
+pub mod camp;
 pub mod cover;
 pub mod cutscene;
 pub mod formation;
@@ -35,6 +36,8 @@ pub enum Nav {
     /// une bataille, puis la carte
     Battle(i64),
     Formation,
+    /// le camp (arbre, équipe), ouvert depuis la carte (zone)
+    Camp(u8),
     Achievements,
     Options,
     Credits,

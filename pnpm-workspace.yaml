@@ -1,13 +1,4 @@
-# Espace de travail pnpm : l'utilitaire et les versions fidèles des jeux (les versions HD sont en
-# Rust, servies par Trunk).
-packages:
-  - flash-toolkit
-
-# dépendances autorisées à lancer leur script d'installation (binaires natifs)
-onlyBuiltDependencies:
-  - esbuild
-  - ffmpeg-static
-  - sharp
+# Pas de paquets locaux : le jeu est en Rust (voir Cargo.toml) ; seul wrangler sert, pour le site.
 
 # workerd ne sert qu'à « wrangler dev » : inutile pour mettre le site en ligne
 ignoredBuiltDependencies:

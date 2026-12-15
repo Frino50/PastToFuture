@@ -168,7 +168,7 @@ impl MapScreen {
     /// WorldMap.init : zones 2, 3, 4 débloquées après les niveaux 3, 6, 9.
     fn unlocked_areas(ctx: &GameCtx) -> [bool; 4] {
         let s = &ctx.save;
-        [true, s.stage_value(3) >= 1, s.stage_value(6) >= 1, s.stage_value(9) >= 1]
+        [true, s.stage_value(106) >= 1, s.stage_value(112) >= 1, s.stage_value(118) >= 1]
     }
 
     /// Boss d'un niveau (première unité « boss ») ; une variante ennemie montre le médaillon de
@@ -257,7 +257,7 @@ impl MapScreen {
         let (x, y) = (r[0] + 22.0 + 30.0, r[1] + 22.0 + (40.0 - 54.0) / 2.0);
         let mut nav = None;
         for (i, (label, to)) in [
-            ("Formation", Nav::Formation),
+            ("Camp", Nav::Camp(area)),
             ("Achievement", Nav::Achievements),
             ("Options", Nav::Options),
             ("Credits", Nav::Credits),

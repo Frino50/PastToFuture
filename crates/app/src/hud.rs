@@ -47,6 +47,10 @@ pub struct HudData {
     pub slots: Vec<HudSlot>,
     /// sorts (4 au plus) de chaque unité, par id de type
     pub spells: Vec<(String, Vec<HudSpell>)>,
+    /// les héros d'une bataille à bases (identifiant, sorte) ; vide : un seul héros, comme avant
+    pub heroes: Vec<(i64, String)>,
+    /// sorts communs à tous (le premier jeu de `spells`), montrés sans rien choisir
+    pub global_spells: bool,
 }
 
 /// L'état de la bataille que la barre affiche, à cette image.
@@ -63,6 +67,10 @@ pub struct HudState {
     pub mana: f64,
     pub mana_max: f64,
     pub speed: u8,
+    /// pour chaque héros : vie (0 à 1) et, mort, part du retour écoulée
+    pub heroes: Vec<(f64, Option<f64>)>,
+    /// PV des bases : joueur, ennemie
+    pub bases: [Option<(f64, f64)>; 2],
 }
 
 /// Ce que le joueur a demandé dans l'interface.
@@ -93,6 +101,8 @@ pub struct ResultInfo {
     pub unit_name: String,
     pub item_id: i64,
     pub item_name: String,
+    /// campagne à bases : le gain est de l'or
+    pub gold: bool,
 }
 
 impl HudData {
@@ -107,8 +117,11 @@ impl HudData {
 
     /// Sorts de la dernière unité choisie (showSpellList).
     pub fn shown_spells(&self, selected: &[Squad]) -> &[HudSpell] {
+        if self.global_spells {
+            return self.spells.first().map_or(&[], |(_, v)| v.as_slice());
+        }
         let ty = match selected.last() {
-            Some(Squad::Hero) => Some(self.hero_type.as_str()),
+            Some(Squad::Hero(_)) => Some(self.hero_type.as_str()),
             Some(&Squad::Slot(n)) => self.slots.get(n).map(|s| s.type_id.as_str()),
             None => None,
         };
@@ -120,6 +133,9 @@ impl HudData {
         let mut paths: Vec<String> = Vec::new();
         let mut add = |p: Option<[String; 2]>| paths.extend(p.into_iter().flatten());
         add(portrait_of(self.hero_id));
+        for (id, _) in &self.heroes {
+            add(portrait_of(*id));
+        }
         for s in &self.slots {
             add(portrait_of(s.unit_id));
         }
@@ -211,13 +227,24 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
     }
 
     // rangée : padding 0 40, éléments centrés, écart 26
+    let multi = data.heroes.len() > 1;
     let n = data.slots.len() as f64;
     let who_st = TextStyle::new(Face::Title, 14.0, rgb(LABEL)).spacing(2.0).upper();
     let who_w = ui.measure(&who_st, "All").max(ui.measure(&who_st, "Selected"));
-    let slots_w = if n > 0.0 { n * 96.0 + (n - 1.0) * 12.0 } else { 0.0 };
-    let orders_w = 14.0 + who_w + 12.0 + 124.0 + 12.0 + 124.0 + 14.0;
-    let spells_w = 4.0 * 70.0 + 3.0 * 14.0;
-    let total = 124.0 + slots_w + orders_w + spells_w + 220.0 + 4.0 * 26.0;
+    let groups = data.heroes.len() as f64;
+    let (hero_w, gap) = if multi { (0.0, 20.0) } else { (124.0, 26.0) };
+    let slots_w = if multi {
+        groups * 252.0 + (groups - 1.0) * 22.0
+    } else if n > 0.0 {
+        n * 96.0 + (n - 1.0) * 12.0
+    } else {
+        0.0
+    };
+    let ob_w = if multi { 100.0 } else { 124.0 };
+    let orders_w = 14.0 + who_w + 12.0 + ob_w + 12.0 + ob_w + 14.0;
+    let (spell_n, spell_step, spell_sz) = if multi { (3usize, 76.0, 64.0) } else { (4, 84.0, 70.0) };
+    let spells_w = spell_n as f64 * spell_step - (spell_step - spell_sz);
+    let total = hero_w + slots_w + orders_w + spells_w + 220.0 + 4.0 * gap;
     let row_x = (w - 1920.0) / 2.0;
     let mut x = row_x + 40.0 + (1840.0 - total) / 2.0;
 
@@ -232,9 +259,68 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
         }
     };
 
+    if multi {
+        // trois groupes : héros puis ses deux unités, touches 1 à 9
+        let count_st = TextStyle::new(Face::TextBold, 15.0, rgb(0xffffff));
+        for (g, (hero_id, _)) in data.heroes.iter().enumerate() {
+            let gx = x + g as f64 * (252.0 + 22.0);
+            let (hp, back) = st.heroes.get(g).copied().unwrap_or((0.0, None));
+            let hb = [gx, top, 84.0, BAR_H];
+            let face = [gx + 7.0, top + 20.0, 70.0, 70.0];
+            let paths = portrait_layers(*hero_id);
+            let sel = st.selected.contains(&Squad::Hero(g));
+            ui.medallion(face, &layers(&paths, false), true, Some(ring(sel, st.danger && hp > 0.0 && hp < 0.4)));
+            if back.is_some() {
+                // mort : voile sombre jusqu'au retour
+                ui.fill(face, [0.0, 0.0, 0.0, 0.55]);
+            }
+            if ui.hovered(hb) {
+                ui.lighten_disc(face[0] + 35.0, face[1] + 35.0, 35.0);
+            }
+            chip(ui, gx, top + 6.0, 22.0, 0.0, 1.0, &(3 * g + 1).to_string(), &key_st, &[(2.0, STEEL)], false);
+            match back {
+                Some(p) => ui.progress(gx + 4.0, top + 100.0, 76.0, p, Gauge::Spawn, 0.0),
+                None => ui.progress(gx + 4.0, top + 100.0, 76.0, hp, Gauge::Life, 0.0),
+            };
+            if ui.clicked(hb) {
+                actions.push(HudAction::Toggle(Squad::Hero(g)));
+            }
+            for s in 0..2 {
+                let i = g * 2 + s;
+                let Some(slot) = data.slots.get(i) else { continue };
+                let sx = gx + 84.0 + s as f64 * 84.0;
+                if slot.unit_id == 0 {
+                    // emplacement vide : un disque sombre, rien à choisir
+                    ui.board_rings([sx + 7.0, top + 20.0, 70.0, 70.0], &[(3.0, INK), (6.0, STEEL), (9.0, INK)]);
+                    ui.fill([sx + 7.0, top + 20.0, 70.0, 70.0], rgb(0x08090a));
+                    continue;
+                }
+                let b = [sx, top, 84.0, BAR_H];
+                let (count, spawn) = st.counts.get(i).copied().unwrap_or((0, 0.0));
+                let face = [sx + 7.0, top + 20.0, 70.0, 70.0];
+                let paths = portrait_layers(slot.unit_id);
+                ui.medallion(face, &layers(&paths, false), true, Some(ring(st.selected.contains(&Squad::Slot(i)), false)));
+                if back.is_some() {
+                    ui.fill(face, [0.0, 0.0, 0.0, 0.55]);
+                }
+                if ui.hovered(b) {
+                    ui.lighten_disc(face[0] + 35.0, face[1] + 35.0, 35.0);
+                }
+                chip(ui, sx, top + 6.0, 22.0, 0.0, 1.0, &(3 * g + 2 + s).to_string(), &key_st, &[(2.0, STEEL)], false);
+                ui.progress(sx + 4.0, top + 100.0, 76.0, spawn, Gauge::Spawn, 0.0);
+                let text = format!("{count}/{}", slot.pop);
+                let cw = (ui.measure(&count_st, &text) + 10.0).max(52.0);
+                chip(ui, sx + (84.0 - cw) / 2.0, top + 114.0, 52.0, 5.0, 0.0, &text, &count_st, &[(2.0, STEEL), (4.0, INK)], false);
+                if ui.clicked(b) {
+                    actions.push(HudAction::Toggle(Squad::Slot(i)));
+                }
+            }
+        }
+        x += slots_w + gap;
+    } else {
     // héros : touche 1
     let hero_box = [x, top, 124.0, BAR_H];
-    let hero_sel = st.selected.contains(&Squad::Hero);
+    let hero_sel = st.selected.contains(&Squad::Hero(0));
     let face = [x + 10.0, top + 11.0, 104.0, 104.0];
     let paths = portrait_layers(data.hero_id);
     ui.medallion(face, &layers(&paths, false), true, Some(ring(hero_sel, st.danger)));
@@ -244,7 +330,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
     chip(ui, x, top + 6.0, 22.0, 0.0, 1.0, "1", &key_st, &[(2.0, STEEL)], false);
     ui.progress(x, top + 127.0, 124.0, st.hero_hp, Gauge::Life, 0.0);
     if ui.clicked(hero_box) {
-        actions.push(HudAction::Toggle(Squad::Hero));
+        actions.push(HudAction::Toggle(Squad::Hero(0)));
     }
     x += 124.0 + 26.0;
 
@@ -300,6 +386,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
         }
     }
     x += slots_w + 26.0;
+    }
 
     // ordres de marche
     let ob = [x, top + 18.0, orders_w, 114.0];
@@ -316,20 +403,20 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
         let ry = ob[1] + 10.0 + row as f64 * 52.0;
         ui.label(&who_st, who, ob[0] + 14.0, ry + (42.0 - who_lh) / 2.0 + who_base);
         let bx = ob[0] + 14.0 + who_w + 12.0;
-        if ui.button([bx, ry, 124.0, 42.0], 1, back, 16.0, enabled) {
+        if ui.button([bx, ry, ob_w, 42.0], 1, back, if multi { 14.0 } else { 16.0 }, enabled) {
             actions.push(if row == 0 { HudAction::AllRetreat } else { HudAction::SelRetreat });
         }
-        if ui.button([bx + 136.0, ry, 124.0, 42.0], 1, fwd, 16.0, enabled) {
+        if ui.button([bx + ob_w + 12.0, ry, ob_w, 42.0], 1, fwd, if multi { 14.0 } else { 16.0 }, enabled) {
             actions.push(if row == 0 { HudAction::AllForward } else { HudAction::SelForward });
         }
     }
-    x += orders_w + 26.0;
+    x += orders_w + gap;
 
     // sorts de la dernière unité choisie
     let spells = data.shown_spells(&st.selected).to_vec();
     let cost_st = TextStyle::new(Face::TextBold, 15.0, rgb(MANA));
-    for n in 0..4 {
-        let c = [x + n as f64 * 84.0, top + 40.0, 70.0, 70.0];
+    for n in 0..spell_n {
+        let c = [x + n as f64 * spell_step, top + 40.0, spell_sz, spell_sz];
         let start = ui.out.len();
         let Some(sp) = spells.get(n) else {
             ui.board_rings(c, &[(3.0, INK), (6.0, STEEL), (9.0, INK)]);
@@ -370,7 +457,7 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
             actions.push(HudAction::Spell(n));
         }
     }
-    x += spells_w + 26.0;
+    x += spells_w + gap;
 
     // mana et menu
     let mana_k = TextStyle::new(Face::Title, 14.0, rgb(LABEL)).spacing(2.0).upper();
@@ -403,6 +490,18 @@ pub fn battle_bar(ui: &mut Ui, data: &HudData, st: &HudState) -> Vec<HudAction> 
         actions.push(HudAction::Menu);
     }
     actions
+}
+
+/// PV des deux bases, en haut de la fenêtre : la nôtre à gauche, celle de l'ennemi à droite.
+pub fn base_bars(ui: &mut Ui, st: &HudState) {
+    let w = (ui.w * 0.34).clamp(260.0, 560.0);
+    let lab = TextStyle::new(Face::Title, 13.0, rgb(LABEL)).spacing(2.0).upper();
+    for (team, (name, x)) in [("Your fortress", 24.0), ("Enemy fortress", ui.w - 24.0 - w)].into_iter().enumerate() {
+        let Some((hp, max)) = st.bases[team] else { continue };
+        ui.fill([x - 6.0, 10.0, w + 12.0, 50.0], [0.03, 0.03, 0.04, 0.6]);
+        ui.label(&lab, &format!("{name}  {}", hp.ceil()), x, 28.0);
+        ui.progress(x, 36.0, w, hp / max.max(1.0), Gauge::Life, 0.0);
+    }
 }
 
 /// Hauteur d'une barre en haut de la fenêtre réservée à la barre : le reste est le champ de
@@ -616,7 +715,7 @@ pub fn result_dialog(ui: &mut Ui, r: &ResultInfo) -> Vec<HudAction> {
     y += hh + 22.0;
     let col_w = (cw - 18.0 - 40.0) / 2.0;
     let (c1, c2) = (cx + 9.0, cx + 9.0 + col_w + 40.0);
-    ui.label(&head, "Battle Experience", c1, y + head_base);
+    ui.label(&head, if r.gold { "Gold Earned" } else { "Battle Experience" }, c1, y + head_base);
     ui.label(&head, "Reward", c2, y + head_base);
     let by = y + head_lh + 16.0;
     // expérience

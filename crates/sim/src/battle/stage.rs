@@ -50,21 +50,33 @@ impl Battle {
         self.mana = 0.0;
         self.mana_timer = 0.0;
         let start = self.setup.rules.start_flag;
-        self.hero_flag = start;
         self.boss.clear();
         self.portals.clear();
-        let hero_key = self.setup.hero.clone();
-        self.hero = self.spawn_known(
-            &hero_key,
-            0,
-            -100.0,
-            SpawnOpts {
-                group: Some(f64::from(HERO_GROUP)),
-                post: Some(start),
-                role: Some(Role::Hero),
-                ..Default::default()
-            },
-        );
+        self.bases = [None, None];
+        let n = self.setup.heroes.len();
+        self.hero_flag = vec![start; n];
+        self.hero_timer = vec![0.0; n];
+        self.hero_deaths = vec![0; n];
+        self.heroes = vec![None; n];
+        for h in 0..n {
+            self.heroes[h] = self.spawn_hero(h);
+        }
+        // les bases : structures au bout de chaque camp
+        for (team, base) in [self.setup.stage.player_base.clone(), self.setup.stage.enemy_base.clone()].into_iter().enumerate() {
+            let Some(b) = base else { continue };
+            self.bases[team] = self.spawn_known(
+                &b.kind,
+                team as u8,
+                b.x,
+                SpawnOpts {
+                    group: Some(f64::from(BASE_GROUPS[team])),
+                    hp: b.hp,
+                    role: Some(Role::Structure),
+                    y: Some(-LANE_DEPTH * 0.5),
+                    ..Default::default()
+                },
+            );
+        }
         for s in 0..self.setup.slots.len() {
             self.slot_flag[s] = start;
             self.slot_timer[s] = 0.0;
@@ -125,6 +137,44 @@ impl Battle {
                 timer: w.delay * 1.5,
             })
             .collect();
+    }
+
+    /// Avec des bases, la bataille se joue sur elles ; sans, c'est l'ancien niveau (boss et héros).
+    pub(super) fn with_bases(&self) -> bool {
+        self.setup.stage.enemy_base.is_some() && self.setup.stage.player_base.is_some()
+    }
+
+    /// Le héros n° h apparaît (au départ ou à son retour) : près de sa base, ou hors du terrain.
+    fn spawn_hero(&mut self, h: usize) -> Option<usize> {
+        let key = self.setup.heroes.get(h)?.clone();
+        let x = self.setup.stage.player_base.as_ref().map_or(-100.0, |b| b.x + 30.0);
+        let post = self.hero_flag[h];
+        self.spawn_known(
+            &key,
+            0,
+            x,
+            SpawnOpts {
+                group: Some(f64::from(hero_group(h))),
+                post: Some(post),
+                role: Some(Role::Hero),
+                ..Default::default()
+            },
+        )
+    }
+
+    /// Le héros n° h, s'il est en vie.
+    pub(super) fn hero_unit(&self, h: usize) -> Option<usize> {
+        self.heroes.get(h).copied().flatten().filter(|&i| self.is_alive_unit(i))
+    }
+
+    /// Le héros dont dépend l'emplacement s (deux emplacements par héros).
+    pub(super) fn slot_hero(&self, s: usize) -> usize {
+        (s / 2).min(self.setup.heroes.len().saturating_sub(1))
+    }
+
+    /// Le héros de ce corps, si c'en est un.
+    fn hero_index(&self, i: usize) -> Option<usize> {
+        self.heroes.iter().position(|&x| x == Some(i))
     }
 
     pub(super) fn spawn_known(&mut self, name: &str, team: u8, x: f64, opts: SpawnOpts) -> Option<usize> {
@@ -227,10 +277,11 @@ impl Battle {
         });
         let x = x.min(self.setup.length).max(0.0);
         match squad {
-            Squad::Hero => {
-                self.hero_flag = x;
-                self.command_group(0, HERO_GROUP, x);
+            Squad::Hero(h) if h < self.heroes.len() => {
+                self.hero_flag[h] = x;
+                self.command_group(0, hero_group(h), x);
             }
+            Squad::Hero(_) => {}
             Squad::Slot(s) if s < self.setup.slots.len() => {
                 self.slot_flag[s] = x;
                 let g = self.setup.slots[s].group;
@@ -314,7 +365,19 @@ impl Battle {
         if self.result.is_some() {
             return;
         }
-        if Some(i) == self.hero {
+        if self.with_bases() {
+            if Some(i) == self.bases[1] {
+                self.result = Some(Outcome::Win);
+            } else if Some(i) == self.bases[0] {
+                self.result = Some(Outcome::Lose);
+            } else if let Some(h) = self.hero_index(i) {
+                // un héros mort revient seul : plus longtemps à chaque mort
+                self.hero_deaths[h] += 1;
+                let base = nonzero_or(Some(self.setup.rules.hero_respawn), 200.0) / 24.0;
+                let growth = nonzero_or(Some(self.setup.rules.hero_respawn_growth), 1.5);
+                self.hero_timer[h] = base * growth.powi(self.hero_deaths[h] as i32 - 1);
+            }
+        } else if self.heroes.first().copied().flatten() == Some(i) {
             self.result = Some(Outcome::Lose);
         } else if let Some(p) = self.boss.iter().position(|&b| b == i) {
             self.boss.remove(p);
@@ -334,9 +397,26 @@ impl Battle {
                 self.mana_timer -= 24.0 / FLASH_FPS;
                 self.mana = self.setup.rules.mana_max.min(self.mana + 1.0);
             }
+            if self.with_bases() {
+                for h in 0..self.heroes.len() {
+                    let Some(i) = self.heroes[h] else { continue };
+                    if self.u.state[i] != State::Dead {
+                        continue;
+                    }
+                    self.hero_timer[h] -= DT;
+                    if self.hero_timer[h] <= 0.0 {
+                        self.remove(i);
+                        self.heroes[h] = self.spawn_hero(h);
+                    }
+                }
+            }
             for s in 0..self.setup.slots.len() {
                 let slot = self.setup.slots[s].clone();
                 if self.group_count[slot.group as usize] as f64 >= slot.pop {
+                    continue;
+                }
+                // sans son héros, un emplacement ne fait rien sortir
+                if self.with_bases() && self.hero_unit(self.slot_hero(s)).is_none() {
                     continue;
                 }
                 self.slot_timer[s] -= DT;
@@ -362,10 +442,11 @@ impl Battle {
                 };
                 let y = -self.random.next_f64() * LANE_DEPTH;
                 let post = self.slot_flag[s] - 50.0 + self.random.next_f64() * 100.0;
+                let from = self.setup.stage.player_base.as_ref().map_or(-100.0, |b| b.x + 30.0);
                 self.spawn(
                     kind,
                     0,
-                    -100.0,
+                    from,
                     y,
                     &SpawnOpts {
                         group: Some(slot.group as f64),
@@ -385,13 +466,15 @@ impl Battle {
                 }
                 self.waves[w].timer = self.waves[w].delay + self.random.next_f64() * 50.0 / FLASH_FPS;
                 let (pool, level) = (self.waves[w].pool.clone(), self.waves[w].level);
-                let x = self.setup.length + 100.0 + self.random.next_f64() * 100.0;
+                let from = self.setup.stage.enemy_base.as_ref().map_or(self.setup.length + 100.0, |b| b.x - 30.0);
+                let x = from + self.random.next_f64() * 100.0;
                 let post = self.random.next_f64() * 100.0 - 50.0;
                 self.spawn_from_pool(&pool, level, x, wave_group, post);
             }
         }
         self.world_step();
-        if self.hero.is_some_and(|h| self.u.state[h] == State::Dead) && self.result.is_none() {
+        let first_dead = self.heroes.first().copied().flatten().is_some_and(|h| self.u.state[h] == State::Dead);
+        if !self.with_bases() && first_dead && self.result.is_none() {
             self.result = Some(Outcome::Lose);
         }
     }
@@ -440,17 +523,45 @@ impl Battle {
     pub fn kills(&self) -> [u32; 2] {
         self.kills
     }
-    /// Vie du héros, de 0 à 1 (heroHp).
+    /// Vie du héros, de 0 à 1 (heroHp) : le premier héros.
     pub fn hero_hp(&self) -> f64 {
-        self.hero.map_or(0.0, |i| f64::from(self.u.hp[i]) / f64::from(self.u.max_hp[i]))
+        self.hero_hp_of(0)
+    }
+    /// Vie du héros n° h, de 0 à 1 (0 : mort ou pas encore revenu).
+    pub fn hero_hp_of(&self, h: usize) -> f64 {
+        self.hero_unit(h).map_or(0.0, |i| f64::from(self.u.hp[i]) / f64::from(self.u.max_hp[i]))
+    }
+    /// Nombre de héros.
+    pub fn hero_count(&self) -> usize {
+        self.heroes.len()
+    }
+    /// Le héros n° h, mort : part (0 à 1) du temps de retour écoulée ; None s'il est en vie.
+    pub fn hero_respawn(&self, h: usize) -> Option<f64> {
+        let i = self.heroes.get(h).copied().flatten()?;
+        if self.u.state[i] != State::Dead {
+            return None;
+        }
+        let base = nonzero_or(Some(self.setup.rules.hero_respawn), 200.0) / 24.0;
+        let growth = nonzero_or(Some(self.setup.rules.hero_respawn_growth), 1.5);
+        let total = base * growth.powi(self.hero_deaths[h] as i32 - 1);
+        Some((1.0 - self.hero_timer[h] / total).clamp(0.0, 1.0))
+    }
+    /// PV d'une base (0 joueur, 1 ennemie) : (points, maximum), si le niveau en a une.
+    pub fn base_hp(&self, team: usize) -> Option<(f64, f64)> {
+        let i = self.bases.get(team).copied().flatten()?;
+        Some((f64::from(self.u.hp[i]).max(0.0), f64::from(self.u.max_hp[i])))
     }
     /// Temps (s) avant le prochain renfort du groupe n.
     pub fn slot_timer(&self, n: usize) -> f64 {
         self.slot_timer[n]
     }
-    /// Numéro du héros (aucun avant le départ).
+    /// Numéro de l'unité du premier héros (aucune avant le départ).
     pub fn hero(&self) -> Option<usize> {
-        self.hero
+        self.heroes.first().copied().flatten()
+    }
+    /// Numéro de l'unité du héros n° h (son corps s'il est mort).
+    pub fn hero_of(&self, h: usize) -> Option<usize> {
+        self.heroes.get(h).copied().flatten()
     }
     pub fn setup(&self) -> &Setup {
         &self.setup

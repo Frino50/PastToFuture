@@ -658,20 +658,21 @@ impl Size {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(from = "i32", into = "i32")]
 pub enum Squad {
-    Hero,
+    /// le héros n° h (le premier : 0)
+    Hero(usize),
     Slot(usize),
 }
 
 impl From<i32> for Squad {
     fn from(v: i32) -> Self {
-        usize::try_from(v).map_or(Self::Hero, Self::Slot)
+        usize::try_from(v).map_or_else(|_| Self::Hero((-i64::from(v) - 1) as usize), Self::Slot)
     }
 }
 
 impl From<Squad> for i32 {
     fn from(s: Squad) -> Self {
         match s {
-            Squad::Hero => -1,
+            Squad::Hero(h) => -1 - h as i32,
             Squad::Slot(n) => n as i32,
         }
     }
@@ -711,11 +712,25 @@ pub struct StageWave {
     pub delay: f64,
 }
 
+/// Une base : une structure du niveau (château du joueur ou de l'ennemi) dont la destruction
+/// décide de la bataille.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct StageBase {
+    pub kind: String,
+    pub x: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hp: Option<f64>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Stage {
     pub units: Vec<StageUnit>,
     pub portals: Vec<StagePortal>,
     pub waves: Vec<StageWave>,
+    /// bases : avec elles, on gagne en détruisant la base ennemie et on perd avec la sienne
+    /// (sans elles : l'ancien niveau, boss à tuer et héros à garder en vie)
+    pub player_base: Option<StageBase>,
+    pub enemy_base: Option<StageBase>,
 }
 
 #[derive(Clone, Debug)]
@@ -748,6 +763,14 @@ pub struct Rules {
     /// unités en vie par portail, et sorties des vagues
     pub portal_max: usize,
     pub wave_max: usize,
+    /// retour d'un héros mort, en images Flash (0 : 200), × `hero_respawn_growth` à chaque mort (0 : 1,5)
+    #[serde(default)]
+    pub hero_respawn: f64,
+    #[serde(default)]
+    pub hero_respawn_growth: f64,
+    /// rythme de la bataille : 1 = vitesses d'origine, moins = plus lent (0 : 1)
+    #[serde(default)]
+    pub pace: f64,
 }
 
 /// Tout ce qu'il faut pour une bataille.
@@ -756,7 +779,8 @@ pub struct Setup {
     pub fps: f64,
     pub length: f64,
     pub rules: Rules,
-    pub hero: String,
+    /// sortes des héros (3 au plus) ; l'emplacement n° s appartient au héros s / 2
+    pub heroes: Vec<String>,
     pub slots: Vec<Slot>,
     pub kinds: Vec<Kind>,
     pub fx_kinds: Vec<FxKind>,

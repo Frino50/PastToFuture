@@ -85,7 +85,7 @@ pub const ROSTER: [i64; 48] = [
     10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 61, 69, 70, 71, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
     62, 68, 72, 73, 74, 75, 76, 77, 78, 79, 88, 89, 90, 91,
 ];
-/// La 4e page reçoit les unités ajoutées avec flash-toolkit/tools/add-unit.mjs (15 au plus).
+/// La 4e page reçoit les unités ajoutées après coup (15 au plus).
 pub const ROSTER_PAGES: [&[i64]; 4] = [
     ROSTER.split_at(12).0,
     ROSTER.split_at(12).1.split_at(11).0,

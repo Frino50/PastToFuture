@@ -33,13 +33,18 @@ fn members<'a>(data: &'a GameData, name: &'a str) -> Vec<&'a str> {
     }
 }
 
-pub(super) fn stage_unit_names(data: &GameData, stage: &StageData, hero: &str, formation: &[String]) -> Vec<String> {
+pub(super) fn stage_unit_names(data: &GameData, stage: &StageData, heroes: &[String], formation: &[String]) -> Vec<String> {
     let mut names = Vec::new();
-    add_unique(&mut names, hero);
-    for n in formation {
+    for h in heroes {
+        add_unique(&mut names, h);
+    }
+    for n in formation.iter().filter(|n| !n.is_empty()) {
         for m in members(data, n) {
             add_unique(&mut names, m);
         }
+    }
+    for b in [&stage.player_base, &stage.enemy_base].into_iter().flatten() {
+        add_unique(&mut names, &b.kind);
     }
     for u in &stage.units {
         add_unique(&mut names, &u.unit);
@@ -71,12 +76,12 @@ pub fn stage_data(data: &GameData, id: i64) -> Result<&StageData, String> {
 pub fn required_assets(
     data: &GameData,
     stage_id: i64,
-    hero: &str,
+    heroes: &[String],
     formation: &[String],
     spells: &[String],
 ) -> Result<(Vec<String>, String), String> {
     let stage = stage_data(data, stage_id)?;
-    let mut names = stage_unit_names(data, stage, hero, formation);
+    let mut names = stage_unit_names(data, stage, heroes, formation);
     for sp in spells {
         if let Some(b) = data.spells.get(sp).and_then(|s| s.building.as_deref()) {
             add_unique(&mut names, b);
@@ -112,7 +117,7 @@ pub fn required_assets(
         }
         if !t.magic.is_empty() {
             // une unité du joueur peut recevoir un élément de son objet : toutes les magies
-            if n == hero || formation.contains(n) {
+            if heroes.contains(n) || formation.contains(n) {
                 for m in data.magic.values() {
                     add_unique(&mut symbols, &m.symbol);
                 }
@@ -158,7 +163,8 @@ pub struct AnimInfo {
 
 /// Ce que la partie apporte : héros, formation, compétences et objets.
 pub struct BattleParty<'a> {
-    pub hero: &'a str,
+    /// les héros (3 au plus) ; l'emplacement n° s de la formation appartient au héros s / 2
+    pub heroes: &'a [String],
     pub formation: &'a [String],
     pub bonus: &'a dyn Fn(&str) -> Option<PlayerBonus>,
 }
@@ -180,14 +186,16 @@ pub fn prepare_battle(
     anim: &dyn Fn(&str) -> Option<AnimInfo>,
 ) -> Result<Prepared, String> {
     let stage = stage_data(data, stage_id)?.clone();
-    let mut names = stage_unit_names(data, &stage, party.hero, party.formation);
+    let mut names = stage_unit_names(data, &stage, party.heroes, party.formation);
     for b in BUILDINGS {
         add_unique(&mut names, b);
     }
     add_spawned(data, &mut names);
     let mut types: Vec<UnitType> = names.iter().filter_map(|n| unit_type_from(data, n, None).ok()).collect();
     let mut player = Vec::new();
-    add_unique(&mut player, party.hero);
+    for h in party.heroes {
+        add_unique(&mut player, h);
+    }
     for n in party.formation {
         add_unique(&mut player, n);
     }
@@ -212,9 +220,16 @@ pub fn prepare_battle(
         kinds.push(world_kind(data, &t, &a, fps));
         available.push(t);
     }
-    let hero_key = format!("+{}", party.hero);
-    if !available.iter().any(|t| t.key == hero_key) {
-        return Err(format!("Héros non chargé : {}", party.hero));
+    let mut heroes = Vec::new();
+    for h in party.heroes {
+        let key = format!("+{h}");
+        if !available.iter().any(|t| t.key == key) {
+            return Err(format!("Héros non chargé : {h}"));
+        }
+        heroes.push(key);
+    }
+    if heroes.is_empty() {
+        return Err("Aucun héros".to_string());
     }
     let slots = party
         .formation
@@ -222,6 +237,15 @@ pub fn prepare_battle(
         .take(6)
         .enumerate()
         .filter_map(|(n, name)| {
+            // emplacement vide : il garde sa place (2 par héros) mais ne fait rien sortir
+            if name.is_empty() {
+                return Some(Slot {
+                    kinds: Vec::new(),
+                    group: 10 + n as u8,
+                    pop: 0.0,
+                    spawn_delay: 0.0,
+                });
+            }
             let kinds: Vec<usize> = members(data, name)
                 .iter()
                 .filter_map(|m| available.iter().position(|t| t.key == format!("+{m}")))
@@ -316,8 +340,15 @@ pub fn prepare_battle(
     let setup = Setup {
         fps,
         length: stage.length,
-        rules: data.rules.clone(),
-        hero: hero_key,
+        rules: {
+            // le rythme lent ne vaut que pour les niveaux à bases
+            let mut r = data.rules.clone();
+            if stage.player_base.is_none() || stage.enemy_base.is_none() {
+                r.pace = 0.0;
+            }
+            r
+        },
+        heroes,
         slots,
         kinds,
         fx_kinds,
@@ -329,6 +360,8 @@ pub fn prepare_battle(
             units: stage.units.clone(),
             portals: stage.portals.clone(),
             waves: stage.waves.clone(),
+            player_base: stage.player_base.clone(),
+            enemy_base: stage.enemy_base.clone(),
         },
         pools,
         variants,

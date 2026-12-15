@@ -73,6 +73,17 @@ pub fn soft_disc(out: &mut Vec<Instance>, cx: f64, cy: f64, r: f64, blur: f64, c
     );
 }
 
+/// Trait plein de (x1, y1) à (x2, y2), d'épaisseur `w`.
+pub fn line(out: &mut Vec<Instance>, (x1, y1): (f64, f64), (x2, y2): (f64, f64), w: f64, color: Color) {
+    let len = (x2 - x1).hypot(y2 - y1);
+    if len <= 0.0 {
+        return;
+    }
+    let deg = (y2 - y1).atan2(x2 - x1).to_degrees();
+    let (cx, cy) = ((x1 + x2) / 2.0, (y1 + y2) / 2.0);
+    push_rotated(out, solid(color, SOLID, [0.0; 2]), [cx - len / 2.0, cy - w / 2.0, len, w], deg);
+}
+
 /// Pièce tournée de `deg` degrés (sens horaire, écran) autour du centre du rectangle.
 pub fn push_rotated(out: &mut Vec<Instance>, p: [u32; 4], [x, y, w, h]: Rect, deg: f64) {
     let (s, c) = deg.to_radians().sin_cos();

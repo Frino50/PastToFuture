@@ -45,6 +45,9 @@ pub fn scene_scale(w: f64, h: f64) -> f64 {
 pub struct GameSetup {
     pub stage: i64,
     pub hero: String,
+    /// les héros de la bataille (3 au plus ; les emplacements 2 h et 2 h + 1 de la formation sont
+    /// à celui de rang h) ; vide : le héros `hero` seul
+    pub heroes: Vec<String>,
     pub formation: Vec<String>,
     /// sorts appris, par unité (héros et formation)
     pub spells: Vec<(String, Vec<String>)>,
@@ -52,6 +55,15 @@ pub struct GameSetup {
 }
 
 impl GameSetup {
+    /// Les héros de la bataille.
+    pub fn hero_list(&self) -> Vec<String> {
+        if self.heroes.is_empty() {
+            vec![self.hero.clone()]
+        } else {
+            self.heroes.clone()
+        }
+    }
+
     /// Tous les sorts (ce qui doit être chargé).
     pub fn all_spells(&self) -> Vec<String> {
         self.spells.iter().flat_map(|(_, v)| v.iter().cloned()).collect()
@@ -115,7 +127,7 @@ pub struct BattleScene {
 impl BattleScene {
     pub async fn load(assets: &Assets, data: &GameData, setup: &GameSetup, seed: u32) -> Result<Self, String> {
         let spells = setup.all_spells();
-        let (symbols, bg) = required_assets(data, setup.stage, &setup.hero, &setup.formation, &spells)?;
+        let (symbols, bg) = required_assets(data, setup.stage, &setup.hero_list(), &setup.formation, &spells)?;
         let font = load_font(&assets.read(DAMAGE_FONT).await?)?;
         let (sheet, glyphs) = glyph_sheet(&font);
         // ce que la barre affiche, connu avant le chargement des planches
@@ -127,6 +139,11 @@ impl BattleScene {
             hero_type: setup.hero.clone(),
             ..Default::default()
         };
+        let multi = stage.player_base.is_some() && stage.enemy_base.is_some();
+        if multi {
+            hud.global_spells = true;
+            hud.heroes = setup.hero_list().iter().map(|h| (unit_row(h).map_or(0, |u| u.id), h.clone())).collect();
+        }
         for (unit, names) in &setup.spells {
             let list = names
                 .iter()
@@ -142,7 +159,15 @@ impl BattleScene {
             hud.spells.push((unit.clone(), list));
         }
         for unit in &setup.formation {
-            if let Some(u) = unit_row(unit) {
+            if unit.is_empty() {
+                // emplacement vide (campagne) : gardé pour que les suivants restent à leur héros
+                hud.slots.push(HudSlot {
+                    unit_id: 0,
+                    name: String::new(),
+                    pop: 0.0,
+                    type_id: String::new(),
+                });
+            } else if let Some(u) = unit_row(unit) {
                 hud.slots.push(HudSlot {
                     unit_id: u.id,
                     name: u.name_str.clone(),
@@ -160,8 +185,9 @@ impl BattleScene {
         extras.extend(ui_load.take_sheets());
         let atlas = load_unit_atlas(assets, &symbols, Some(&bg), extras, TEXTURE_PAGE).await?;
         let ui = ui_load.finish(&atlas.extras, 2, atlas.rgba_page);
+        let heroes = setup.hero_list();
         let party = BattleParty {
-            hero: &setup.hero,
+            heroes: &heroes,
             formation: &setup.formation,
             bonus: &bonus,
         };
@@ -381,6 +407,7 @@ impl BattleScene {
             unit_name,
             item_id,
             item_name,
+            gold: false,
         });
     }
 
@@ -421,6 +448,8 @@ impl BattleScene {
             mana: b.mana,
             mana_max: b.setup().rules.mana_max,
             speed: self.speed as u8,
+            heroes: (0..b.hero_count()).map(|h| (b.hero_hp_of(h), b.hero_respawn(h))).collect(),
+            bases: [b.base_hp(0), b.base_hp(1)],
         }
     }
 
@@ -478,6 +507,7 @@ impl BattleScene {
             order_cursor(&mut self.ui, &c);
         }
         let state = self.hud_state();
+        crate::hud::base_bars(&mut self.ui, &state);
         let mut actions = battle_bar(&mut self.ui, &self.hud, &state);
         if let Some(b) = &self.banner {
             b.draw(&mut self.ui);
@@ -572,7 +602,7 @@ impl BattleScene {
 
     /// Groupes que le joueur commande avec « tout le monde » : le héros et ses groupes.
     pub fn all(&self) -> Vec<Squad> {
-        std::iter::once(Squad::Hero).chain(self.slots()).collect()
+        (0..self.battle.hero_count()).map(Squad::Hero).chain(self.slots()).collect()
     }
 
     /// Les groupes de la formation.
@@ -665,9 +695,18 @@ impl BattleScene {
             .strip_prefix("Digit")
             .or_else(|| code.strip_prefix("Numpad"))
             .and_then(|d| d.parse::<usize>().ok());
-        if let Some(n @ 1..=7) = digit {
-            // 1 : le héros ; 2 à 7 : les groupes
-            let sel = if n == 1 { Squad::Hero } else { Squad::Slot(n - 2) };
+        if let Some(n @ 1..=9) = digit {
+            // 1 : le héros ; 2 à 7 : les groupes ; avec 3 héros : 3 touches par héros
+            let sel = if self.hud.heroes.len() > 1 {
+                match (n - 1) % 3 {
+                    0 => Squad::Hero((n - 1) / 3),
+                    r => Squad::Slot((n - 1) / 3 * 2 + r - 1),
+                }
+            } else if n == 1 {
+                Squad::Hero(0)
+            } else {
+                Squad::Slot(n - 2)
+            };
             if self.all().contains(&sel) {
                 self.selected = vec![sel];
                 self.spell = None;
@@ -686,7 +725,7 @@ impl BattleScene {
             "KeyN" => self.act(HudAction::SelForward),
             "KeyB" => self.act(HudAction::SelRetreat),
             "KeyS" => {
-                self.selected = vec![Squad::Hero];
+                self.selected = vec![Squad::Hero(0)];
                 self.act(HudAction::SelRetreat);
             }
             "KeyP" => self.act(HudAction::Menu),

@@ -299,6 +299,6 @@ impl Battle {
     }
 
     pub(super) fn attack_delay(&mut self, wait_action: f64) -> f64 {
-        (wait_action * 24.0 + self.random.next_f64() * 24.0) / FLASH_FPS
+        (wait_action * 24.0 + self.random.next_f64() * 24.0) / FLASH_FPS / nonzero_or(Some(self.setup.rules.pace), 1.0)
     }
 }

@@ -155,6 +155,7 @@ fn snapshot(b: &Battle) -> u32 {
 /// Rejoue un scénario : empreintes tous les 100 pas.
 fn replay(assets: &Assets, data: &GameData, s: &Scenario) -> Vec<u32> {
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: s.stage,
         hero: s.hero.clone(),
         formation: s.formation.clone(),

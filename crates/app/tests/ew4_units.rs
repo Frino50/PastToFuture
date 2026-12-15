@@ -1,4 +1,4 @@
-//! Unités venues d'Epic War 4 (planches extraites avec flash-toolkit) : le Yeti et le Phantom
+//! Unités venues d'Epic War 4 (planches extraites du jeu d'origine) : le Yeti et le Phantom
 //! entrent en bataille, avancent (le Yeti par à-coups) et frappent l'ennemi aux images de leur
 //! attaque reprises du code d'origine (Yeti.as : image 236, Phantom.as : image 75).
 
@@ -14,6 +14,7 @@ fn battle(unit: &str, enemy_x: f64) -> Option<Battle> {
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json")).ok()?).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 1,
         hero: "viegraf".into(),
         formation: vec![unit.into()],
@@ -99,7 +100,7 @@ fn first_damage(unit: &str, seconds: f64) -> Option<f64> {
     panic!("{unit} : {} mais n'a rien frappé en {seconds} s", if seen { "sorti" } else { "jamais sorti" });
 }
 
-/// Les unités ajoutées avec flash-toolkit/tools/add-unit.mjs (games/ew4/units-to-add.json).
+/// Les unités ajoutées d'Epic War 4 (la liste est dans le test).
 #[test]
 fn added_ew4_units_fight() {
     // (le Pixie soigne ses alliés au lieu de frapper : pas de dégâts à mesurer)
@@ -112,7 +113,7 @@ fn added_ew4_units_fight() {
     }
 }
 
-/// Les unités d'Epic War 3 ajoutées avec flash-toolkit/tools/add-unit.mjs (games/ew3/units-to-add.json).
+/// Les unités d'Epic War 3 ajoutées (la liste est dans le test).
 #[test]
 fn added_ew3_units_fight() {
     for unit in ["zombie", "witch3", "barbare", "mermaid", "demon"] {

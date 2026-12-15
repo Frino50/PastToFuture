@@ -41,6 +41,10 @@ fn js_number<S: serde::Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
     }
 }
 
+fn is_zero(v: &i64) -> bool {
+    *v == 0
+}
+
 fn js_number_opt<S: serde::Serializer>(v: &Option<f64>, s: S) -> Result<S::Ok, S::Error> {
     match v {
         Some(v) => js_number(v, s),
@@ -132,6 +136,25 @@ pub struct SaveData {
     /// total_kill
     #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "js_number_opt")]
     pub total_kill: Option<f64>,
+    // --- campagne façon EW4 (voir war.rs) ---
+    /// victoires de chaque niveau de la campagne (101 à 125)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub war: Vec<i64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub war_init: bool,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub gold: i64,
+    /// niveau de chaque nœud de l'arbre
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tree: BTreeMap<String, i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub squad_heroes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub squad_units: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub squad_spells: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hero_items: Vec<i64>,
 }
 
 /// Succès (WorldMapAchievement) : nom, description, récompense.
@@ -214,12 +237,8 @@ impl Save {
     }
 
     fn cleared(d: &SaveData) -> usize {
-        d.stage_normal
-            .iter()
-            .chain(&d.stage_extra)
-            .chain(&d.stage_trial)
-            .filter(|&&v| v >= 1)
-            .count()
+        let old = d.stage_normal.iter().chain(&d.stage_extra).chain(&d.stage_trial).filter(|&&v| v >= 1).count();
+        old.max(d.war.iter().filter(|&&v| v >= 1).count())
     }
 
     /// getStageClear : pourcentage des 25 niveaux gagnés au moins une fois.
@@ -275,6 +294,14 @@ impl Save {
             game_speed: None,
             achiev: None,
             total_kill: None,
+            war: Vec::new(),
+            war_init: false,
+            gold: 0,
+            tree: BTreeMap::new(),
+            squad_heroes: Vec::new(),
+            squad_units: Vec::new(),
+            squad_spells: Vec::new(),
+            hero_items: Vec::new(),
         }
     }
 
@@ -293,6 +320,7 @@ impl Save {
             *v = 1;
         }
         d.achiev = Some(vec![2; 10]);
+        d.war = vec![1; crate::war::WAR_COUNT];
         d.total_kill = Some(d.total_kill.unwrap_or(0.0).max(5000.0));
         d.items = vec![11; 30];
         for row in &game.units {
@@ -517,7 +545,9 @@ impl Save {
     pub fn stage_value(&self, id: i64) -> i64 {
         let d = &self.data;
         let at = |v: &Vec<i64>, i: i64| usize::try_from(i).ok().and_then(|i| v.get(i).copied()).unwrap_or(0);
-        if id >= 51 {
+        if id >= 101 {
+            at(&d.war, id - 101)
+        } else if id >= 51 {
             at(&d.stage_trial, id - 51)
         } else if id >= 31 {
             at(&d.stage_extra, id - 31)
@@ -533,7 +563,9 @@ impl Save {
                 *x += 1;
             }
         };
-        if id >= 51 {
+        if id >= 101 {
+            bump(&mut d.war, id - 101);
+        } else if id >= 51 {
             bump(&mut d.stage_trial, id - 51);
         } else if id >= 31 {
             bump(&mut d.stage_extra, id - 31);
@@ -569,6 +601,7 @@ impl Save {
                 let base = match kind.trim().trim_matches('"') {
                     "normal" => 0,
                     "extra" => 30,
+                    "war" => 100,
                     _ => 50,
                 };
                 self.stage_value(base + num)
@@ -590,6 +623,9 @@ impl Save {
     /// BattleResult : expérience au héros et aux unités équipées, unité / objet débloqués,
     /// victoire comptée. Renvoie ce que l'écran des résultats affiche.
     pub fn apply_result(&mut self, game: &GameData, stage: &StageData, win: bool, kills: f64) -> Rewards {
+        if crate::war::is_war(stage.id) {
+            return self.war_result(stage, win, kills);
+        }
         let mut exp = if win { stage.exp_reward.unwrap_or(0.0) } else { 0.0 };
         let mut bonus = (kills * 0.3).floor();
         if !win {

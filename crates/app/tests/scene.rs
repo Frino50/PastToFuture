@@ -17,6 +17,7 @@ fn battle_flow() {
     };
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 1,
         hero: "viegraf".into(),
         formation: vec!["hobbit".into(), "dwarf".into()],
@@ -34,8 +35,8 @@ fn battle_flow() {
 
     // choix d'un groupe, puis du héros : les sorts sont ceux du héros
     scene.act(HudAction::Toggle(Squad::Slot(0)));
-    scene.act(HudAction::Toggle(Squad::Hero));
-    assert_eq!(scene.selected, vec![Squad::Slot(0), Squad::Hero]);
+    scene.act(HudAction::Toggle(Squad::Hero(0)));
+    assert_eq!(scene.selected, vec![Squad::Slot(0), Squad::Hero(0)]);
     scene.battle.mana = 100.0;
     scene.act(HudAction::Spell(1));
     assert_eq!(scene.spell.as_ref().map(|s| s.0.as_str()), Some("s_shield"));

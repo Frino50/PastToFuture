@@ -613,9 +613,11 @@ impl Battle {
         let s = &self.setup.spells[key];
         let (kind, power, hit) = (s.kind, s.power, s.hit);
         if kind == SpellKind::Firstaid {
-            if let Some(h) = self.hero {
-                let amount = self.u.max_hp[h] as f64 * 0.6;
-                self.heal(h, amount);
+            for h in 0..self.heroes.len() {
+                if let Some(i) = self.hero_unit(h) {
+                    let amount = self.u.max_hp[i] as f64 * 0.6;
+                    self.heal(i, amount);
+                }
             }
             return;
         }

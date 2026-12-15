@@ -4,6 +4,7 @@
 
 ### New
 
+- Epic War 4 style campaign: 25 new, much harder stages where you destroy the enemy fortress (and lose if yours falls). Three heroes, two units each; a dead hero stops its units from spawning until it comes back (slower each time). Slower battle pace. Mana is only for spells, 3 global spells are equipped. Gold from battles pays an unlock tree (heroes, units, spells, items) in the new Camp screen. The old stages remain in the data for the reference tests only.
 - Two units from Epic War 4: the Phantom (beat stage 10 to unlock it) and the Yeti (beat Extra 4).
 - Seven more units from Epic War 4, unlocked by beating stages: Centaur (stage 2), Pixie (3), Sylph (4), Valkyrie (5), Black Knight (8), Holy Paladin (9) and Tiger Rider (11). Their portraits are placeholders, to be redrawn.
 - Five units from Epic War 3, unlocked by beating stages: Zombie (stage 1), Mermaid (6), Barbare (11), Broom Witch (12) and Demon (Extra 5). Their portraits are placeholders, to be redrawn.

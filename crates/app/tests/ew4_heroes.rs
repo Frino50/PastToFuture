@@ -16,6 +16,7 @@ fn battle(hero: &str, enemy_x: f64) -> Option<Battle> {
     let assets = Assets::new();
     let data = parse_game_data(&pollster::block_on(assets.read("data/game.json")).ok()?).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 1,
         hero: hero.into(),
         formation: vec![],
@@ -43,7 +44,7 @@ fn first_hit(hero: &str, hit: (&str, f64)) -> Option<f64> {
     let mut b = battle(hero, 600.0)?;
     let h = b.hero().expect("le héros");
     let enemy = (0..b.high()).find(|&i| i != h).expect("l'ennemi");
-    b.set_flag(Squad::Hero, ew5::scene::MARCH_X);
+    b.set_flag(Squad::Hero(0), ew5::scene::MARCH_X);
     for step in 0..(60.0 / DT) as usize {
         b.step();
         let heard = b
@@ -94,7 +95,7 @@ fn popo_ball_bursts_into_needles() {
         eprintln!("assets absents : test ignoré");
         return;
     };
-    b.set_flag(Squad::Hero, ew5::scene::MARCH_X);
+    b.set_flag(Squad::Hero(0), ew5::scene::MARCH_X);
     let count = |b: &Battle, name: &str| {
         let fx = b.effects();
         (0..b.fx_count())

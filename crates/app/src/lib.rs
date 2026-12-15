@@ -23,6 +23,7 @@ pub mod screens;
 pub mod storage;
 pub mod text;
 pub mod ui;
+pub mod war;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 

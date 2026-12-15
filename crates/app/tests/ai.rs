@@ -14,6 +14,7 @@ fn hit_boss_marches_to_hero() {
     };
     let data = parse_game_data(&bytes).unwrap();
     let setup = GameSetup {
+        heroes: Vec::new(),
         stage: 12,
         hero: "viegraf".into(),
         formation: vec!["hobbit".into()],

@@ -39,6 +39,12 @@ pub const DT: f64 = 1.0 / 30.0;
 pub const FF: f64 = FLASH_FPS / 30.0;
 /// Groupes du héros, des bâtiments du joueur et des ennemis venus des vagues.
 const HERO_GROUP: u8 = 1;
+/// Groupes des bases du joueur et de l'ennemi.
+const BASE_GROUPS: [u8; 2] = [5, 6];
+/// Groupe du héros n° h : le premier garde le groupe d'origine.
+fn hero_group(h: usize) -> u8 {
+    [HERO_GROUP, 3, 4][h.min(2)]
+}
 const BUILD_GROUP: u8 = 2;
 const WAVE_GROUP: u8 = 90;
 const LANE_DEPTH: f64 = 20.0;
@@ -180,8 +186,14 @@ pub struct Battle {
     pub mana: f64,
     mana_timer: f64,
     pub result: Option<Outcome>,
-    hero: Option<usize>,
-    hero_flag: f64,
+    /// unité (vivante ou son corps) de chaque héros
+    heroes: Vec<Option<usize>>,
+    hero_flag: Vec<f64>,
+    /// temps (s) avant le retour d'un héros mort
+    hero_timer: Vec<f64>,
+    hero_deaths: Vec<u32>,
+    /// bases : [joueur, ennemi]
+    bases: [Option<usize>; 2],
     slot_flag: Vec<f64>,
     slot_timer: Vec<f64>,
     waves: Vec<Wave>,
@@ -239,8 +251,11 @@ impl Battle {
             mana: 0.0,
             mana_timer: 0.0,
             result: None,
-            hero: None,
-            hero_flag: 0.0,
+            heroes: Vec::new(),
+            hero_flag: Vec::new(),
+            hero_timer: Vec::new(),
+            hero_deaths: Vec::new(),
+            bases: [None, None],
             slot_flag: vec![0.0; slots],
             slot_timer: vec![0.0; slots],
             waves: Vec::new(),

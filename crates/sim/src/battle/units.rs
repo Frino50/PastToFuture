@@ -97,7 +97,7 @@ impl Battle {
         u.max_hp[i] = hp;
         u.atk[i] = nonzero_or(opts.attack, k_attack) as f32;
         u.scale[i] = nonzero_or(opts.scale, 1.0) as f32;
-        u.speed[i] = (k_speed + self.random.next_f64() * 0.5 * FLASH_FPS) as f32;
+        u.speed[i] = ((k_speed + self.random.next_f64() * 0.5 * FLASH_FPS) * nonzero_or(Some(self.setup.rules.pace), 1.0)) as f32;
         let post = opts.post.unwrap_or(x) as f32;
         u.post[i] = post;
         u.move_to[i] = post;
@@ -175,9 +175,9 @@ impl Battle {
         self.u.alive[i] == 1 && self.u.state[i] != State::Dead
     }
 
-    /// Le héros, s'il est en vie.
+    /// Un héros en vie (le premier qui l'est).
     pub(super) fn hero_alive(&self) -> Option<usize> {
-        self.hero.filter(|&h| self.is_alive_unit(h))
+        (0..self.heroes.len()).find_map(|h| self.hero_unit(h))
     }
 
     pub(super) fn attack_of(&self, i: usize) -> f64 {

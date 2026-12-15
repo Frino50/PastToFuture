@@ -53,6 +53,7 @@ struct Args {
 fn parse_args() -> Result<Args, String> {
     let mut a = Args {
         setup: GameSetup {
+            heroes: Vec::new(),
             stage: 1,
             hero: "viegraf".into(),
             formation: vec!["hobbit".into(), "dwarf".into()],
@@ -97,6 +98,16 @@ fn parse_args() -> Result<Args, String> {
                     },
                 )];
             }
+            "--heroes" => {
+                let h = list(v()?);
+                if let Some(first) = h.first() {
+                    a.setup.hero = first.clone();
+                    let spells = std::mem::take(&mut a.setup.spells).into_iter().flat_map(|(_, s)| s).collect();
+                    a.setup.spells = vec![(first.clone(), spells)];
+                    a.setup.bonus = vec![(first.clone(), PlayerBonus::default())];
+                }
+                a.setup.heroes = h;
+            }
             "--formation" => a.setup.formation = list(v()?),
             "--spells" => a.setup.spells = vec![(a.setup.hero.clone(), list(v()?))],
             "--show" => a.show = Some(v()?),
@@ -129,6 +140,7 @@ fn screen_nav(name: &str) -> Result<Nav, String> {
         "cover" => Ok(Nav::Cover),
         "hero" => Ok(Nav::HeroSelect),
         "formation" => Ok(Nav::Formation),
+        "camp" => Ok(Nav::Camp(0)),
         "achievements" => Ok(Nav::Achievements),
         "options" => Ok(Nav::Options),
         "credits" => Ok(Nav::Credits),
@@ -192,7 +204,7 @@ fn capture(args: &Args, path: &str) -> Result<(), String> {
         _ => {}
     }
     // héros choisi : ses sorts s'affichent dans la barre
-    scene.selected = vec![ew5_sim::setup::Squad::Hero];
+    scene.selected = vec![ew5_sim::setup::Squad::Hero(0)];
     if let Some(x) = args.mouse {
         scene.mouse = Some((x, f64::from(h) / 2.0));
     }

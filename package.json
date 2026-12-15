@@ -2,11 +2,8 @@
   "name": "past-to-future",
   "private": true,
   "version": "0.0.3",
-  "description": "Epic War 5 refait en Rust (HD, 21:9), et l'outil d'extraction des jeux Flash",
+  "description": "Epic War 5 refait en Rust (HD, 21:9)",
   "scripts": {
-    "ew2": "node flash-toolkit/cli.mjs games/ew2",
-    "ew3": "node flash-toolkit/cli.mjs games/ew3",
-    "ew4": "node flash-toolkit/cli.mjs games/ew4",
     "ew5-rust:dev": "trunk serve",
     "ew5-rust:build": "trunk build && node asset-manifest.mjs dist/assets",
     "ew5-rust:deploy": "pnpm ew5-rust:build && wrangler pages deploy dist --project-name ew5-rust --branch main",

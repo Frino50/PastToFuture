@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::setup::{
     AmmoDef, AnimRange, AttackEvent, AttackType, Box4, Dash, Element, FxKind, Guards, HitFx, HitMark, HitParams, Kind, MagicDef, Resists,
-    Rules, Setup, Size, Slot, Sounds, Spawner, SpellDef, Stage, StagePortal, StageUnit, StageWave, Table, Variant,
+    Rules, Setup, Size, Slot, Sounds, Spawner, SpellDef, Stage, StageBase, StagePortal, StageUnit, StageWave, Table, Variant,
 };
 
 mod prepare;
@@ -258,6 +258,14 @@ pub struct StageData {
     pub units: Vec<StageUnit>,
     pub portals: Vec<StagePortal>,
     pub waves: Vec<StageWave>,
+    /// bases du niveau (voir `Stage`) ; absentes : l'ancien format
+    #[serde(default)]
+    pub player_base: Option<StageBase>,
+    #[serde(default)]
+    pub enemy_base: Option<StageBase>,
+    /// or gagné en détruisant la base ennemie
+    #[serde(default)]
+    pub gold_reward: f64,
     pub exp_reward: Option<f64>,
     pub bgm: Option<String>,
     pub unit_reward: Option<String>,
@@ -285,6 +293,29 @@ pub struct GameData {
     pub stages: Vec<StageData>,
     #[serde(default)]
     pub world_map: Value,
+    /// arbre de déblocage (héros, unités, sorts, objets)
+    #[serde(default)]
+    pub tree: Vec<TreeNode>,
+}
+
+/// Un nœud de l'arbre : un niveau par coût ; `req` : nœuds à avoir (`id` : niveau 1, `id:3` : niveau 3).
+#[derive(Deserialize, Clone, Debug)]
+pub struct TreeNode {
+    pub id: String,
+    /// hero, unit, spell ou item
+    pub kind: String,
+    pub name: String,
+    #[serde(default)]
+    pub req: Vec<String>,
+    pub costs: Vec<i64>,
+    /// acquis dès le début
+    #[serde(default)]
+    pub start: bool,
+    /// place dans le dessin de l'arbre (centre en 0, 0)
+    #[serde(default)]
+    pub x: f64,
+    #[serde(default)]
+    pub y: f64,
 }
 
 /// Compétences apprises (identifiants, 0 = non apprise) et objet porté d'une unité du joueur.

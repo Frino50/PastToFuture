@@ -46,8 +46,6 @@ cargo install wasm-bindgen-cli --version 0.2.129
 | `public/` | Assets du jeu et fichiers du site |
 | `references/` | Batailles de référence, rejouées par les tests |
 | `art/` | Sources des images refaites à la main ([README](art/README.md)) |
-| `flash-toolkit/` | L'outil d'extraction Node.js de l'original Flash (voir [flash-toolkit](flash-toolkit/README.md)) |
-| `games/ew4/` | Epic War 4 : ses unités extraites, dont le Yeti et le Phantom ([README](games/ew4/README.md)) |
 
 ## Où modifier quoi
 
@@ -77,7 +75,7 @@ cargo install wasm-bindgen-cli --version 0.2.129
 - **Grottes** : les ennemis sortent par l'entrée de la grotte, d'abord dans l'ombre, puis vont se poster devant, tout au long de la bataille et pas seulement quand le joueur approche ; une grotte par décor (forêt, ruines, désert, glace, lave).
 - **Vitesse** × 1, × 2 ou × 3, réglée dans les Options ou en bataille (touche M, menu), et gardée d'une bataille à l'autre ; pas de fenêtres surgissantes (aide, succès, « saving completed »).
 - **Pas de prologue** : une nouvelle partie commence directement sur la carte du monde.
-- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les Power Goblins après l'Extra 6 (un seul emplacement qui fait sortir les 5 goblins de ce niveau, un de chaque : rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres ; `team` de leur ligne dans `game.json`), le Dark Angel après l'Extra 7, l'Undying Primal (poison) après l'Épreuve 4 ; deux unités d'Epic War 4 : le Phantom après le niveau 10, le Yeti après l'Extra 4 (planches extraites avec `flash-toolkit`, voir `games/ew4`). Réserve de la formation : 5 unités par ligne, 3 lignes par page.
+- **Unités en plus**, débloquées sans succès (`achievement_update`, `save.rs`) : le Devil Goblin après le niveau 7, les Power Goblins après l'Extra 6 (un seul emplacement qui fait sortir les 5 goblins de ce niveau, un de chaque : rouge feu, vert poison, bleu glace, jaune foudre, rose ténèbres ; `team` de leur ligne dans `game.json`), le Dark Angel après l'Extra 7, l'Undying Primal (poison) après l'Épreuve 4 ; deux unités d'Epic War 4 : le Phantom après le niveau 10, le Yeti après l'Extra 4 (planches extraites du jeu d'origine, déjà dans `public/assets`). Réserve de la formation : 5 unités par ligne, 3 lignes par page.
 - **Héros en plus**, venus d'Epic War 4 et jouables dès le début : Popo the Epic Dwarf (4, tire au canon, en cloche, une boule à pointes qui explose en l'air et projette 11 aiguilles en étoile), Simon the Magician (5, sur son dragon, fait jaillir des pics de glace : trois coups), Cassandra the Queen (6, sur sa licorne, tire trois flèches de foudre). Chacun a son emplacement de sauvegarde ; l'écran des héros les range en deuxième colonne. Ils reprennent les thèmes musicaux des héros d'origine (`hero_theme`, `menu_data.rs`) et n'ont pas de fin écrite (la dernière victoire ramène à la carte).
 - **Brouillard et météo** calculés pour la largeur de l'écran ; la pluie et la neige tombent jusqu'à la barre du bas.
 - **Curseur** peint (pointe de lance, qui s'illumine sur ce qui est cliquable).

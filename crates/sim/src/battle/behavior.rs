@@ -252,12 +252,13 @@ impl Battle {
         let t = if d > 0.0 { before % d } else { before };
         let walk = &self.setup.kinds[kind].walk;
         // un pas qui finit le tour de marche en commence un autre
-        travel(walk, Anim::Move as usize, t)
+        let step = travel(walk, Anim::Move as usize, t)
             + if d > 0.0 && t + DT > d {
                 travel(walk, Anim::Move as usize, t - d)
             } else {
                 0.0
-            }
+            };
+        step * nonzero_or(Some(self.setup.rules.pace), 1.0)
     }
 
     fn fire(&mut self, i: usize, kind: usize, ev: AttackEvent) {

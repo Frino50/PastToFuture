@@ -19,6 +19,7 @@ use crate::gpu::Renderer;
 use crate::hud::ResultInfo;
 use crate::save::Save;
 use crate::scene::{scene_scale, BattleScene, GameSetup, TEXTURE_PAGE};
+use crate::screens::camp::CampScreen;
 use crate::screens::cover::CoverScreen;
 use crate::screens::cutscene::{parse_cutscenes, CutsceneScreen, Page};
 use crate::screens::formation::FormationScreen;
@@ -96,11 +97,15 @@ impl Game {
 
     /// Héros, formation, sorts et bonus de la sauvegarde pour une bataille (setupOf).
     pub fn setup_of(&self, stage: i64) -> GameSetup {
+        if crate::war::is_war(stage) {
+            return self.ctx.save.war_setup(&self.ctx.data, stage);
+        }
         let (data, save) = (&self.ctx.data, &self.ctx.save);
         let hero = save.hero_name(data);
         let formation = save.formation(data);
         let units: Vec<String> = std::iter::once(hero.clone()).chain(formation.iter().cloned()).collect();
         GameSetup {
+            heroes: Vec::new(),
             stage,
             spells: units.iter().map(|u| (u.clone(), save.spells_of(data, u))).collect(),
             bonus: units.iter().map(|u| (u.clone(), save.bonus(data, u))).collect(),
@@ -129,6 +134,9 @@ impl Game {
     async fn go(&mut self, nav: Nav) -> Result<(), String> {
         self.battle = None;
         self.screen = None;
+        if !matches!(nav, Nav::Cover | Nav::HeroSelect | Nav::Quit) {
+            self.ctx.save.ensure_war(&self.ctx.data);
+        }
         self.ui.clear_toast();
         self.music(&nav);
         if let Nav::Battle(stage) = nav {
@@ -147,7 +155,7 @@ impl Game {
             Nav::Map(area) => {
                 // GameFramework.achievementCheck : au plus un succès par arrivée sur la carte du
                 // monde (pas au retour d'un menu de la barre, ouvert par-dessus dans l'original)
-                let from_menu = matches!(self.nav, Nav::Achievements | Nav::Options | Nav::Credits | Nav::Formation);
+                let from_menu = matches!(self.nav, Nav::Achievements | Nav::Options | Nav::Credits | Nav::Formation | Nav::Camp(_));
                 if *area == 0 && !from_menu && self.ctx.save.achievement_update(&self.ctx.data) > 0 {
                     self.ctx.save.write();
                 }
@@ -155,6 +163,7 @@ impl Game {
                 Box::new(MapScreen::new(&self.ctx, *area))
             }
             Nav::Formation => Box::new(FormationScreen::new(&self.ctx, self.map_area)),
+            Nav::Camp(_) => Box::new(CampScreen::new(self.map_area)),
             Nav::Achievements => Box::new(AchievementScreen::new(self.map_area)),
             Nav::Options => Box::new(OptionsScreen::new(self.map_area)),
             Nav::Credits => Box::new(CreditsScreen::new(self.map_area)),
@@ -196,7 +205,7 @@ impl Game {
         let name = match nav {
             Nav::Cover => "bgm_cover".to_string(),
             Nav::Map(_) => "bgm_worldmap".to_string(),
-            Nav::Formation => hero_theme(self.ctx.save.data.hero_id),
+            Nav::Formation | Nav::Camp(_) => hero_theme(self.ctx.save.data.hero_id),
             Nav::Cutscene(name, _) if name.starts_with("ending-") => hero_theme(self.ctx.save.data.hero_id),
             Nav::Battle(stage) => self
                 .ctx
@@ -255,6 +264,7 @@ impl Game {
                     unit_name: rw.unit_name,
                     item_id: rw.item_id,
                     item_name: rw.item_name,
+                    gold: crate::war::is_war(stage.id),
                 });
             }
             for (name, volume) in b.sounds.drain(..) {
